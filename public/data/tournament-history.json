@@ -1,75 +1,5 @@
 [
   {
-    "date": "2026-09-03",
-    "gamesPlayed": 100,
-    "failedGames": 0,
-    "botCount": 10,
-    "champion": "Conqueror",
-    "standings": [
-      {
-        "name": "Conqueror",
-        "elo": 1449,
-        "wins": 39,
-        "errors": 0
-      },
-      {
-        "name": "Lookahead",
-        "elo": 1329,
-        "wins": 4,
-        "errors": 0
-      },
-      {
-        "name": "Blitz",
-        "elo": 1309,
-        "wins": 34,
-        "errors": 0
-      },
-      {
-        "name": "Survivor",
-        "elo": 1274,
-        "wins": 15,
-        "errors": 0
-      },
-      {
-        "name": "Strategist",
-        "elo": 1204,
-        "wins": 3,
-        "errors": 0
-      },
-      {
-        "name": "Connector (bigintersmind)",
-        "elo": 1173,
-        "wins": 2,
-        "errors": 0
-      },
-      {
-        "name": "Adaptive",
-        "elo": 1117,
-        "wins": 1,
-        "errors": 0
-      },
-      {
-        "name": "Giant Slayer (bigintersmind)",
-        "elo": 1101,
-        "wins": 0,
-        "errors": 0
-      },
-      {
-        "name": "Berserker (bigintersmind)",
-        "elo": 1087,
-        "wins": 0,
-        "errors": 0
-      },
-      {
-        "name": "Default",
-        "elo": 1043,
-        "wins": 0,
-        "errors": 0
-      }
-    ],
-    "flagged": []
-  },
-  {
     "date": "2026-09-04",
     "gamesPlayed": 100,
     "failedGames": 0,
@@ -6293,6 +6223,76 @@
       {
         "name": "Default",
         "elo": 1014,
+        "wins": 0,
+        "errors": 0
+      }
+    ],
+    "flagged": []
+  },
+  {
+    "date": "2026-12-03",
+    "gamesPlayed": 100,
+    "failedGames": 0,
+    "botCount": 10,
+    "champion": "Conqueror",
+    "standings": [
+      {
+        "name": "Conqueror",
+        "elo": 1399,
+        "wins": 36,
+        "errors": 0
+      },
+      {
+        "name": "Blitz",
+        "elo": 1315,
+        "wins": 36,
+        "errors": 0
+      },
+      {
+        "name": "Survivor",
+        "elo": 1300,
+        "wins": 13,
+        "errors": 0
+      },
+      {
+        "name": "Lookahead",
+        "elo": 1288,
+        "wins": 5,
+        "errors": 0
+      },
+      {
+        "name": "Strategist",
+        "elo": 1265,
+        "wins": 6,
+        "errors": 0
+      },
+      {
+        "name": "Connector (bigintersmind)",
+        "elo": 1228,
+        "wins": 0,
+        "errors": 0
+      },
+      {
+        "name": "Adaptive",
+        "elo": 1149,
+        "wins": 3,
+        "errors": 0
+      },
+      {
+        "name": "Giant Slayer (bigintersmind)",
+        "elo": 1081,
+        "wins": 0,
+        "errors": 0
+      },
+      {
+        "name": "Berserker (bigintersmind)",
+        "elo": 1063,
+        "wins": 0,
+        "errors": 0
+      },
+      {
+        "name": "Default",
+        "elo": 1003,
         "wins": 0,
         "errors": 0
       }

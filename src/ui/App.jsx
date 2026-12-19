@@ -170,6 +170,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
       return (
         <MapPreview
           store={store}
+          boardRef={boardRef}
           onAccept={() => controller.acceptMap()}
           onReject={() => controller.rejectMap()}
           onBack={() => controller.goToTitle()}

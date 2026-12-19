@@ -60,8 +60,11 @@ projection joins every distinct friendly component adjacent to the target
 once and compares the resulting size with the existing largest group.
 Inspecting that group temporarily hides the attack. Returning restores it.
 
-The playing screen owns layout in `src/ui/tabletop.css`. It gives the map and
-the rolling dice separate DOM rectangles. `GameRenderer` observes those boxes,
+`src/ui/fitViewport.js` limits the UI to the smaller of the canvas window and
+the visible viewport as browser controls open and close. Map preview reserves
+room for its buttons before sizing the map. The playing screen takes over
+with separate map and dice slots in `src/ui/tabletop.css`.
+`GameRenderer` observes those boxes,
 fits the occupied board bounds and reverses those transforms for input.
 The renderer checks visible dice before the hex under them. A separate land
 render group keeps static geometry out of updates to hints and dice.

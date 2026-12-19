@@ -207,7 +207,13 @@ means nothing that overflows can be scrolled back into view. jsdom does no
 layout and evaluates no media query, so the stylesheets are unit-pinned but the
 measurements are not — walk them in the DevTools device toolbar at **360, 390
 and 414px** wide, in that order (360 is the tightest phone still worth
-supporting). Set up a game with **8 players**, then START → PLAY:
+supporting). Set up a game with **8 players**, then choose START.
+
+On **map preview**, verify that Back, Play and New Map are visible and tappable
+without scrolling. Test with the browser toolbar open and closed, including a
+page taller than the visible area (for example, 956 CSS pixels with 837 visible).
+The board should move with the setup summary and stay above it. Try New Map,
+rotate the phone, then choose Play. Repeat on Daily Conquest, which omits New Map.
 
 1. **HUD.** Check that all eight badges and land counts fit, and that opening
    the turn order shows every player's stats. The board should stay in the

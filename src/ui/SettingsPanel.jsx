@@ -155,7 +155,7 @@ const SETTINGS_CSS = `
   top: 44px;
   right: 0;
   width: 236px;
-  max-height: calc(100vh - 76px);
+  max-height: calc(var(--dw-visible-height, 100vh) - 76px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

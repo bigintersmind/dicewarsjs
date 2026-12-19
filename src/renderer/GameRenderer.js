@@ -19,8 +19,8 @@ import { animateReinforcements } from './ReinforcementAnimation.js';
 import { playCelebration } from './CelebrationEffect.js';
 
 /**
- * Title, replay and preview use a centered square stage. The live game instead
- * fits the actual land bounds to the space the HUD gives it (see fitBoard).
+ * Title and replay use a centered square stage. Map preview and live play
+ * fit the actual land bounds to the space above their controls (see fitBoard).
  *
  * @param {Object} options
  * @param {number} options.screenWidth - Canvas width in CSS pixels
@@ -124,7 +124,7 @@ export class GameRenderer {
     }
   }
 
-  /** The playing screen lends the renderer one empty CSS grid cell. */
+  /** The preview and playing screens lend the renderer their empty map slot. */
   setBoardViewport(element) {
     this._observer?.disconnect();
     this._observer = null;

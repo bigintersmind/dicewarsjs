@@ -15,6 +15,7 @@ import { createPreferencesManager } from './store/PreferencesManager.js';
 import { createKeyboardController } from './controller/KeyboardController.js';
 import { createCanvasPointerDown } from './controller/canvasPointer.js';
 import { applyThemeVars } from './ui/applyThemeVars.js';
+import { fitViewport } from './ui/fitViewport.js';
 
 async function main() {
   // Create the shared store
@@ -157,6 +158,7 @@ async function main() {
   // Mount Preact UI
   const appRoot = document.getElementById('app');
   if (appRoot) {
+    fitViewport(appRoot);
     render(
       <App
         store={store}

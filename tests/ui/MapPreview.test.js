@@ -11,8 +11,10 @@
 
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
+import { App } from '../../src/ui/App.jsx';
 import { MapPreview, describeSetup } from '../../src/ui/MapPreview.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
+import { crossroads } from '../helpers/tabletop.js';
 import { THEMES } from '../../src/renderer/themes.js';
 import { contrast, surface, WCAG } from '../helpers/contrast.js';
 
@@ -111,6 +113,38 @@ describe('describeSetup', () => {
 });
 
 describe('MapPreview', () => {
+  it('reserves space for the controls and hands Pixi the new map slot when play starts', () => {
+    const store = createGameStore({
+      screen: 'mapPreview',
+      gameState: crossroads(),
+      playerNames: ['You', 'Conqueror', 'Blitz', 'Survivor'],
+    });
+    const controller = {
+      acceptMap: () => store.setState({ screen: 'playing', awaitingInput: 'selectFrom' }),
+    };
+    const boardRef = vi.fn();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    act(() => render(h(App, { store, controller, boardRef }), container));
+
+    const slot = container.querySelector('.dw-preview-map');
+    expect(slot).toBeTruthy();
+    expect(boardRef).toHaveBeenLastCalledWith(slot);
+    const dock = slot.nextElementSibling;
+    for (const control of [backBtn(), buttonByText('PLAY'), buttonByText('NEW MAP')]) {
+      expect(dock.contains(control)).toBe(true);
+    }
+    act(() => store.setState({ aiLoadWarnings: ['Using Balanced AI instead.'] }));
+    expect(dock.contains(container.querySelector('[role="alert"]'))).toBe(true);
+    expect(boardRef).toHaveBeenCalledOnce();
+
+    act(() => buttonByText('PLAY').click());
+    const playing = container.querySelector('.tt-map');
+    expect(playing).toBeTruthy();
+    expect(boardRef).toHaveBeenLastCalledWith(playing);
+    expect(slot.isConnected).toBe(false);
+  });
+
   it('shows PLAY, NEW MAP and BACK — no yes/no question, no alert banner by default', () => {
     renderPreview();
     expect(buttonByText('PLAY')).toBeTruthy();
@@ -224,7 +258,7 @@ describe('MapPreview', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('surfaces aiLoadWarnings as an alert banner so the fallback is not silent', () => {
+  it('announces bot replacements and lets keyboard users scroll a long warning list', () => {
     const message =
       'Player 2: community bot "broken/bot" could not load. Using Balanced AI instead.';
     renderPreview({ aiLoadWarnings: [message] });
@@ -232,6 +266,8 @@ describe('MapPreview', () => {
     const alert = container.querySelector('[role="alert"]');
     expect(alert).toBeTruthy();
     expect(alert.textContent).toContain('broken/bot');
+    expect(alert.tabIndex).toBe(0);
+    expect(alert.style.overflowY).toBe('auto');
   });
 });
 

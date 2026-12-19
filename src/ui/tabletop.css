@@ -192,7 +192,7 @@
 .tt-settings .dw-set-panel {
   top: calc(100% + 8px);
   width: min(278px, 92vw);
-  max-height: calc(100vh - max(76px, 5em));
+  max-height: calc(var(--dw-visible-height, 100vh) - max(76px, 5em));
   gap: 12px;
   border-radius: 18px;
   background: var(--ui-table-base);

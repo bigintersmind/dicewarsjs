@@ -22,33 +22,64 @@ import { DIFFICULTY_MODES } from '../ai/difficultyModes.js';
 import { LUCK_LEVELS } from '../utils/config.js';
 import { formatDailyDate } from '../game/dailyChallenge.js';
 
+// Reserve the controls first. The map starts square and takes a fifth of any
+// extra height. That keeps the buttons near the land on tall phones and lets
+// ResizeObserver see the map move when a browser toolbar comes and goes.
+const PREVIEW_CSS = `
+.dw-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 56px clamp(8px, 2.5vw, 24px) max(20px, env(safe-area-inset-bottom));
+  gap: clamp(12px, 2.5vh, 24px);
+}
+.dw-preview-map {
+  width: 100%;
+  flex: 0.2 1 100vw;
+  min-height: 0;
+}
+.dw-preview-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  gap: 0.5rem;
+}
+.dw-preview-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(6px, 2vw, 16px);
+  pointer-events: auto;
+}
+.dw-preview-actions button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.dw-preview-actions .dw-opt {
+  padding-inline: clamp(4px, 5vw - 12px, 12px);
+  font-size: 1rem;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .dw-preview { padding-block: 8px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
+  .dw-preview-map { width: calc(100% - 88px); }
+}
+`;
+
 const STYLE = {
-  /*
-   * One anchored column at the foot of the board: warnings (if any), the setup
-   * eyebrow, the button row. Clicks pass through everywhere except the row.
-   *
-   * 40px up, not the old 80px: the board is fit to (viewport − HUD bar) and
-   * its lowest hexes come within ~150px of the bottom edge on a 720px-tall
-   * window, so the taller dock (eyebrow + buttons, ~90px) has to sit lower to
-   * clear them. Nothing is drawn in the bottom HUD band during the preview.
-   */
-  dock: {
-    position: 'absolute',
-    bottom: '40px',
-    left: 0,
-    right: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.5rem',
-    pointerEvents: 'none',
-  },
   warnings: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: '0.25rem',
-    marginBottom: '0.5rem',
+    maxHeight: 'min(20vh, 9rem)',
+    overflowY: 'auto',
+    pointerEvents: 'auto',
+    width: '100%',
   },
   /*
    * The overlay fill, not a fixed black: this banner is the only place a
@@ -66,27 +97,21 @@ const STYLE = {
     borderRadius: '6px',
     borderLeft: '3px solid var(--ui-accent)',
     maxWidth: '90%',
+    overflowWrap: 'anywhere',
   },
   eyebrow: {
     ...MENU_STYLE.eyebrow,
     marginBottom: 0,
+    textAlign: 'center',
+    textWrap: 'balance',
   },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '1rem',
-    flexWrap: 'wrap',
-    pointerEvents: 'auto',
+  play: {
+    ...MENU_STYLE.heroBtn,
+    paddingInline: 'clamp(1rem, 20vw - 3rem, 2.8rem)',
   },
-  /*
-   * Tertiary by design: bare muted text (the .dw-opt idiom), sized under NEW
-   * MAP and set off from the pair, so PLAY / NEW MAP stay the decision and
-   * this reads as the way out.
-   */
-  back: {
-    fontSize: '1rem',
-    marginRight: '0.75rem',
+  newMap: {
+    ...MENU_STYLE.heroSecondaryBtn,
+    paddingInline: 'clamp(0.5rem, 10vw - 1.5rem, 1.3rem)',
   },
 };
 
@@ -142,12 +167,13 @@ export function describeSetup(config = {}, handicap = null) {
 /**
  * @param {Object} props
  * @param {Object} props.store - GameStore: the setup summary and bot-load notices
+ * @param {(element: HTMLDivElement | null) => void} [props.boardRef] - Map slot for Pixi
  * @param {() => void} props.onAccept - PLAY: start the game on this board
  * @param {() => void} props.onReject - NEW MAP: regenerate at the same setup
  * @param {() => void} [props.onBack] - ← BACK: return to the title/setup screen.
  *   Omitted only in isolated renders; App always supplies it.
  */
-export function MapPreview({ store, onAccept, onReject, onBack }) {
+export function MapPreview({ store, onAccept, onReject, onBack, boardRef }) {
   const warnings = useGameStore(store, s => s.aiLoadWarnings);
   const config = useGameStore(store, s => s.config);
   const daily = useGameStore(store, s => s.dailyChallenge);
@@ -202,54 +228,56 @@ export function MapPreview({ store, onAccept, onReject, onBack }) {
     : describeSetup(config, handicap);
 
   return (
-    <div style={STYLE.dock}>
+    <div className="dw-preview">
       {/* .dw-btn / .dw-opt live in the shared chrome stylesheet; no menu screen
           is mounted here, so the preview carries its own copy (duplicate mounts
           are harmless — identical rules). */}
-      <style>{CHROME_CSS}</style>
-      {warnings && warnings.length > 0 && (
-        <div style={STYLE.warnings} role="alert">
-          {warnings.map(message => (
-            <div key={message} style={STYLE.warning}>
-              ⚠ {message}
-            </div>
-          ))}
-        </div>
-      )}
-      {setup && <div style={STYLE.eyebrow}>{setup}</div>}
-      <div style={STYLE.row}>
-        {onBack && (
-          <button
-            type="button"
-            className="dw-opt"
-            style={STYLE.back}
-            onClick={onBack}
-            aria-label="Back to setup"
-            title="Back to setup (Esc)"
-          >
-            ← BACK
-          </button>
+      <style>{CHROME_CSS + PREVIEW_CSS}</style>
+      <div className="dw-preview-map" ref={boardRef} aria-hidden="true" />
+      <div className="dw-preview-dock">
+        {warnings && warnings.length > 0 && (
+          <div style={STYLE.warnings} role="alert" tabIndex={0}>
+            {warnings.map(message => (
+              <div key={message} style={STYLE.warning}>
+                ⚠ {message}
+              </div>
+            ))}
+          </div>
         )}
-        <button
-          type="button"
-          className="dw-btn"
-          style={MENU_STYLE.heroBtn}
-          onClick={onAccept}
-          ref={playRef}
-        >
-          PLAY
-        </button>
-        {!daily && (
+        {setup && <div style={STYLE.eyebrow}>{setup}</div>}
+        <div className="dw-preview-actions">
+          {onBack && (
+            <button
+              type="button"
+              className="dw-opt"
+              onClick={onBack}
+              aria-label="Back to setup"
+              title="Back to setup (Esc)"
+            >
+              ← BACK
+            </button>
+          )}
           <button
             type="button"
             className="dw-btn"
-            style={MENU_STYLE.heroSecondaryBtn}
-            onClick={onReject}
-            title="Generate another board with the same setup"
+            style={STYLE.play}
+            onClick={onAccept}
+            ref={playRef}
           >
-            NEW MAP
+            PLAY
           </button>
-        )}
+          {!daily && (
+            <button
+              type="button"
+              className="dw-btn"
+              style={STYLE.newMap}
+              onClick={onReject}
+              title="Generate another board with the same setup"
+            >
+              NEW MAP
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

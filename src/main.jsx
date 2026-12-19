@@ -56,6 +56,7 @@ async function main() {
       gameRenderer = new GameRenderer();
       await gameRenderer.init(canvas);
     } catch (err) {
+      gameRenderer = null;
       console.error('PixiJS renderer failed to initialize:', err);
       store.setState({
         error: 'Graphics failed to initialize. Your browser may not support WebGL.',
@@ -79,9 +80,23 @@ async function main() {
       gameRenderer.setColorBlindMode(prefs.colorBlindMode);
       gameRenderer.setDiceDisplayMode(prefs.diceDisplayMode);
     });
+
+    // A preview changes the guide layer only. The controller owns legal moves.
+    store.subscribe((state, prev) => {
+      if (
+        state.attackPreview !== prev.attackPreview ||
+        state.supplyGroup !== prev.supplyGroup ||
+        state.preferences.showConnections !== prev.preferences.showConnections
+      ) {
+        gameRenderer.setAttackPreview(
+          state.attackPreview,
+          state.supplyGroup,
+          state.preferences.showConnections !== 'off'
+        );
+      }
+    });
   }
 
-  // Create the game controller
   const controller = createGameController(store, gameRenderer, soundManager, preferencesManager);
 
   /*
@@ -143,7 +158,13 @@ async function main() {
   const appRoot = document.getElementById('app');
   if (appRoot) {
     render(
-      <App store={store} controller={controller} preferencesManager={preferencesManager} />,
+      <App
+        store={store}
+        controller={controller}
+        preferencesManager={preferencesManager}
+        boardRef={gameRenderer && (element => gameRenderer.setBoardViewport(element))}
+        rollRef={gameRenderer && (element => gameRenderer.setRollViewport(element))}
+      />,
       appRoot
     );
   }

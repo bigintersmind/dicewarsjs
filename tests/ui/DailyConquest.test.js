@@ -22,7 +22,7 @@
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { DailyChallengeCard } from '../../src/ui/DailyChallengeCard.jsx';
-import { SupplyStatus } from '../../src/ui/SupplyStatus.jsx';
+import { GameHUD } from '../../src/ui/GameHUD.jsx';
 import { MatchReport } from '../../src/ui/MatchReport.jsx';
 import { MapPreview } from '../../src/ui/MapPreview.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
@@ -31,7 +31,6 @@ import { DAILY_STORAGE_KEY, readDailyRecord } from '../../src/store/dailyRecords
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../../src/game/dailyLeaderboard.js';
 import { createMatchJournal, finishMatchJournal } from '../../src/game/matchJournal.js';
 import { createGame } from '../../src/engine/index.js';
-import { SUPPLY_PANEL_HEIGHT_VAR } from '../../src/renderer/constants.js';
 
 vi.mock('../../src/store/dailyRecords.js', () => ({
   DAILY_STORAGE_KEY: 'dicewars_daily_v1',
@@ -65,7 +64,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => render(null, container));
   container.remove();
-  document.documentElement.style.removeProperty(SUPPLY_PANEL_HEIGHT_VAR);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -450,153 +448,19 @@ describe('MapPreview — the daily board', () => {
   });
 });
 
-describe('SupplyStatus', () => {
-  const seatedStore = (players, overrides = {}) => {
+describe('Daily game HUD', () => {
+  // A practice restart skips the map preview. Its date and practice status
+  // must stay visible in the game, including during AI turns.
+  it.each([true, false])('shows the correct daily label with practice=%s', practice => {
     const game = createGame({ seed: 17, playerCount: 4 });
-    return createGameStore({ gameState: { ...game, players }, ...overrides });
-  };
-
-  it('speaks the rules’ vocabulary and follows the engine', () => {
-    const store = seatedStore([{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }]);
-    mount(SupplyStatus, { store });
-
-    expect([...container.querySelectorAll('dt')].map(e => e.textContent)).toEqual([
-      'Land',
-      'Reinforcements',
-      'Stockpile',
-    ]);
-    /* No `+` on Reinforcements: `+N` is the HUD chip's stockpile, and one sign
-       meaning two things across two panels is worse than no sign at all. */
-    expect([...container.querySelectorAll('dd')].map(e => e.textContent)).toEqual(['7', '3', '2']);
-    // The same words the rules card uses, so the panel teaches the game's own language.
-    expect(container.textContent).toContain(
-      'Your largest connected group earns 3 reinforcement dice'
-    );
-    // No invented third term for the same number.
-    expect(container.textContent).not.toContain('Income');
-    expect(container.textContent).not.toContain('In reserve');
-
-    act(() =>
-      store.setState({
-        gameState: { ...store.getState().gameState, turnNumber: 6 },
-      })
-    );
-    expect(container.textContent).toContain('Round 7');
-  });
-
-  /*
-   * PRACTICE AGAIN restarts straight into the game — it skips the map preview,
-   * the only other place a practice run is labelled — so on a second run of the
-   * day this heading is the one thing on screen that can say so.
-   */
-  it('labels a practice run in its heading', () => {
-    const players = [{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }];
-    const daily = { ...createDailyChallenge('2026-09-07'), practice: true };
-    mount(SupplyStatus, { store: seatedStore(players, { dailyChallenge: daily }) });
-    expect(container.querySelector('.dw-supply-heading').textContent).toContain(
-      'Daily · Sep 7 · Practice'
-    );
-
-    act(() => render(null, container));
-    mount(SupplyStatus, {
-      store: seatedStore(players, { dailyChallenge: { ...daily, practice: false } }),
-    });
-    expect(container.querySelector('.dw-supply-heading').textContent).not.toContain('Practice');
-  });
-
-  it('disappears for a spectator', () => {
-    const store = seatedStore([{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }]);
-    mount(SupplyStatus, { store });
-    act(() => store.setState({ humanPlayerIndex: null }));
-    expect(container.querySelector('aside')).toBeNull();
-  });
-
-  /*
-   * The reservation contract with GameRenderer. jsdom lays nothing out, so a
-   * real measurement is not available here — what is testable, and what the
-   * renderer depends on, is that a measured panel publishes the property and
-   * that unmounting withdraws it (otherwise the board would go on reserving a
-   * band for a panel that is no longer there).
-   */
-  describe('the board reservation (--dw-supply-panel-height)', () => {
-    const withMeasuredPanel = bottom => {
-      const proto = Element.prototype;
-      vi.spyOn(proto, 'getBoundingClientRect').mockReturnValue({
-        bottom,
-        height: bottom,
-        top: 0,
-        left: 0,
-        right: 0,
-        width: 400,
-        x: 0,
-        y: 0,
-      });
-    };
-
-    it('publishes the band the panel occupies, gap included', () => {
-      withMeasuredPanel(92);
-      const store = seatedStore([{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }]);
-      const resized = vi.fn();
-      window.addEventListener('resize', resized);
-
-      mount(SupplyStatus, { store });
-
-      // Rounded UP to the step: 92px of panel reserves 96px of board.
-      expect(document.documentElement.style.getPropertyValue(SUPPLY_PANEL_HEIGHT_VAR)).toBe('96px');
-      // The renderer only re-reads on a resize; publishing without one would
-      // leave the board scaled to the whole window until something else moved.
-      expect(resized).toHaveBeenCalled();
-      window.removeEventListener('resize', resized);
-    });
-
-    /*
-     * Why the rounding: every republish dispatches a resize, which rescales the
-     * whole board. A measured panel moves for reasons that have nothing to do
-     * with the game — the explanatory sentence gaining a wrap line, a font
-     * swapping in — and the map visibly shifting mid-turn because a sentence
-     * grew is not an acceptable cost for a pixel of accuracy. A whole step's
-     * worth of reflow therefore resolves to one reservation, and the
-     * `getPropertyValue` guard in `publish` then makes the republish a no-op.
-     */
-    it('resolves a step’s worth of reflow to one reservation', () => {
-      const players = [{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }];
-      const published = [];
-      for (const measured of [89, 92, 95, 96]) {
-        withMeasuredPanel(measured);
-        mount(SupplyStatus, { store: seatedStore(players) });
-        published.push(document.documentElement.style.getPropertyValue(SUPPLY_PANEL_HEIGHT_VAR));
-        act(() => render(null, container));
-      }
-      expect(published).toEqual(['96px', '96px', '96px', '96px']);
-    });
-
-    /* ...and a real change still crosses a step and is published. */
-    it('publishes a new band once the panel crosses a step', () => {
-      const players = [{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }];
-      withMeasuredPanel(97);
-      mount(SupplyStatus, { store: seatedStore(players) });
-      expect(document.documentElement.style.getPropertyValue(SUPPLY_PANEL_HEIGHT_VAR)).toBe(
-        '104px'
-      );
-    });
-
-    it('withdraws it when the panel goes away', () => {
-      withMeasuredPanel(92);
-      const store = seatedStore([{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }]);
-      mount(SupplyStatus, { store });
-
-      act(() => render(null, container));
-
-      expect(document.documentElement.style.getPropertyValue(SUPPLY_PANEL_HEIGHT_VAR)).toBe('');
-    });
-
-    /* An unlaid-out panel measures 0; reserving nothing is what no property
-       already means, so it must not publish a bogus 0px. */
-    it('publishes nothing for a panel that has not been laid out', () => {
-      const store = seatedStore([{ id: 0, territoryCount: 7, largestGroup: 3, stock: 2 }]);
-      mount(SupplyStatus, { store });
-      expect(document.documentElement.style.getPropertyValue(SUPPLY_PANEL_HEIGHT_VAR)).toBe('');
-    });
+    const dailyChallenge = { ...createDailyChallenge('2026-09-07'), practice };
+    const store = createGameStore({ screen: 'playing', gameState: game, dailyChallenge });
+    mount(GameHUD, { store, controller: {} });
+    const expected = practice ? 'Daily · Sep 7 · Practice' : 'Daily · Sep 7';
+    expect(container.querySelector('.tt-daily').textContent).toBe(expected);
+    act(() => store.setState({ gameState: { ...game, turnNumber: 6, currentPlayerIndex: 1 } }));
+    expect(container.querySelector('.tt-daily').textContent).toBe(expected);
+    expect(container.querySelector('.tt-round').textContent).toContain('Round 7');
   });
 });
 

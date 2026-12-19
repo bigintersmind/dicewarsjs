@@ -19,12 +19,11 @@ Each turn has two phases:
 
 ### 1. Attack phase
 
-On your turn, you may make as many attacks as you want. To attack:
+On your turn, you may make as many attacks as you want.
 
-- Choose one of **your** territories with **more than 1 die**
-- Choose an **adjacent enemy** territory
-- Both sides roll their dice and sum the results
-- **Attacker wins** if their total is **strictly greater** than the defender's total (ties go to the defender)
+1. Choose one of **your** territories with **at least two dice**.
+2. Choose an **adjacent enemy** territory. The preview below the board shows the chance of winning, including any luck handicap, and how many reinforcements a win would earn at turn end. You can compare targets or clear the selection without rolling.
+3. Choose **Roll dice** to attack. Both sides roll their dice and sum the results. The **attacker wins** if their total is **strictly greater** than the defender's total. Ties go to the defender.
 
 If the attacker wins:
 
@@ -36,7 +35,7 @@ If the attacker loses:
 - The attacking territory is reduced to **1 die**
 - The defending territory keeps all its dice
 
-You may attack multiple times per turn with different territories. When you're done attacking (or have no valid attacks), your turn ends.
+When you're done attacking or have no valid attacks, choose **End turn**.
 
 ### 2. Reinforcement phase
 

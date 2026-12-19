@@ -11,29 +11,16 @@ import { Application, Container } from 'pixi.js';
 import { HexGridRenderer } from './HexGridRenderer.js';
 import { DiceRenderer } from './DiceRenderer.js';
 import { createBattleAnimation } from './BattleAnimation.js';
-import {
-  BASE_WIDTH,
-  BASE_HEIGHT,
-  BG_COLOR,
-  HUD_BAR_HEIGHT,
-  HUD_BAR_HEIGHT_VAR,
-  SUPPLY_PANEL_HEIGHT_VAR,
-} from './constants.js';
+import { BASE_WIDTH, BASE_HEIGHT, HUD_BAR_HEIGHT } from './constants.js';
+import { fitBoard } from './boardGeometry.js';
 import { getTheme } from './themes.js';
 import { createBurstEffect } from './ParticleEffect.js';
 import { animateReinforcements } from './ReinforcementAnimation.js';
 import { playCelebration } from './CelebrationEffect.js';
 
 /**
- * Fit and center the fixed base canvas inside the band the chrome leaves — the
- * window minus a reservation at each end. Pure, and exported for its own unit
- * test: this is the whole of the responsive layout, and its two reservations
- * are what keep the board clear of the HUD bar below and the supply panel
- * above (a Large map on a short window is height-bound, so a band that ignored
- * the panel would slide the top rows straight under it).
- *
- * The band is floored at 1px rather than allowed to go negative: a window
- * shorter than its own chrome still has to produce a positive scale.
+ * Title, replay and preview use a centered square stage. The live game instead
+ * fits the actual land bounds to the space the HUD gives it (see fitBoard).
  *
  * @param {Object} options
  * @param {number} options.screenWidth - Canvas width in CSS pixels
@@ -86,13 +73,9 @@ export class GameRenderer {
     this._warnedDrawMap = false;
     /** @type {boolean} Whether an update pre-init warning has been logged */
     this._warnedUpdate = false;
-    /**
-     * Custom properties whose unparseable value has already been warned about,
-     * so a resize storm never becomes a console storm. One set rather than a
-     * flag per property: both reservations are read the same way.
-     * @type {Set<string>}
-     */
-    this._warnedReserveVars = new Set();
+    this._viewport = null;
+    this._rollViewport = null;
+    this._observer = null;
   }
 
   /**
@@ -107,12 +90,13 @@ export class GameRenderer {
       await this.app.init({
         canvas,
         resizeTo: window,
-        backgroundColor: BG_COLOR,
+        backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio || 1,
       });
 
+      this._canvas = canvas;
       this.app.stage.addChild(this.root);
 
       // Create child renderers
@@ -140,37 +124,36 @@ export class GameRenderer {
     }
   }
 
-  /**
-   * Read one of the chrome's published reservations off the document root.
-   *
-   * Only a plain px length is accepted. The value feeds arithmetic, and
-   * parseFloat is unit-blind: it would read '5rem' (80px at the default root
-   * size) as 5, reserving almost nothing, and 'calc(80px +
-   * env(safe-area-inset-bottom))' as NaN. An empty string is the ordinary
-   * nobody-published-one case and falls back silently; anything else is a
-   * writer bug, so it falls back loudly — once per property per renderer, so a
-   * resize storm never becomes a console storm.
-   *
-   * @param {string} cssVar - Custom property name
-   * @param {number} fallback - Reservation to use when it is absent or unusable
-   * @param {string} writer - Who publishes it, for the warning
-   * @returns {number} Pixels to reserve
-   */
-  _readReservedPx(cssVar, fallback, writer) {
-    const declared =
-      typeof document === 'undefined' || typeof getComputedStyle !== 'function'
-        ? ''
-        : getComputedStyle(document.documentElement).getPropertyValue(cssVar) || '';
-    const parsed = /^\s*(\d+(?:\.\d+)?)px\s*$/.exec(declared);
-    if (parsed) return Number(parsed[1]);
-    if (declared.trim() !== '' && !this._warnedReserveVars.has(cssVar)) {
-      console.warn(
-        `[GameRenderer] ${cssVar} is not a px length (got "${declared.trim()}"); ` +
-          `reserving ${fallback}px instead. The value is published by ${writer}.`
-      );
-      this._warnedReserveVars.add(cssVar);
+  /** The playing screen lends the renderer one empty CSS grid cell. */
+  setBoardViewport(element) {
+    this._observer?.disconnect();
+    this._observer = null;
+    this._viewport = element;
+    this._canvas.classList.toggle('dw-in-play', Boolean(element));
+    if (element && typeof ResizeObserver === 'function') {
+      this._observer = new ResizeObserver(() => this._layout());
+      this._observer.observe(element);
     }
-    return fallback;
+    this._layout();
+  }
+
+  /** The dice occupy the preview space only during a roll. */
+  setRollViewport(element) {
+    if (this._rollViewport) this._observer?.unobserve(this._rollViewport);
+    this._rollViewport = element;
+    if (element) this._observer?.observe(element);
+    this._layoutBattle();
+  }
+
+  _layoutBattle() {
+    if (this._rollViewport)
+      this.battle.setViewport(this._rollViewport.getBoundingClientRect(), true);
+    else this.battle.setViewport(this._viewport?.getBoundingClientRect() ?? null);
+  }
+
+  setAttackPreview(preview, group, showConnections) {
+    this.hexGrid.setAttackPreview(preview, group, showConnections);
+    this.dice.setGroup(group?.ids ?? null);
   }
 
   /** Recalculate scale to fit the game board in the window. */
@@ -184,53 +167,37 @@ export class GameRenderer {
      * resize (visible when the always-on title canvas transitions to a game).
      */
     this.app.resize();
-    /*
-     * How much room the chrome needs is the chrome's to say. Both bands are
-     * published by the component that owns them and read here, at resize time:
-     * GameHUD measures its bar and writes HUD_BAR_HEIGHT_VAR (under 560px it
-     * goes to two rows so all eight seats fit, #222), and SupplyStatus measures
-     * its panel and writes SUPPLY_PANEL_HEIGHT_VAR. Each dispatches a 'resize'
-     * after publishing, which is what guarantees a resize to read it at.
-     *
-     * Their fallbacks differ because their absences mean different things. A
-     * missing bar height is a context with no HUD in the DOM — the title
-     * screen, a test, a headless render — where HUD_BAR_HEIGHT is still the
-     * band the board has always left; a missing panel height is the panel not
-     * being mounted, which reserves nothing.
-     */
-    const barHeight = this._readReservedPx(
-      HUD_BAR_HEIGHT_VAR,
-      HUD_BAR_HEIGHT,
-      'GameHUD (src/ui/GameHUD.jsx)'
-    );
-    const topReserve = this._readReservedPx(
-      SUPPLY_PANEL_HEIGHT_VAR,
-      0,
-      'SupplyStatus (src/ui/SupplyStatus.jsx)'
-    );
-    const {
-      scale,
-      x: newX,
-      y: newY,
-    } = computeBoardLayout({
-      screenWidth: this.app.screen.width,
-      screenHeight: this.app.screen.height,
-      topReserve,
-      bottomReserve: barHeight,
-    });
-    this.root.scale.set(scale);
-    if (this._shaking) {
-      this._rootOrigin.x = newX;
-      this._rootOrigin.y = newY;
-    }
-    this.root.x = newX;
-    this.root.y = newY;
+    this._layout();
   }
 
-  /**
-   * Draw a new game map.
-   * @param {import('../engine/types.js').GameState} state
-   */
+  _layout() {
+    const rect = this._viewport?.getBoundingClientRect();
+    const map = this.hexGrid.container;
+    const base = computeBoardLayout({
+      screenWidth: this.app.screen.width,
+      screenHeight: this.app.screen.height,
+      bottomReserve: HUD_BAR_HEIGHT,
+    });
+    const { scaleX, scaleY, x, y } =
+      rect && this.hexGrid.bounds
+        ? fitBoard(rect, this.hexGrid.bounds, map)
+        : { scaleX: base.scale, scaleY: base.scale, x: base.x, y: base.y };
+    this.root.scale.set(scaleX, scaleY);
+    if (this._shaking) {
+      this._rootOrigin.x = x;
+      this._rootOrigin.y = y;
+    }
+    this.root.x = x;
+    this.root.y = y;
+    if (this.hexGrid.bounds) {
+      const sx = scaleX * map.scale.x;
+      const sy = scaleY * map.scale.y;
+      this.hexGrid.setScale(sx, sy);
+      this.dice.setScale(sx, sy);
+      this._layoutBattle();
+    }
+  }
+
   drawMap(state) {
     if (!this.initialized) {
       if (!this._warnedDrawMap) {
@@ -240,7 +207,8 @@ export class GameRenderer {
       return;
     }
     this.hexGrid.drawMap(state);
-    this.dice.drawAll(state);
+    this._layout();
+    this.dice.drawAll(state, this.hexGrid.centers);
   }
 
   /**
@@ -257,7 +225,7 @@ export class GameRenderer {
       return;
     }
     this.hexGrid.updateFromState(prevState, nextState);
-    this.dice.drawAll(nextState);
+    this.dice.drawAll(nextState, this.hexGrid.centers);
   }
 
   /**
@@ -281,10 +249,9 @@ export class GameRenderer {
      * map container's fit-to-canvas scale (see HexGridRenderer.computeMapLayout).
      * Returns unscaled grid-local coordinates for hit testing.
      */
-    const scale = this.root.scale.x;
-    const mapScale = this.hexGrid.container.scale.x || 1;
-    const localX = ((canvasX - this.root.x) / scale - this.hexGrid.container.x) / mapScale;
-    const localY = ((canvasY - this.root.y) / scale - this.hexGrid.container.y) / mapScale;
+    const map = this.hexGrid.container;
+    const localX = ((canvasX - this.root.x) / this.root.scale.x - map.x) / map.scale.x;
+    const localY = ((canvasY - this.root.y) / this.root.scale.y - map.y) / map.scale.y;
     return { x: localX, y: localY };
   }
 
@@ -297,7 +264,7 @@ export class GameRenderer {
   hitTest(screenX, screenY) {
     if (!this.initialized) return 0;
     const { x, y } = this.screenToMap(screenX, screenY);
-    return this.hexGrid.hitTest(x, y);
+    return this.dice.hitTest(x, y) || this.hexGrid.hitTest(x, y);
   }
 
   /**
@@ -310,14 +277,9 @@ export class GameRenderer {
     if (!this.initialized) return;
 
     const theme = getTheme(themeName);
-    this.app.renderer.background.color = theme.bgColor;
-
-    // Repaint all territories with new border colors
-    if (this.hexGrid && this.hexGrid._lastState) {
-      this.hexGrid.setTheme(theme);
-      this.hexGrid.redrawAll();
-      this.dice.drawAll(this.hexGrid._lastState);
-    }
+    this.hexGrid.setTheme(theme);
+    this.battle.setTheme(theme);
+    this.hexGrid.redrawAll();
   }
 
   /**
@@ -336,7 +298,7 @@ export class GameRenderer {
     // Repaint if we have state
     if (this.hexGrid && this.hexGrid._lastState) {
       this.hexGrid.redrawAll();
-      this.dice.drawAll(this.hexGrid._lastState);
+      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid.centers);
     }
   }
 
@@ -353,7 +315,7 @@ export class GameRenderer {
 
     // Repaint if we have state
     if (this.hexGrid && this.hexGrid._lastState) {
-      this.dice.drawAll(this.hexGrid._lastState);
+      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid.centers);
     }
   }
 
@@ -412,9 +374,7 @@ export class GameRenderer {
     if (!this.initialized || !this.hexGrid._lastState) return;
     const area = this.hexGrid._lastState.areas[areaId];
     if (!area) return;
-    const cellPos = this.hexGrid._cellPos;
-    const x = cellPos.x[area.centerCell] + 13;
-    const y = cellPos.y[area.centerCell] + 9;
+    const { x, y } = this.hexGrid.centers[areaId];
     createBurstEffect(this.hexGrid.container, x, y, color, this.app.ticker);
   }
 
@@ -455,6 +415,7 @@ export class GameRenderer {
 
   /** Clean up. */
   destroy() {
+    this._observer?.disconnect();
     window.removeEventListener('resize', this._onResize);
     if (this.battle) this.battle.destroy();
     if (this.dice) this.dice.destroy();

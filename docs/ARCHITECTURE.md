@@ -28,7 +28,7 @@ This document describes how the codebase is organized and how data flows through
 | Directory         | Purpose                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/engine/`     | Pure game logic: state management, map generation, battle resolution, turn management. No DOM dependencies, so it runs in Node.js and the browser.                                                                                                                                                                                                                                                              |
-| `src/renderer/`   | PixiJS rendering: hex grid drawing, dice sprites, battle animations. Four overlay layers sit above the territories; the board-hint layer is the lowest of them, beneath the keyboard focus ring, the dice, and the `from`/`to` selection, so the committed selection stays dominant. Reads from GameStore, never mutates game state.                                                                            |
+| `src/renderer/`   | PixiJS draws the coast, batched land, hints, focus, selections, connection lines, dice and battle animation. The renderer reads the board and never mutates game state.                                                                                                                                                                                                                                         |
 | `src/ui/`         | Preact components: title screen, game HUD, arena screen, tournament screen, replay viewer, leaderboard, `RulesModal` (the how-to-play card, store-driven like `QuitConfirm` and mounted outside the screen switch so it opens over any screen), and `BoardFocus` (the board's DOM focus target — one hidden button per live territory, whose names carry the board's state on the human's turn (#211 item 10)). |
 | `src/store/`      | Observable GameStore with pub/sub. Shared by controller, renderer, and UI.                                                                                                                                                                                                                                                                                                                                      |
 | `src/controller/` | GameController orchestrates the game loop (title -> map preview -> playing -> game over), handles human input, and drives AI turns. It also owns the board hints: one seam (`refreshCandidateHighlights`) derives the outlined territories from the engine's `getValidMoves` and publishes them as `store.candidateAreas`.                                                                                      |
@@ -42,14 +42,38 @@ This document describes how the codebase is organized and how data flows through
 ### Human player makes a move
 
 ```
-Click on territory → GameController.handleTerritoryClick()
-  → validates the selection against the engine's getValidMoves (a territory with a legal attack, then one of its targets)
+Territory click or keyboard activation → GameController.handleTerritoryClick()
+  → getValidMoves validates a source, then a target
+  → getAttackPreview computes odds and supply changes without rolling
+  → GameStore publishes attackPreview to the HUD and the map
+  → choose a different target, clear, or activate Roll dice
+  → confirmAttack checks the board and selection and consumes the preview
   → engine.applyAction({ type: 'ATTACK', from, to })
-  → GameStore.setState(newState)
-  → GameController.refreshCandidateHighlights() repaints the board hints
-  → Renderer re-draws board (subscribed to store)
-  → UI updates HUD (subscribed to store)
+  → GameStore publishes the result and the new state
+  → dice settle below the board, then Pixi and the HUD reveal the outcome
+  → refreshCandidateHighlights derives the next playable territories
 ```
+
+`src/game/attackOdds.js` computes the probability of a strictly higher total.
+Custom luck uses the distribution of the kept faces. The preview's supply
+projection joins every distinct friendly component adjacent to the target
+once and compares the resulting size with the existing largest group.
+Inspecting that group temporarily hides the attack. Returning restores it.
+
+The playing screen owns layout in `src/ui/tabletop.css`. It gives the map and
+the rolling dice separate DOM rectangles. `GameRenderer` observes those boxes,
+fits the occupied board bounds and reverses those transforms for input.
+The renderer checks visible dice before the hex under them. A separate land
+render group keeps static geometry out of updates to hints and dice.
+
+### Timing and cancellation
+
+The action and match journal advance on confirmation. `battleResult.before`
+keeps the old immutable board available to the `visibleBoard` selector during
+the roll. After awaiting an animation the controller checks the game generation
+and board identity before repainting. An abandoned AI turn can release only its
+own running guard. Returning from a replay restores the live map before spectating
+resumes incremental drawing.
 
 ### AI player takes a turn
 

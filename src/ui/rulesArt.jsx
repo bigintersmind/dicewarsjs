@@ -172,42 +172,45 @@ export function GoalFigure() {
   );
 }
 
-/** Attack: click yours, then the enemy next door. */
-export function AttackFigure() {
-  const badge = (cx, label) => (
-    <g>
-      <circle
-        cx={cx}
-        cy={19}
-        r="7.5"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.2"
-        stroke-opacity="0.75"
-      />
-      <text
-        x={cx}
-        y={22.4}
-        text-anchor="middle"
-        font-family="Roboto, sans-serif"
-        font-size="10"
-        fill="currentColor"
-      >
-        {label}
-      </text>
-    </g>
+/** The same attack runs through the preview, battle and connection figures. */
+function AttackArrow() {
+  return (
+    <path
+      d="M46 21 H86 M78 14 L86 21 L78 28"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   );
+}
+
+/** A 3 vs 2 preview with fair dice, as in the example on the card. */
+export function AttackFigure() {
+  const percent = 78;
   return (
     <Figure>
-      {badge(56, '1')}
-      {badge(75.5, '2')}
-      <Hex cx={56} cy={46} mine dice="3" />
-      <Hex cx={75.5} cy={46} dice="2" />
+      <Hex cx={26} cy={21} mine dice="3" />
+      <AttackArrow />
+      <Hex cx={106} cy={21} dice="2" />
+      <text
+        x="66"
+        y="50"
+        text-anchor="middle"
+        font-family="Anton, sans-serif"
+        font-size="18"
+        fill="currentColor"
+      >
+        {percent}%
+      </text>
+      <rect x="16" y="58" width="100" height="8" rx="4" fill="currentColor" fill-opacity="0.25" />
+      <rect x="16" y="58" width={percent} height="8" rx="4" fill="var(--ui-accent)" />
     </Figure>
   );
 }
 
-/** Battle: both sides roll everything; the bigger total takes it. */
+/** Battle with fair dice. The higher total wins. */
 export function BattleFigure() {
   const label = (x, text) => (
     <text
@@ -286,20 +289,20 @@ export function ReinforceFigure() {
   );
 }
 
-/** Tips: a tall stack beats a short one nearly every time. */
+/** A capture would connect the two lands on the left to the isolated one on the right. */
 export function TipsFigure() {
   return (
     <Figure>
-      <Hex cx={42} cy={38} mine dice="8" />
-      <Hex cx={61.5} cy={38} dice="3" />
-      <path
-        d="M86 39 l7 8 l14 -18"
-        fill="none"
-        stroke="var(--ui-accent)"
-        stroke-width="3.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
+      <g fill="none" stroke="var(--ui-accent)" stroke-linecap="round">
+        <path d="M26 32 V50" stroke-width="3" />
+        <path d="M106 38 V50" stroke-width="3" stroke-dasharray="3 5" />
+        <polygon points={hexPoints(106, 21, 18)} stroke-width="2.4" stroke-dasharray="0.6 5.4" />
+      </g>
+      <Hex cx={26} cy={21} mine />
+      <AttackArrow />
+      <Hex cx={106} cy={21} />
+      <Hex cx={26} cy={61} mine />
+      <Hex cx={106} cy={61} mine />
     </Figure>
   );
 }

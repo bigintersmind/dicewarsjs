@@ -34,10 +34,8 @@ export function createCanvasPointerDown({ renderer, keyboard, controller }) {
   return function handleCanvasPointerDown(e) {
     /*
      * No renderer means no board to hit-test against. main.jsx wires this
-     * listener whenever the canvas element exists, so `renderer` is null exactly
-     * when constructing the GameRenderer threw; a renderer whose `init()` threw
-     * is still an object and reaches the hit test, which answers 0 for an
-     * uninitialized renderer (GameRenderer.hitTest) — water, and harmless.
+     * listener whenever the canvas exists, passing null if construction or
+     * initialization failed.
      */
     if (!renderer) return;
 

@@ -212,8 +212,8 @@ describe('TitleScreen', () => {
       act(() => modeBtn('Custom').click());
       // Default palette names for the first slots (human slot 0 + AI slots).
       expect(container.textContent).toContain('Lavender'); // slot 0
-      expect(container.textContent).toContain('Lime'); // slot 1
-      expect(container.textContent).toContain('Green'); // slot 2
+      expect(container.textContent).toContain('Coral'); // slot 1
+      expect(container.textContent).toContain('Amber'); // slot 2
       // One swatch per visible slot (7 players → 7 swatches).
       expect(slotSwatches()).toHaveLength(7);
       // Swatch fill matches the in-game player palette, by slot index.
@@ -755,9 +755,9 @@ describe('TitleScreen', () => {
     it('keys the slot dropdown aria-label off the color-blind color name', () => {
       renderTitle({ store: cbStore() });
       act(() => modeBtn('Custom').click());
-      // index 2 → 'Teal' (Wong) instead of 'Green' (default).
+      // index 2 → 'Teal' (Wong) instead of 'Amber' (default).
       expect(container.querySelector('select[aria-label="Bot for Teal player"]')).toBeTruthy();
-      expect(container.querySelector('select[aria-label="Bot for Green player"]')).toBeNull();
+      expect(container.querySelector('select[aria-label="Bot for Amber player"]')).toBeNull();
     });
 
     it('paints the swatches from the Wong palette in color-blind mode', () => {
@@ -769,14 +769,14 @@ describe('TitleScreen', () => {
     it('updates slot labels reactively when color-blind mode is toggled', () => {
       const { store } = renderTitle();
       act(() => modeBtn('Custom').click());
-      // Default palette initially: slot 2 is 'Green'.
-      expect(container.querySelector('select[aria-label="Bot for Green player"]')).toBeTruthy();
+      // Default palette initially: slot 2 is 'Amber'.
+      expect(container.querySelector('select[aria-label="Bot for Amber player"]')).toBeTruthy();
       // Flip the preference; the panel re-renders from the store subscription.
       act(() =>
         store.setState({ preferences: { ...store.getState().preferences, colorBlindMode: true } })
       );
       expect(container.querySelector('select[aria-label="Bot for Teal player"]')).toBeTruthy();
-      expect(container.querySelector('select[aria-label="Bot for Green player"]')).toBeNull();
+      expect(container.querySelector('select[aria-label="Bot for Amber player"]')).toBeNull();
     });
   });
 

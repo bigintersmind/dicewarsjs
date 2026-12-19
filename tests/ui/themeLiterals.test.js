@@ -58,10 +58,6 @@ const ALLOWED = {
     max: 1,
     why: 'White on the accent recovery button. #224 owns this screen’s palette.',
   },
-  'GameOverlay.jsx': {
-    max: 1,
-    why: 'White END TURN ink on the accent fill — measured in GameOverlay.test.js, same value in both themes.',
-  },
   'OnlineLeaderboardScreen.jsx': {
     max: 1,
     why: 'The compact .dw-btn face: its drop edge is part of the classic-button identity, fixed across themes.',

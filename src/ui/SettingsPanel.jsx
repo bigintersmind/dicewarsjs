@@ -1,17 +1,8 @@
 /**
  * Settings Panel
  *
- * Die-shaped button that opens a dropdown with theme, accessibility, and
- * animation preferences. The trigger is the game's own die — the legacy cube
- * art (DiceRenderer.js's decoded paths, replayed as SVG) showing faces
- * [3, 2, 1], so the top face reads as the three-dots "more" glyph in dice
- * language — cast in the DICE WARS logotype's layer palette so it reads as
- * chrome, not a player piece. The panel is built from the shared menu-chrome
- * language: each preference is the title screen's eyebrow-over-options group (`.dw-opt` bare
- * Anton text, accent when selected — no toggles or pills), the heading is the
- * logotype bevel at the mode rail's miniature scale, and the card is the
- * standard translucent panel. Everything theme-dependent goes through
- * var(--ui-*).
+ * Preferences shared by the menus and the game. The title and menus use
+ * the classic die. The board header uses the compact sliders icon.
  *
  * Mounted by App on every screen — including 'playing', where no menu screen
  * (and so no CHROME_CSS <style>) is in the DOM — so, like TopNav, it renders
@@ -24,20 +15,12 @@
  */
 
 import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { TableIcon } from './tabletopIcons.jsx';
 import { useGameStore } from './hooks/useGameStore.js';
 import { DEFAULTS as PREF_DEFAULTS } from '../store/PreferencesManager.js';
 import { CHROME_CSS, REPO_URL } from './menuChrome.jsx';
 
-/*
- * The legacy die geometry, as SVG path data: DiceRenderer.js's decoded Flash
- * paths (CUBE/SIDE/TOP, rim wedges, bottom crescent, glint star) and measured
- * pip tables (TOP_PIPS[3], LEFT_PIPS[2], RIGHT_PIPS[1]), serialized command
- * for command. Treat as opaque — if the die art ever changes, re-serialize
- * from DiceRenderer.js rather than editing coordinates here. Same coordinate
- * space as the renderer (origin = die center; the silhouette spans
- * 27.9 x 30.5, per DiceRenderer.js); the svg viewBox pads that box by
- * ~0.2 units per side.
- */
+// Original settings artwork, independent of the numbered pieces on the board.
 // prettier-ignore
 const DIE_PATHS = {
   cube: 'M-3.05 14.52L-10.53 9.08Q-12.76 6.59 -13.92 3.3L-13.92 -3.49Q-12.46 -7.08 -10.18 -9.61L-3.73 -14.37Q-0.26 -15.67 3.74 -14.37L10.54 -9.27Q12.64 -7.08 13.93 -3.83L13.93 3.3Q13.1 6.11 11.22 8.4L3.06 14.52Q1.52 14.79 0 14.79Q-1.51 14.79 -3.05 14.52Z',
@@ -51,24 +34,13 @@ const DIE_PATHS = {
   pipRight1: 'M-3.59 5.13Q-4.59 4.41 -4.23 2.45Q-3.87 0.49 -2.38 -1.53Q-0.89 -3.57 0.85 -4.51Q2.6 -5.44 3.59 -4.72Q4.59 -4 4.23 -2.04Q3.88 -0.08 2.38 1.94Q0.9 3.98 -0.85 4.92Q-1.83 5.44 -2.58 5.44Q-3.16 5.44 -3.59 5.13Z',
 };
 
-/** TOP_PIPS[3]: three pips in a row — the "more" glyph in dice language. */
+/** Three pips on top form the "more" glyph. */
 const TOP_PIP_3 = { rx: 2.23, ry: 1.62, pts: [[-7.06, -6.78], [-0.14, -6.75], [6.83, -6.79]] }; // prettier-ignore
-/** LEFT_PIPS[2] / RIGHT_PIPS[1] stamp positions (die-center-relative). */
+/** Left and right face pip positions relative to the die center. */
 const LEFT_PIP_2_PTS = [[-9.84, 5.42], [-4.23, 4.34]]; // prettier-ignore
 const RIGHT_PIP_1_PT = [6.85, 5.04];
 
-/*
- * Face colors cast from the DICE WARS logotype's layer palette
- * (titleArt.jsx): #FF9C00 face, #C57900 first extrusion as the left
- * wall, #4A2D00 deepest layer as the silhouette, #FFFF33 rim light as the
- * glint. Identity colors, not theme — like the wordmark itself, and unlike the
- * lettering bevel, which had to darken on the light theme to stay readable
- * (#220) — so the die reads as chrome rather than the orange player's piece
- * (whose identity triple is the distinct amber E67F02/945100/371E00). The two rim wedges
- * and bottom crescent interpolate within that ramp the way the legacy die
- * sets do (left rim just under the top face, right rim a step above the
- * base, crescent darkest); pips are black like every light-bodied die.
- */
+// Match the title logo in both themes.
 const DIE_COLORS_CHROME = {
   top: '#ff9c00',
   side: '#c57900',
@@ -83,7 +55,7 @@ const DIE_COLORS_CHROME = {
 /**
  * The settings die: the legacy cube replayed in the original layer order
  * (silhouette, left wall, top face, rims, glint, pips) with faces [3, 2, 1] —
- * a physically valid corner (no opposite-face pairs, cf. DIE_FACES).
+ * a physically valid corner with no opposite faces.
  */
 function SettingsDie() {
   const c = DIE_COLORS_CHROME;
@@ -270,10 +242,8 @@ const SETTINGS_CSS = `
  * a matching -0.45rem margin so option text left-aligns with the eyebrow, and a
  * wider value would both break that alignment and wrap the four-up speed row
  * inside a 236px card. So only the vertical padding grows and min-height
- * carries the rest of the way. Seven option rows at 40px make the dropdown
- * ~90px taller (~450px to ~540px), still inside its max-height on a short
- * phone — and the panel scrolls rather than clipping if a future row ever
- * changes that.
+ * carries the rest of the way. On short screens the panel scrolls when the
+ * option rows exceed its max-height.
  */
 @media (pointer: coarse) {
   .dw-opt.dw-set-opt { padding: 0.4rem 0.45rem; min-height: 40px; }
@@ -316,7 +286,7 @@ function OptionGroup({ label, options, value, onSelect }) {
  * @param {Object} props.store - GameStore instance
  * @param {Object} props.preferencesManager - PreferencesManager instance
  */
-export function SettingsPanel({ store, preferencesManager }) {
+export function SettingsPanel({ store, preferencesManager, tabletop = false }) {
   /*
    * The dropdown's open state is the store's `settingsOpen` (#211 item 8), and
    * this component is its only writer. It lives there rather than in component
@@ -345,7 +315,7 @@ export function SettingsPanel({ store, preferencesManager }) {
     [preferencesManager]
   );
 
-  // Close on Escape or click outside
+  // Close when pointer or keyboard navigation leaves the menu.
   useEffect(() => {
     if (!open) return;
     function handleKey(e) {
@@ -364,17 +334,20 @@ export function SettingsPanel({ store, preferencesManager }) {
       e.preventDefault();
       e.stopPropagation();
       setOpen(false);
+      wrapperRef.current?.querySelector('.dw-set-die')?.focus({ preventScroll: true });
     }
-    function handleClickOutside(e) {
+    function handleOutside(e) {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
         setOpen(false);
       }
     }
     document.addEventListener('keydown', handleKey);
-    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('focusin', handleOutside);
     return () => {
       document.removeEventListener('keydown', handleKey);
-      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('focusin', handleOutside);
     };
   }, [open]);
 
@@ -386,13 +359,18 @@ export function SettingsPanel({ store, preferencesManager }) {
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        top: '0.75rem',
-        right: '0.75rem',
-        zIndex: 1000,
-        pointerEvents: 'auto',
-      }}
+      className={tabletop ? 'tt-settings' : undefined}
+      style={
+        tabletop
+          ? undefined
+          : {
+              position: 'fixed',
+              top: '0.75rem',
+              right: '0.75rem',
+              zIndex: 1000,
+              pointerEvents: 'auto',
+            }
+      }
       ref={wrapperRef}
     >
       <style>{CHROME_CSS + SETTINGS_CSS}</style>
@@ -403,7 +381,7 @@ export function SettingsPanel({ store, preferencesManager }) {
         aria-label="Settings"
         aria-expanded={open}
       >
-        <SettingsDie />
+        {tabletop ? <TableIcon name="sliders" /> : <SettingsDie />}
       </button>
 
       {open && (
@@ -436,6 +414,13 @@ export function SettingsPanel({ store, preferencesManager }) {
             options={ON_OFF_OPTIONS}
             value={prefs.boardHints || 'on'}
             onSelect={v => setPref('boardHints', v)}
+          />
+
+          <OptionGroup
+            label="Show connections"
+            options={ON_OFF_OPTIONS}
+            value={prefs.showConnections ?? PREF_DEFAULTS.showConnections}
+            onSelect={v => setPref('showConnections', v)}
           />
 
           {/* Player-facing polarity: SOUND ON means audible (muted: false). */}

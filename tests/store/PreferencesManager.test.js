@@ -17,6 +17,7 @@ describe('PreferencesManager', () => {
         reducedMotion: 'system',
         muted: false,
         boardHints: 'on',
+        showConnections: 'on',
       });
       pm.destroy();
     });
@@ -160,22 +161,23 @@ describe('PreferencesManager', () => {
         reducedMotion: 'system',
         muted: false,
         boardHints: 'on',
+        showConnections: 'on',
       });
       pm.destroy();
     });
   });
 
-  describe('boardHints', () => {
+  describe.each(['boardHints', 'showConnections'])('%s', key => {
     it('defaults to on and round-trips a valid value through localStorage', () => {
       const pm = createPreferencesManager();
-      expect(pm.get('boardHints')).toBe('on');
-      expect(pm.set('boardHints', 'off')).toBe(true);
-      expect(pm.get('boardHints')).toBe('off');
+      expect(pm.get(key)).toBe('on');
+      expect(pm.set(key, 'off')).toBe(true);
+      expect(pm.get(key)).toBe('off');
       pm.destroy();
 
       // A second manager reads the persisted value rather than the default.
       const reloaded = createPreferencesManager();
-      expect(reloaded.get('boardHints')).toBe('off');
+      expect(reloaded.get(key)).toBe('off');
       reloaded.destroy();
     });
 
@@ -183,19 +185,33 @@ describe('PreferencesManager', () => {
       const pm = createPreferencesManager();
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       for (const bad of ['yes', true, 1, null]) {
-        expect(pm.set('boardHints', bad)).toBe(false);
+        expect(pm.set(key, bad)).toBe(false);
       }
-      expect(pm.get('boardHints')).toBe('on');
+      expect(pm.get(key)).toBe('on');
       warnSpy.mockRestore();
       pm.destroy();
     });
 
     it('ignores an invalid persisted value', () => {
-      localStorage.setItem('dicewars_prefs', JSON.stringify({ boardHints: 'maybe' }));
+      localStorage.setItem('dicewars_prefs', JSON.stringify({ [key]: 'maybe' }));
       const pm = createPreferencesManager();
-      expect(pm.get('boardHints')).toBe('on');
+      expect(pm.get(key)).toBe('on');
       pm.destroy();
     });
+  });
+
+  it('keeps board hints and preview connections independent when upgrading older preferences', () => {
+    localStorage.setItem('dicewars_prefs', JSON.stringify({ boardHints: 'off' }));
+    const pm = createPreferencesManager();
+    expect(pm.getAll()).toMatchObject({ boardHints: 'off', showConnections: 'on' });
+    pm.set('showConnections', 'off');
+    expect(pm.get('boardHints')).toBe('off');
+    pm.set('boardHints', 'on');
+    pm.destroy();
+
+    const reloaded = createPreferencesManager();
+    expect(reloaded.getAll()).toMatchObject({ boardHints: 'on', showConnections: 'off' });
+    reloaded.destroy();
   });
 
   describe('subscribe', () => {

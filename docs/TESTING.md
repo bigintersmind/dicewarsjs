@@ -184,12 +184,13 @@ settings die, set **Theme: light**, and go through the whole loop:
    see it, go offline in DevTools once the title screen is up, pick a persona or
    a community bot under Custom, and press START — its lazy chunk fails and the
    seat falls back to the default bot with the notice.
-4. **An AI turn** — the "… is thinking …" line: the seat swatch, the name in the
-   text color, and the halo behind them, over the brightest territory you can
-   find under it.
-5. **Your turn** — the instruction line ("Click your territory to attack from"),
-   END TURN, and on the HUD bar the ring around the current chip plus every
-   seat swatch.
+4. **An AI turn** should mark the current seat, name the bot and show each
+   attack in the dock below the board. The map changes when the dice settle.
+5. **Your turn** should highlight playable stacks. Select a source and compare
+   targets. Check both counts, odds, the attack arrow, solid and dashed links,
+   and projected reinforcements. Inspect Largest group, dismiss it and check
+   that the same preview returns. Clear with Escape or water, then attack
+   from the keyboard using Tab to reach Roll dice. Verify E ends the turn.
 6. **Game over** — the heading, the subtitle, and the button row: HOME and HOW
    TO PLAY always, HISTORY when the game left a replay, and SPECTATE when you
    were the one eliminated — the usual way a tester gets here. Fastest route: 2
@@ -208,15 +209,13 @@ measurements are not — walk them in the DevTools device toolbar at **360, 390
 and 414px** wide, in that order (360 is the tightest phone still worth
 supporting). Set up a game with **8 players**, then START → PLAY:
 
-1. **HUD** — every chip visible: eight swatches with their territory counts, the
-   bar on two rows with QUIT and RULES above the chips, and the ring on the
-   current chip not clipped at either end. On a crowded board the chips row
-   scrolls horizontally rather than cutting the last seats off, with no
-   scrollbar taking height off the bar; at rest it stays centered. END TURN and
-   the instruction line sit clear of the bar, not on it, and the board's bottom
-   edge is above the bar rather than behind it — the HUD measures itself and
-   publishes `--dw-hud-bar-height` for the renderer, so check it again after
-   rotating the device and at a larger browser default font size.
+1. **HUD.** Check that all eight badges and land counts fit, and that opening
+   the turn order shows every player's stats. The board should stay in the
+   same position when selecting, previewing, inspecting and rolling. Rotate
+   the device and check the controls again. Test a rapid double tap on both
+   Clear and Roll dice with reduced motion on and 4× speed. Neither should
+   trigger End turn. Check the keyboard path through Settings and the rules
+   card back to the board.
 2. **Leaderboard** — the same table appears on three screens: the Leaderboard
    hub screen (the one reachable without running anything) and the Arena and
    Tournament results. On each, it is never wider than the panel around it (it

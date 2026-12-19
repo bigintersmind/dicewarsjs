@@ -24,10 +24,7 @@ import { useGameStore } from './hooks/useGameStore.js';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { TitleScreen } from './TitleScreen.jsx';
 import { GameHUD } from './GameHUD.jsx';
-import { BoardFocus } from './BoardFocus.jsx';
 import { MapPreview } from './MapPreview.jsx';
-import { GameOverlay } from './GameOverlay.jsx';
-import { SupplyStatus } from './SupplyStatus.jsx';
 import { GameOverScreen } from './GameOverScreen.jsx';
 import { QuitConfirm } from './QuitConfirm.jsx';
 import { RulesModal } from './RulesModal.jsx';
@@ -93,7 +90,7 @@ function ScreenLoading() {
  * @param {Object} props.store - GameStore instance
  * @param {Object} props.controller - GameController instance
  */
-export function App({ store, controller, preferencesManager }) {
+export function App({ store, controller, preferencesManager, boardRef, rollRef }) {
   const screen = useGameStore(store, s => s.screen);
   const error = useGameStore(store, s => s.error);
   const currentReplay = useGameStore(store, s => s.currentReplay);
@@ -105,7 +102,13 @@ export function App({ store, controller, preferencesManager }) {
   }
 
   const settings = preferencesManager ? (
-    <SettingsPanel store={store} preferencesManager={preferencesManager} />
+    <ErrorBoundary>
+      <SettingsPanel
+        store={store}
+        preferencesManager={preferencesManager}
+        tabletop={screen === 'playing'}
+      />
+    </ErrorBoundary>
   ) : null;
 
   /** Every screen's HOW TO PLAY / RULES control opens the same card. */
@@ -177,10 +180,6 @@ export function App({ store, controller, preferencesManager }) {
     if (screen === 'gameOver') {
       return (
         <div style={{ height: '100%', position: 'relative' }}>
-          {/* No onRules here: GameOverScreen's overlay covers the whole HUD, so
-              a control in the bar would be unreachable. The screen carries its
-              own HOW TO PLAY instead. */}
-          <GameHUD store={store} />
           <GameOverScreen
             store={store}
             onTitle={() => controller.goToTitle()}
@@ -199,13 +198,13 @@ export function App({ store, controller, preferencesManager }) {
     // screen === 'playing'
     return (
       <div style={{ height: '100%', position: 'relative' }}>
-        <GameHUD store={store} onQuit={() => controller.openQuitConfirm()} onRules={openRules} />
-        <SupplyStatus store={store} />
-        {/* Its position here IS the tab order: settings die → QUIT → RULES → own
-            territories → END TURN (#201, #211). */}
-        <BoardFocus store={store} onSelect={id => controller.handleTerritoryClick(id)} />
-        <GameOverlay store={store} onEndTurn={() => controller.endHumanTurn()} />
-        {/* Mounted whether or not the dialog is up: it also owns Escape (#181). */}
+        <GameHUD
+          store={store}
+          controller={controller}
+          settings={settings}
+          boardRef={boardRef}
+          rollRef={rollRef}
+        />
         <QuitConfirm
           store={store}
           onOpen={() => controller.openQuitConfirm()}
@@ -224,7 +223,7 @@ export function App({ store, controller, preferencesManager }) {
        * must not take it down (nor vice versa). The title's own way out is the
        * footer row, which lives inside the screen's boundary.
        */}
-      <ErrorBoundary>{settings}</ErrorBoundary>
+      {screen !== 'playing' && settings}
       {/*
        * Outside the screen switch like the settings die: the reference opens
        * over any screen, and it must not be torn down by a screen change

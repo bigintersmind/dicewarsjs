@@ -71,6 +71,7 @@ const STYLE = {
   },
   card: {
     ...MENU_STYLE.panel,
+    borderRadius: 'var(--tt-radius)',
     width: 'auto',
     maxWidth: '360px',
     padding: '1.2rem 1.4rem',
@@ -78,14 +79,17 @@ const STYLE = {
     boxShadow: '0 10px 28px rgba(0, 0, 0, 0.35)',
   },
   title: {
-    fontFamily: 'Anton, sans-serif',
+    fontFamily: 'var(--tt-display)',
+    fontWeight: 400,
     fontSize: '1.4rem',
     letterSpacing: '0.04em',
     color: 'var(--ui-text)',
     margin: '0 0 0.4rem',
   },
   body: {
-    fontFamily: 'Roboto, sans-serif',
+    fontFamily: 'var(--tt-copy)',
+    fontWeight: 700,
+    lineHeight: 1.4,
     fontSize: '0.85rem',
     color: 'var(--ui-text-muted)',
     margin: '0 0 1.1rem',
@@ -195,7 +199,7 @@ export function QuitConfirm({ store, onOpen, onCancel, onConfirm }) {
   const animate = prefs?.reducedMotion !== 'on';
 
   return (
-    <div style={STYLE.scrim} onClick={handleScrimClick}>
+    <div className="tt-modal" style={STYLE.scrim} onClick={handleScrimClick}>
       {/* The dialog carries its own copy of the shared chrome so it is
           self-contained — SettingsPanel happens to mount one on every screen,
           but nothing here leans on that, and a standalone render (a test) still

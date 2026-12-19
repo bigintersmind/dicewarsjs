@@ -4,14 +4,10 @@
  * The always-reachable rules reference. Early playtesters could not tell what
  * the game wanted from them (which territory is clickable, why an attack
  * failed, where the new dice come from), so every screen carries a way into
- * this one card: HOW TO PLAY on the title screen and the game-over screen,
- * RULES in the in-game HUD.
+ * this one card, including the book button on the board.
  *
- * It is a reference, not a tutorial: five sections in the order a player meets
- * them (goal → attack → battle → reinforce → tips), each one a figure plus two
- * lines of copy, scannable in about half a minute. The numbers in the copy are
- * the engine's own (BattleResolver's ties-to-the-defender, MAX_DICE, the
- * largest-connected-group reinforcement), not the docs'.
+ * Five illustrated sections follow the order of play. The 3 vs 2 example
+ * connects the preview to the battle and the Custom luck settings.
  *
  * Built from the menu chrome like QuitConfirm, and mounted by App outside the
  * screen switch so it opens over any screen.
@@ -54,40 +50,42 @@ export const RULES_SECTIONS = [
     eyebrow: 'Goal',
     heading: 'Take the whole board',
     Figure: GoalFigure,
-    body: 'Conquer every territory on the map. The last player left standing wins. If nobody has won by the turn limit, the game ends in a draw.',
+    body: 'Conquer every territory to win. If nobody wins by the turn limit, it’s a draw. Open All player stats from Turn order to compare Land and Stock.',
   },
   {
     id: 'attack',
     eyebrow: 'Attack',
-    heading: 'Two clicks to attack',
+    heading: 'Preview before you roll',
     Figure: AttackFigure,
-    body: `Click one of your territories with 2 or more dice, then click an adjacent enemy territory. Attack as many times as you like, then end your turn. Territories that can attack are outlined, and once you pick one the enemies it can reach light up (Settings → ${BOARD_HINTS_LABEL} turns that off).`,
+    body: 'Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and dice at turn end before and after a capture. Compare targets freely. Only Roll dice starts the attack.',
   },
   {
     id: 'battle',
     eyebrow: 'Battle',
-    heading: 'Highest total wins',
+    heading: 'Beat the defender’s total',
     Figure: BattleFigure,
-    body: 'Both sides roll all their dice and add them up. You need the higher total. Ties go to the defender. Win and the territory is yours: every die but one moves in, and one stays behind. Lose and your attacking territory drops to a single die.',
+    body: 'Both sides roll and add their dice. Ties go to the defender. Win and move all but one die into the captured territory. Lose and your stack drops to one die.',
+    bullets: [
+      'In Custom, “Your luck” adds one die for Lucky or two for Very lucky. On attack and defense, drop that many of your lowest rolls.',
+      'Preview odds for 3 dice against 2 are 78% with fair dice, 89% with Lucky and 95% with Very lucky.',
+    ],
   },
   {
     id: 'reinforce',
     eyebrow: 'Reinforce',
     heading: 'Stay connected',
     Figure: ReinforceFigure,
-    body: 'Ending your turn earns reinforcements: one new die for every territory in your largest connected group, dropped on your land at random. A territory holds 8 dice at most; the rest wait in your stockpile, the +N in the bottom bar, for later turns.',
+    body: 'Attack as often as you like. Choose End turn to earn one die per territory in your largest connected group. Select Largest group to highlight it. New dice land at random. Each territory holds 8 dice at most. Extras wait in Stock.',
   },
   {
     id: 'tips',
     eyebrow: 'Tips',
-    heading: 'Play the odds',
+    heading: 'Read the board',
     Figure: TipsFigure,
     bullets: [
-      'Keep your territories connected: one big group earns far more dice than two small ones.',
-      "Don't leave a 1-die territory on a border facing an enemy: it can't attack, and it falls to anything.",
-      'Bigger stacks win more often. 8 against 8 is barely better than a coin flip; 8 against 3 almost never loses.',
-      'Under Custom difficulty, "Your luck" tilts the dice your way: you roll extra dice and drop as many of the lowest, attacking and defending.',
-      'Keyboard: the arrow keys move between territories, Enter or Space picks the one in focus, and E ends your turn. Tab steps through your own territories and past the last one reaches END TURN.',
+      `Enable ${BOARD_HINTS_LABEL} in Settings for dotted outlines around playable stacks and targets. With Show connections on, solid lines mark existing links and dashed lines show what a capture would connect.`,
+      'Choose Clear, press Escape or click water to cancel your selection. In Largest group view, this first restores any preview.',
+      'Keyboard players can Tab through their territories and eligible targets. Move with the arrow keys and select with Enter or Space. Tab from a previewed target to Roll dice. If Tab skips buttons on your Mac, use Option-Tab. Press E for End turn.',
     ],
   },
 ];
@@ -221,6 +219,7 @@ const STYLE = {
   },
   card: {
     ...MENU_STYLE.panel,
+    borderRadius: 'var(--tt-radius,10px)',
     width: 'min(660px, 100%)',
     maxHeight: '82vh',
     display: 'flex',
@@ -237,7 +236,7 @@ const STYLE = {
     flexShrink: 0,
   },
   title: {
-    fontFamily: 'Anton, sans-serif',
+    fontFamily: 'var(--tt-display, Anton, sans-serif)',
     fontSize: '1.5rem',
     letterSpacing: '0.06em',
     color: 'var(--ui-text)',
@@ -258,21 +257,21 @@ const STYLE = {
     textShadow: 'none',
   },
   heading: {
-    fontFamily: 'Anton, sans-serif',
+    fontFamily: 'var(--tt-display, Anton, sans-serif)',
     fontSize: '1.05rem',
     letterSpacing: '0.03em',
     color: 'var(--ui-text)',
     margin: '0 0 0.2rem',
   },
   body: {
-    fontFamily: 'Roboto, sans-serif',
+    fontFamily: 'var(--tt-copy, Roboto, sans-serif)',
     fontSize: '0.85rem',
     lineHeight: 1.45,
     color: 'var(--ui-text-muted)',
     margin: 0,
   },
   bullets: {
-    fontFamily: 'Roboto, sans-serif',
+    fontFamily: 'var(--tt-copy, Roboto, sans-serif)',
     fontSize: '0.85rem',
     lineHeight: 1.45,
     color: 'var(--ui-text-muted)',
@@ -293,6 +292,7 @@ const STYLE = {
  */
 export function RulesModal({ store, onClose }) {
   const open = useGameStore(store, s => s.rulesOpen);
+  const tabletop = useGameStore(store, s => s.screen === 'playing');
   const prefs = useGameStore(store, s => s.preferences);
   const dialogRef = useRef(null);
   const scrollRef = useRef(null);
@@ -380,7 +380,11 @@ export function RulesModal({ store, onClose }) {
   const animate = prefs?.reducedMotion !== 'on';
 
   return (
-    <div style={STYLE.scrim} onClick={handleScrimClick}>
+    <div
+      className={tabletop ? 'tt-modal' : undefined}
+      style={STYLE.scrim}
+      onClick={handleScrimClick}
+    >
       {/* Self-contained chrome, as everywhere else: a standalone render (a
           test, a screen without the settings die) still gets .dw-opt/.dw-btn.
           Duplicate mounts are harmless — identical rules. */}

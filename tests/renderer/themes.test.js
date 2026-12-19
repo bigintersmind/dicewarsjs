@@ -3,6 +3,7 @@
  * Theme definitions tests
  */
 
+import { stackColors } from '../../src/renderer/stackArt.js';
 import { THEMES, getTheme } from '../../src/renderer/themes.js';
 import {
   PLAYER_COLORS,
@@ -36,7 +37,7 @@ describe('themes', () => {
       expect(typeof theme.bgColor).toBe('number');
       expect(typeof theme.borderColor).toBe('number');
       expect(typeof theme.highlightColor).toBe('number');
-      expect(typeof theme.highlightFill).toBe('number');
+      expect(typeof theme.highlightFrom).toBe('number');
       // Board-hint colors: both themes must define all three, or the hint
       // layer paints `undefined` into a stroke on one of them.
       expect(typeof theme.candidateAttacker).toBe('number');
@@ -280,4 +281,39 @@ describe('the opaque panel token (--ui-panel-bg)', () => {
     const worstAccent = Math.min(...overlays.map(overlay => contrast(t.uiAccent, overlay)));
     expect(worstAccent).toBeLessThan(WCAG.AA_TEXT);
   });
+});
+
+describe('Tabletop contrast', () => {
+  it.each(['dark', 'light'])(
+    'keeps the dock, sidebar, and group count legible in %s mode',
+    name => {
+      const t = THEMES[name];
+      for (const background of [t.uiTableBase, t.uiTableSurface, t.uiTableOcean]) {
+        for (const ink of [t.uiText, t.uiTableMuted, t.uiTableAccent, t.uiTableGold]) {
+          expect(contrast(ink, background)).toBeGreaterThanOrEqual(WCAG.AA_TEXT);
+        }
+      }
+      for (const palette of [PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS]) {
+        const weight = name === 'light' || palette === COLORBLIND_PLAYER_COLORS_CSS ? 0.28 : 0.45;
+        for (const seat of palette) {
+          // Same sRGB mix as the dock's seat name.
+          const ink = surface(t.uiText, { ...parseColor(seat), a: weight });
+          for (const background of [t.uiTableBase, t.uiTableSurface, t.uiTableOcean]) {
+            expect(contrast(ink, background)).toBeGreaterThanOrEqual(WCAG.AA_TEXT);
+          }
+        }
+      }
+    }
+  );
+
+  it.each([true, false])(
+    'keeps small stack numerals readable with color-blind mode %s',
+    colorBlind => {
+      PLAYER_COLORS.forEach((_, i) => {
+        const { ink, front } = stackColors(i, colorBlind);
+        expect(contrast('#ffffff', front)).toBeGreaterThanOrEqual(WCAG.AA_TEXT);
+        expect(contrast('#ffffff', ink)).toBeGreaterThanOrEqual(WCAG.AA_TEXT);
+      });
+    }
+  );
 });

@@ -7,7 +7,7 @@
  * opaque card, and the chart sits under them as the quieter, secondary half.
  *
  * Its words are the rules card's words: "land", "reinforcements", "largest
- * connected group" (see SupplyStatus's note on the one vocabulary).
+ * connected group".
  *
  * The card is opaque (`--ui-panel-bg`) rather than the translucent overlay it
  * used to inherit: the chart stroke is `--ui-accent`, which measured 2.8:1

@@ -13,6 +13,8 @@ import { act } from 'preact/test-utils';
 import { RulesModal, RULES_SECTIONS } from '../../src/ui/RulesModal.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { MAX_DICE } from '../../src/engine/constants.js';
+import { attackOdds } from '../../src/game/attackOdds.js';
+import { formatWinChance } from '../../src/game/attackPreview.js';
 import { BOARD_HINTS_LABEL } from '../../src/ui/SettingsPanel.jsx';
 
 let container;
@@ -102,7 +104,10 @@ describe('RulesModal', () => {
     const sections = container.querySelectorAll('.dw-rules-sec');
     expect(sections.length).toBe(RULES_SECTIONS.length);
     for (const section of sections) {
-      expect(section.querySelector('svg')).toBeTruthy();
+      const figure = section.querySelector('svg');
+      expect(figure).toBeTruthy();
+      expect(figure.getAttribute('aria-hidden')).toBe('true');
+      expect(figure.getAttribute('focusable')).toBe('false');
     }
     // The engine's own numbers, not the docs': ties, the 8-dice cap, the cap on
     // long games. A copy edit that drops one of these should fail here.
@@ -117,25 +122,62 @@ describe('RulesModal', () => {
     expect(container.textContent).toMatch(new RegExp(BOARD_HINTS_LABEL));
   });
 
-  /*
-   * The keyboard route is only discoverable if the card says it exists: before
-   * #201 there was no key that ended a turn at all. It rides in Tips, next to
-   * the other non-strategy note ("Your luck"), rather than in the Attack
-   * paragraph — which the card's own promise keeps to two lines of copy.
-   */
-  it('tells a keyboard player how to reach END TURN (#201)', () => {
+  it('teaches previewing, comparing and confirming an attack in order', () => {
+    renderModal({ rulesOpen: true });
+    const attack = RULES_SECTIONS.find(section => section.id === 'attack');
+    expect(attack.body).toMatch(/at least 2 dice.*adjacent enemy/i);
+    expect(attack.body).toMatch(/preview below the board.*win chance.*dice at turn end/i);
+    expect(attack.body).toMatch(/compare targets.*only Roll dice starts the attack/i);
+    expect(container.textContent).toContain(attack.body);
+    expect(container.textContent).not.toMatch(/two clicks to attack/i);
+  });
+
+  it('gives the same fair and Custom win chances as the live preview', () => {
+    renderModal({ rulesOpen: true });
+    const text = container.textContent;
+    expect(text).toMatch(/Custom.*Your luck.*one die for Lucky.*two for Very lucky/i);
+    expect(text).toMatch(/attack and defense.*drop that many of your lowest rolls/i);
+    expect(text).toContain('3 dice against 2');
+    const [fair, lucky, veryLucky] = [0, 1, 2].map(level =>
+      formatWinChance(attackOdds(3, 2, level, 0))
+    );
+    expect(text).toContain(`${fair} with fair dice`);
+    expect(text).toContain(`${lucky} with Lucky`);
+    expect(text).toContain(`${veryLucky} with Very lucky`);
+    const attack = container.querySelectorAll('.dw-rules-sec')[1];
+    expect(attack.querySelector('svg').textContent).toContain(fair);
+    expect(text).toContain('move all but one die into the captured territory');
+    expect(text).toContain('stack drops to one die');
+  });
+
+  it('explains the board key, group inspection, stock and cancelling a preview', () => {
+    renderModal({ rulesOpen: true });
+    const text = container.textContent;
+    expect(text).toMatch(/Board hints.*dotted outlines.*stacks and targets/);
+    expect(text).toMatch(/Show connections.*solid lines.*existing links.*dashed lines.*capture/);
+    expect(text).toMatch(/End turn.*one die per territory.*largest connected group/);
+    expect(text).toContain('Select Largest group to highlight it');
+    expect(text).toMatch(/All player stats.*Turn order.*Land and Stock/);
+    expect(text).toContain('Extras wait in Stock');
+    expect(text).toMatch(/Clear.*Escape.*water.*cancel your selection/);
+    expect(text).toMatch(/Largest group view.*restores any preview/);
+  });
+
+  it('tells a keyboard player how to preview, reach Roll dice and End turn (#201)', () => {
     renderModal({ rulesOpen: true });
 
     const tips = RULES_SECTIONS.find(section => section.id === 'tips');
     const keyboardTip = tips.bullets.find(bullet => /Keyboard/.test(bullet));
     expect(keyboardTip).toBeTruthy();
-    expect(keyboardTip).toMatch(/Tab/);
-    expect(keyboardTip).toMatch(/END TURN/);
+    expect(keyboardTip).toMatch(/Tab.*territories.*arrow keys/);
+    expect(keyboardTip).toContain('Enter or Space');
+    expect(keyboardTip).toMatch(/Tab from a previewed target to Roll dice/);
+    expect(keyboardTip).toMatch(/End turn/);
     // The one-key shortcut, as its own word rather than any letter E in the line.
     expect(keyboardTip).toMatch(/\bE\b/);
-    expect(container.textContent).toContain('END TURN');
+    expect(container.textContent).toContain('Press E for End turn');
 
-    // Attack stays the two-click explanation it was; the keys live in Tips.
+    // The key instructions live together in Tips.
     const attack = RULES_SECTIONS.find(section => section.id === 'attack');
     expect(attack.body).not.toMatch(/Tab|keyboard/i);
   });

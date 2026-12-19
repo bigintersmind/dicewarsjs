@@ -9,13 +9,15 @@ Built on the original [Dice Wars](https://www.gamedesign.jp/games/dicewars/) by 
 ## Features
 
 - **Daily Conquest.** One board a day for everyone: four players, a small map, Standard opponents, and the same dice for every player. Your first completed attempt is the one that counts; post it to the day's leaderboard, share the result, keep your streak going, then practice the same board as often as you like. A new board arrives at midnight UTC.
-- **See your supply line.** Your land, your reinforcements (one die per territory in your largest connected group), and your stockpile are on screen while you play. After the match, a campaign report shows your turns, attacks won, and a territory chart.
+- **Preview an attack.** Choose one of your stacks with at least two dice, then a neighboring enemy. The panel below the board shows both stacks, your exact chance of winning rounded for display, and how many dice a win would earn at turn end. Compare targets before choosing **Roll dice**. Ties go to the defender.
+- **See your supply line.** Select **Largest group** to see which territories earn reinforcements. Each connected land in that group earns one die. Open the turn order for every player's land, group size and stock. After the match, a campaign report shows your turns, attacks won and a territory chart.
 - **Try another opening.** TRY AGAIN restarts an ordinary game on the same starting board, dice and turn order.
 - **Play or spectate.** Face AI opponents yourself, or watch bots battle each other.
 - **Choose your opponents.** Pick a difficulty (Easy/Standard/Hard), or go Custom and pick a bot per slot, including the curated community bots. Duplicates are allowed.
 - **Tilt the dice your way.** Custom mode has an optional luck handicap: Normal, Lucky, or Very lucky. Your seat rolls extra dice and drops as many of the lowest as it added, attacking and defending. The presets always roll fair dice.
-- **Built-in rulebook.** A HOW TO PLAY card reachable from the title screen, the in-game bar, and the game-over screen.
-- **Board hints.** Your territories that can attack are outlined, and picking one lights up the enemies it can reach. Toggle it under Settings.
+- **Built-in rulebook.** Open How to play from the title, board or game-over screen.
+- **Board hints and connections.** Dotted outlines show playable stacks and targets. Solid lines show connected lands. Dashed gold links show what a capture would connect. Toggle **Board hints** and **Show connections** separately in Settings.
+- **Keyboard play.** Tab through your territories and eligible targets, or use the arrows to move to a neighbor. Enter or Space selects a stack or previews a target. Tab from the previewed target to **Roll dice** and press Enter to attack. If Tab skips buttons on your Mac, use Option-Tab. Escape, Clear or a click on water closes the group view first, then cancels the selection. E ends your turn.
 - **Configurable map size.** Small (20×24), Medium (28×32, default) or Large (36×40), chosen before each game.
 - **Bot SDK.** Write a bot in a single function and compete in the arena.
 - **Arena mode.** Run tournaments with ELO ratings and match replays.
@@ -158,6 +160,8 @@ The easiest way to contribute is to [write a bot](docs/BOT_GUIDE.md) and share i
 ## License
 
 [MIT](LICENSE)
+
+The board uses [Lilita One](public/licenses/lilita-one-OFL.txt) and [Nunito Sans](public/licenses/nunito-sans-OFL.txt) under the SIL Open Font License 1.1. The build includes both notices in `licenses/`.
 
 ## Acknowledgments
 

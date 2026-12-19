@@ -47,6 +47,13 @@ export const VAR_MAP = {
   '--ui-body-bg': 'bodyBg',
   '--ui-danger': 'uiDanger',
   '--ui-scrim': 'uiScrim',
+  '--ui-table-ocean': 'uiTableOcean',
+  '--ui-table-surface': 'uiTableSurface',
+  '--ui-table-base': 'uiTableBase',
+  '--ui-table-muted': 'uiTableMuted',
+  '--ui-table-accent': 'uiTableAccent',
+  '--ui-table-gold': 'uiTableGold',
+  '--ui-table-rim': 'uiTableRim',
 };
 
 /**

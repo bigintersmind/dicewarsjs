@@ -165,7 +165,7 @@ describe('App — the game-over screen', () => {
 });
 
 describe('App — the playing screen', () => {
-  it('mounts the supply panel over the board', () => {
+  it('mounts the turn tracker and supply controls', () => {
     const state = createGame({ seed: 17, playerCount: 4 });
     renderApp({
       screen: 'playing',
@@ -174,11 +174,11 @@ describe('App — the playing screen', () => {
       awaitingInput: 'selectFrom',
     });
 
-    expect(container.querySelector('aside[aria-label="Your supply"]')).toBeTruthy();
+    expect(container.querySelector('aside[aria-label="Turn and supply"]')).toBeTruthy();
   });
 
   it('leaves it off every other screen', () => {
     renderApp({ screen: 'title' });
-    expect(container.querySelector('aside[aria-label="Your supply"]')).toBeNull();
+    expect(container.querySelector('aside[aria-label="Turn and supply"]')).toBeNull();
   });
 });

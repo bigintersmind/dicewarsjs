@@ -24,7 +24,11 @@ export const DEFAULTS = {
    * strip stays parked there.)
    */
   boardHints: 'on', // 'on' | 'off'
+  // Applies only to attack previews. Inspecting the largest group always shows its links.
+  showConnections: 'on', // 'on' | 'off'
 };
+
+const isOnOff = value => value === 'on' || value === 'off';
 
 const VALIDATORS = {
   theme: v => typeof v === 'string' && ['dark', 'light'].includes(v),
@@ -33,7 +37,8 @@ const VALIDATORS = {
   animationSpeed: v => typeof v === 'number' && v > 0 && v <= 10,
   reducedMotion: v => typeof v === 'string' && ['system', 'on', 'off'].includes(v),
   muted: v => typeof v === 'boolean',
-  boardHints: v => typeof v === 'string' && ['on', 'off'].includes(v),
+  boardHints: isOnOff,
+  showConnections: isOnOff,
 };
 
 /**

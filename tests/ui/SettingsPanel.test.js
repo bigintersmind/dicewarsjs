@@ -25,6 +25,7 @@ function createMockPreferencesManager(initial = {}) {
     reducedMotion: 'system',
     muted: false,
     boardHints: 'on',
+    showConnections: 'on',
     ...initial,
   };
   return {
@@ -48,6 +49,7 @@ function renderPanel(storeOverrides = {}, prefsOverrides = {}) {
       reducedMotion: 'system',
       muted: false,
       boardHints: 'on',
+      showConnections: 'on',
       ...prefsOverrides,
     },
     ...storeOverrides,
@@ -410,6 +412,26 @@ describe('SettingsPanel', () => {
     act(() => container.querySelector('button[aria-label="Settings"]').click());
 
     expect(optionIn('Board hints', 'Off').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('offers connection lines by default even when board hints are off', () => {
+    const { pm } = renderPanel({}, { boardHints: 'off' });
+    act(() => container.querySelector('button[aria-label="Settings"]').click());
+    expect(optionIn('Show connections', 'On').getAttribute('aria-pressed')).toBe('true');
+    expect(optionIn('Show connections', 'Off').getAttribute('aria-pressed')).toBe('false');
+
+    act(() => optionIn('Show connections', 'Off').click());
+    expect(pm.set).toHaveBeenCalledExactlyOnceWith('showConnections', 'off');
+  });
+
+  it('allows restoring preview connections independently of board hints', () => {
+    const { pm } = renderPanel({}, { showConnections: 'off' });
+    act(() => container.querySelector('button[aria-label="Settings"]').click());
+    expect(optionIn('Board hints', 'On').getAttribute('aria-pressed')).toBe('true');
+    expect(optionIn('Show connections', 'Off').getAttribute('aria-pressed')).toBe('true');
+
+    act(() => optionIn('Show connections', 'On').click());
+    expect(pm.set).toHaveBeenCalledExactlyOnceWith('showConnections', 'on');
   });
 
   /*

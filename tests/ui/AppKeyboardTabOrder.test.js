@@ -40,7 +40,7 @@ function makeGameState(overrides = {}) {
       3: { owner: 0, dice: 1, neighborAreaIds: [1, 2], centerCell: 30 },
     },
     players: [
-      { id: 0, territoryCount: 2, stock: 0, eliminated: false },
+      { id: 0, territoryCount: 2, largestGroup: 2, stock: 0, eliminated: false },
       { id: 1, territoryCount: 1, stock: 0, eliminated: false },
     ],
     ...overrides,
@@ -76,6 +76,8 @@ function renderPlaying(stateOverrides = {}) {
     closeQuitConfirm: vi.fn(),
     goToTitle: vi.fn(),
     endHumanTurn: vi.fn(),
+    confirmAttack: vi.fn(),
+    toggleLargestGroup: vi.fn(),
     openRules: vi.fn(),
     closeRules: vi.fn(),
     handleTerritoryClick: vi.fn(),
@@ -118,18 +120,16 @@ function tabStopName(el) {
 
 /**
  * The page's tab stops inside #app, in document order — the browser's own walk,
- * approximated closely enough for this DOM: nothing here is a hidden input, a
- * <summary>, or contenteditable, and the HUD's centering twins are
- * non-focusable <span>s.
+ * excluding the contents of the closed player stats dialog.
  */
 function tabStops() {
   return [...container.querySelectorAll('a[href], button, [tabindex]')]
-    .filter(el => el.tabIndex >= 0 && !el.disabled)
+    .filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest('dialog:not([open])'))
     .map(tabStopName);
 }
 
 const endTurnBtn = () =>
-  [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'END TURN');
+  [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'End turn');
 const rulesBtn = () => container.querySelector('button[aria-label="Rules: how to play"]');
 const settingsBtn = () => container.querySelector('button[aria-label="Settings"]');
 const keepPlayingBtn = () =>
@@ -172,7 +172,9 @@ describe('App playing-screen tab order (#211)', () => {
       'Rules: how to play',
       'dw-area-1',
       'dw-area-3',
-      'END TURN',
+      'End turn',
+      'Your largest connected group, 2 territories, 2 dice at turn end',
+      'All player stats',
     ]);
   });
 
@@ -227,6 +229,100 @@ describe('App playing-screen tab order (#211)', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it('consumes a rules-card Escape before it can also cancel the attack', () => {
+    const { store, controller } = renderPlaying({ awaitingInput: 'selectTo', selectedFrom: 1 });
+    controller.closeRules.mockImplementation(() => store.setState({ rulesOpen: false }));
+    act(() => store.setState({ rulesOpen: true }));
+    expect(press('Escape').defaultPrevented).toBe(true);
+    expect(store.getState().rulesOpen).toBe(false);
+    expect(controller.cancelSelection).not.toHaveBeenCalled();
+    expect(controller.openQuitConfirm).not.toHaveBeenCalled();
+    press('Escape');
+    expect(controller.cancelSelection).toHaveBeenCalledOnce();
+  });
+
+  it('steps directly from the previewed target to Roll dice and returns focus there', () => {
+    const { controller } = renderPlaying({
+      awaitingInput: 'selectTo',
+      selectedFrom: 1,
+      selectedTo: 2,
+      attackPreview: {
+        from: 1,
+        to: 2,
+        attacker: 0,
+        defender: 1,
+        attackerDice: 3,
+        defenderDice: 2,
+        probability: 0.78,
+        currentReinforcements: 2,
+        projectedReinforcements: 3,
+        links: [],
+        newLinks: [],
+      },
+    });
+    const stops = tabStops();
+    expect(stops.slice(stops.indexOf('dw-area-2'), stops.indexOf('dw-area-2') + 4)).toEqual([
+      'dw-area-2',
+      'Roll dice',
+      'End turn',
+      'Clear',
+    ]);
+    const roll = container.querySelector('button[aria-describedby="dw-forecast"]');
+    act(() => {
+      roll.focus();
+      roll.click();
+    });
+    expect(controller.confirmAttack).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(areaButton(2));
+  });
+
+  it('leaves Settings when tabbing to a board control', () => {
+    const { store } = renderPlaying();
+    act(() => settingsBtn().click());
+    act(() => container.querySelector('.dw-set-panel button').focus());
+    expect(store.getState().settingsOpen).toBe(true);
+    act(() => areaButton(1).focus());
+    expect(store.getState().settingsOpen).toBe(false);
+    expect(document.activeElement).toBe(areaButton(1));
+  });
+
+  it.each(['button[aria-describedby="dw-forecast"]', '.tt-clear'])(
+    'restores board focus on Escape from %s',
+    selector => {
+      const { store, controller } = renderPlaying({
+        awaitingInput: 'selectTo',
+        selectedFrom: 1,
+        selectedTo: 2,
+        attackPreview: {
+          from: 1,
+          to: 2,
+          attacker: 0,
+          defender: 1,
+          attackerDice: 3,
+          defenderDice: 2,
+          probability: 0.78,
+          currentReinforcements: 2,
+          projectedReinforcements: 3,
+          links: [],
+          newLinks: [],
+        },
+      });
+      controller.cancelSelection.mockImplementation(() => {
+        store.setState({
+          awaitingInput: 'selectFrom',
+          selectedFrom: null,
+          selectedTo: null,
+          attackPreview: null,
+        });
+        return true;
+      });
+      act(() => container.querySelector(selector).focus());
+      expect(press('Escape').defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(areaButton(1));
+      expect(store.getState().focusedAreaId).toBe(1);
+    }
+  );
+
   it('does not end the turn on E with the dropdown open', () => {
     const { store, controller } = renderPlaying();
 
@@ -274,7 +370,7 @@ describe('App playing-screen tab order (#211)', () => {
      */
     expect(event.defaultPrevented).toBe(false);
     const stops = tabStops();
-    expect(stops[stops.indexOf('dw-area-3') + 1]).toBe('END TURN');
+    expect(stops[stops.indexOf('dw-area-3') + 1]).toBe('End turn');
   });
 
   it('leaves Enter on END TURN to the button itself', () => {
@@ -339,7 +435,12 @@ describe('App playing-screen tab order (#211)', () => {
   it('offers no board tab stop and no END TURN on an AI turn', () => {
     renderPlaying({ gameState: makeGameState({ currentPlayerIndex: 1 }) });
 
-    expect(tabStops()).toEqual(['Settings', 'Quit to title', 'Rules: how to play']);
+    expect(tabStops()).toEqual([
+      'Settings',
+      'Quit to title',
+      'Rules: how to play',
+      'All player stats',
+    ]);
     expect(endTurnBtn()).toBeUndefined();
     expect(areaButton(1)).toBeTruthy();
   });

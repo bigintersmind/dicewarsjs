@@ -57,13 +57,16 @@ renderer resumes when a board becomes visible.
 The logo and board use the same rounded die model. The logo uses a perspective
 camera. An orthographic camera captures three views for each seat in both
 palettes for the board. The two numbered views leave one face blank for the
-live count. The browser loads transparent WebP images. Blender is only needed
-to change the artwork. Regenerate either image from the repository root with
-Blender 5.2.
+live count. The browser loads transparent WebP images. The site icons use
+the purple die from the logo, with its original perspective and lighting.
+Regenerate the artwork from the repository root with Blender 5.2. The
+`--icons` command also needs FFmpeg on your path to export the transparent
+tab icons and the opaque 180-pixel Apple touch icon.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P scripts/render-dice.py -- src/ui/home-dice.webp
 blender -b --factory-startup --python-exit-code 1 -P scripts/render-dice.py -- --board src/renderer/board-dice.webp
+blender -b --factory-startup --python-exit-code 1 -P scripts/render-dice.py -- --icons public
 ```
 
 On macOS, use `/Applications/Blender.app/Contents/MacOS/Blender` in place

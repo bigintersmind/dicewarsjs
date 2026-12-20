@@ -1,19 +1,23 @@
-r"""Render the logo or board dice on transparency with Blender 5.2.
+r"""Render the logo, board dice or site icons with Blender 5.2.
 
     blender -b --factory-startup --python-exit-code 1 \
         -P scripts/render-dice.py -- src/ui/home-dice.webp
     blender -b --factory-startup --python-exit-code 1 \
         -P scripts/render-dice.py -- --board src/renderer/board-dice.webp
+    blender -b --factory-startup --python-exit-code 1 \
+        -P scripts/render-dice.py -- --icons public
 
-Use a separate output path for a half-size --draft. Add --blend dice.blend
-to save the editable scene with its camera and lights.
+The icons also require FFmpeg. Use a separate output path for a half-size
+--draft. Add --blend dice.blend to save the editable scene with its camera and lights.
 """
 
 import argparse
+import subprocess
 import sys
 from itertools import product
 from math import cos, pi, radians, sin
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import bmesh
 import bpy
@@ -176,7 +180,7 @@ def softbox(name, location, color, energy, width, height, *, glossy=True):
     obj.rotation_euler = (Vector((0, 0, -11.5)) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def logo_studio():
+def logo_studio(*, icon=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new("Studio")
@@ -210,7 +214,43 @@ def logo_studio():
     place(die, gold, plum, five, center=(390, 786), distance=9.86, angles=(28, 23, -11))
     place(violet, purple, ivory, four, center=(832, 340), distance=13.12, angles=(29, 28, -16))
     place(red, coral, ivory, three, center=(1029, 869), distance=15.05, angles=(25, 22, 6))
+    if icon:
+        die.hide_render = red.hide_render = True
+        # Fit a square around the projected die with 2% padding per side.
+        # Shift the lens to preserve the logo's perspective and lighting.
+        bpy.context.view_layer.update()
+        points = (violet.matrix_world @ v.co for v in violet.data.vertices)
+        xs, ys = zip(*((p.x / -p.z, p.y / -p.z) for p in points))
+        side = max(max(xs) - min(xs), max(ys) - min(ys)) / 0.96
+        camera.lens = camera.sensor_width / side
+        camera.shift_x = (min(xs) + max(xs)) / (2 * side)
+        camera.shift_y = (min(ys) + max(ys)) / (2 * side)
     return scene
+
+
+def render_icons(scene, output):
+    # Downsample one transparent render for every tab size. Give the touch
+    # icon an opaque background and extra room for rounded home-screen corners.
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory() as folder:
+        source = Path(folder) / "violet.png"
+        scene.render.filepath = str(source)
+        bpy.ops.render.render(write_still=True)
+        touch = (
+            "color=c=0x1a1a2e:s=180x180,format=rgb24[bg];"
+            "[0:v]scale=154:154:flags=lanczos[die];"
+            "[bg][die]overlay=(W-w)/2:(H-h)/2:format=rgb,format=rgb24[icon]"
+        )
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-y", "-i", source,
+            "-map", "0:v", "-map", "0:v", "-map", "0:v", "-c:v", "png",
+            "-filter:v:0", "scale=16:16:flags=lanczos",
+            "-filter:v:1", "scale=32:32:flags=lanczos",
+            "-filter:v:2", "scale=48:48:flags=lanczos", output / "favicon.ico",
+            "-vf", "scale=96:96:flags=lanczos", "-frames:v", "1", output / "favicon.png",
+            "-filter_complex", touch, "-map", "[icon]", "-frames:v", "1",
+            output / "apple-touch-icon.png",
+        ], check=True)
 
 
 # One column per seat in renderer/constants.js order. Each entry gives
@@ -309,22 +349,24 @@ def board_studio():
 def main():
     parser = argparse.ArgumentParser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--board", action="store_true")
+    view = parser.add_mutually_exclusive_group()
+    view.add_argument("--board", action="store_true")
+    view.add_argument("--icons", action="store_true", help="Write site icons into the output directory")
     parser.add_argument("--draft", action="store_true")
     parser.add_argument("--blend", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
-    extension = args.output.suffix.lower()
+    extension = ".png" if args.icons else args.output.suffix.lower()
     if extension not in (".webp", ".png"):
         parser.error("output must end in .webp or .png")
     if args.blend and args.blend.suffix.lower() != ".blend":
         parser.error("--blend must end in .blend")
-    scene = board_studio() if args.board else logo_studio()
+    scene = board_studio() if args.board else logo_studio(icon=args.icons)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 8 if args.draft else 96
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 5
-    scene.render.resolution_x = 8 * TILE_PX if args.board else WIDTH
-    scene.render.resolution_y = 6 * TILE_PX if args.board else HEIGHT
+    size = (8 * TILE_PX, 6 * TILE_PX) if args.board else (WIDTH, HEIGHT)
+    scene.render.resolution_x, scene.render.resolution_y = (384, 384) if args.icons else size
     scene.render.resolution_percentage = 50 if args.draft else 100
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = "WEBP" if extension == ".webp" else "PNG"
@@ -339,12 +381,15 @@ def main():
                 view.overlay.show_overlays = False
                 view.shading.color_type = "MATERIAL"
         # Keep the project portable when it moves away from this checkout.
-        scene.render.filepath = "//" + args.output.name
+        scene.render.filepath = "//violet.png" if args.icons else "//" + args.output.name
         bpy.ops.wm.save_as_mainfile(
             filepath=str(args.blend.resolve()), compress=True, relative_remap=False
         )
-    scene.render.filepath = str(args.output.resolve())
-    bpy.ops.render.render(write_still=True)
+    if args.icons:
+        render_icons(scene, args.output.resolve())
+    else:
+        scene.render.filepath = str(args.output.resolve())
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__" and bpy.app.background:

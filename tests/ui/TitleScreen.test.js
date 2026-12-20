@@ -88,6 +88,26 @@ describe('TitleScreen', () => {
     expect(sizeBtn('Large')).toBeTruthy();
   });
 
+  it.each([
+    ['Small', 4],
+    ['Medium', 9],
+    ['Large', 15],
+  ])('joins the %s map tiles along full hexagon edges', (size, count) => {
+    renderTitle();
+    const tiles = sizeBtn(size).querySelectorAll('polygon');
+    expect(tiles).toHaveLength(count);
+
+    // Adjacent hexagons trace the same side in opposite directions.
+    const edges = new Set();
+    for (const tile of tiles) {
+      const points = tile.getAttribute('points').split(' ');
+      expect(points).toHaveLength(6);
+      const sides = points.map((point, i) => [point, points.at(i - 1)]);
+      if (edges.size) expect(sides.some(([a, b]) => edges.has(`${b} ${a}`))).toBe(true);
+      for (const [a, b] of sides) edges.add(`${a} ${b}`);
+    }
+  });
+
   it('defaults to the Medium preset selected', () => {
     renderTitle();
     expect(sizeBtn('Medium').getAttribute('aria-pressed')).toBe('true');

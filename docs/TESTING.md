@@ -176,8 +176,9 @@ develops in, so walk it once before shipping a UI change (#220). Open Settings,
 select the light theme and go through the whole loop.
 
 1. **Title.** Check the illustrated dice, selected choices, Preview map,
-   Daily Conquest and footer links. Visit a bot screen, check its live board
-   and return through Battle. Focus should return to Preview map.
+   Daily Conquest and footer links. Select each map size and check that
+   neighboring hexagons share a full edge. Visit a bot screen, check its live
+   board and return through Battle. Focus should return to Preview map.
 2. **Setup.** Open Custom. Each seat swatch should have a visible edge.
    Change a bot and your luck, then close with Escape. Reopen and confirm
    the changes were discarded. Try again with Apply and check that Back

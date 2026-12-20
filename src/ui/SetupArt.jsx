@@ -1,37 +1,44 @@
+import { CELL_HEIGHT, CELL_WIDTH, HEX_VERTEX_X, HEX_VERTEX_Y } from '../renderer/constants.js';
 import diceArt from './home-dice.webp';
 
-// Each successive size adds a ring of tiles to the same small island.
+// Grow one island on the board's staggered rows. Coordinates are cell centers.
 const TILES = [
-  [0, 0],
-  [-10, 6],
-  [10, 6],
-  [0, 12],
-  [-10, -6],
-  [10, -6],
-  [0, -12],
-  [-20, 0],
-  [20, 0],
-  [20, 12],
-  [-20, -12],
-  [-10, 18],
-  [10, -18],
-  [-20, 12],
-  [20, -12],
-];
+  [0, -1],
+  [-0.5, 0],
+  [0.5, 0],
+  [0, 1],
+  [-1, -1],
+  [1, -1],
+  [-1.5, 0],
+  [1.5, 0],
+  [-1, 1],
+  [1, 1],
+  [-0.5, -2],
+  [1.5, -2],
+  [-0.5, 2],
+  [-1.5, 2],
+  [0.5, -2],
+].map(([column, row]) => {
+  const left = (column - 0.5) * CELL_WIDTH;
+  const top = (row - 0.5) * CELL_HEIGHT;
+  return HEX_VERTEX_X.slice(0, -1)
+    .map((x, i) => `${left + x},${top + HEX_VERTEX_Y[i]}`)
+    .join(' ');
+});
 const TILE_COUNT = { small: 4, medium: 9, large: 15 };
 const PALETTE = ['#b197fc', '#a895ff', '#fda78f', '#ffd86f', '#6cd6c5', '#ffd86f', '#b197fc'];
 
 export function MapSizeArt({ size }) {
   return (
-    <svg viewBox="-27 -25 54 50" aria-hidden="true">
-      {TILES.slice(0, TILE_COUNT[size]).map(([x, y], i) => (
-        <path
-          key={i}
-          transform={`translate(${x} ${size === 'small' ? y - 6 : y})`}
-          d="M-5.45-3.1 0-6.2 5.45-3.1 5.45 3.1 0 6.2-5.45 3.1Z"
-          stroke="#25213d"
-          fill={PALETTE[i % PALETTE.length]}
-        />
+    <svg
+      viewBox="-58 -54 116 108"
+      aria-hidden="true"
+      stroke="#25213d"
+      stroke-width="2"
+      stroke-linejoin="round"
+    >
+      {TILES.slice(0, TILE_COUNT[size]).map((points, i) => (
+        <polygon key={i} points={points} fill={PALETTE[i % PALETTE.length]} />
       ))}
     </svg>
   );

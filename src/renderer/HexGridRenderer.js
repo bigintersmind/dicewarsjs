@@ -108,6 +108,7 @@ export class HexGridRenderer {
     this._theme = THEMES.dark;
     this._scaleX = 1;
     this._scaleY = 1;
+    this._pieceSizes = [];
     this._preview = null;
     this._group = null;
     this._showConnections = true;
@@ -287,6 +288,7 @@ export class HexGridRenderer {
         bounds: this.bounds,
         scaleX: this._scaleX,
         scaleY: this._scaleY,
+        sizes: this._pieceSizes,
       },
       preview,
       group,
@@ -294,11 +296,14 @@ export class HexGridRenderer {
     );
   }
 
-  setScale(x, y) {
-    if (x === this._scaleX && y === this._scaleY) return;
+  /** Final CSS sizes may change even at the same zoom, e.g. switching dice styles. */
+  setScale(x, y, sizes = []) {
     this._scaleX = x;
     this._scaleY = y;
-    this.setAttackPreview(this._preview, this._group, this._showConnections);
+    this._pieceSizes = sizes;
+    if (this._preview || this._group) {
+      this.setAttackPreview(this._preview, this._group, this._showConnections);
+    }
   }
 
   updateFromState(prevState, nextState) {

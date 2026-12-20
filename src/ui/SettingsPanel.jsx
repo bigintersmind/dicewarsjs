@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import { TableIcon } from './tabletopIcons.jsx';
+import { StackIcon } from './StackIcon.jsx';
 import { useGameStore } from './hooks/useGameStore.js';
-import { DEFAULTS as PREF_DEFAULTS } from '../store/PreferencesManager.js';
+import { DEFAULTS as PREF_DEFAULTS, DICE_STYLES } from '../store/PreferencesManager.js';
 import { REPO_URL } from './menuChrome.jsx';
 import './dialogs.css';
 
 // How to play refers to these Settings rows by name.
 export const BOARD_HINTS_LABEL = 'Board hints';
+export const DICE_STYLE_LABEL = 'Dice style';
 export const ROLL_ON_RESELECT_LABEL = 'Reselect target to roll';
 
 // Map each visible choice to the value PreferencesManager stores. Sound has inverted polarity.
@@ -14,7 +16,7 @@ const ON_OFF = { On: 'on', Off: 'off' };
 const GROUPS = [
   { key: 'theme', label: 'Theme', options: { Dark: 'dark', Light: 'light' } },
   { key: 'colorBlindMode', label: 'Color-blind', options: { On: true, Off: false } },
-  { key: 'diceDisplayMode', label: 'Dice style', options: { Dice: 'dice', Number: 'number' } },
+  { key: 'diceDisplayMode', label: DICE_STYLE_LABEL, options: DICE_STYLES },
   { key: 'boardHints', label: BOARD_HINTS_LABEL, options: ON_OFF },
   { key: 'showConnections', label: 'Show connections', options: ON_OFF },
   { key: 'rollOnReselect', label: ROLL_ON_RESELECT_LABEL, options: ON_OFF },
@@ -23,9 +25,10 @@ const GROUPS = [
   { key: 'reducedMotion', label: 'Reduce motion', options: { System: 'system', ...ON_OFF } },
 ];
 
-function OptionGroup({ label, options, value, onSelect }) {
+function OptionGroup({ label, options, value, onSelect, colorBlind }) {
+  const dice = options === DICE_STYLES;
   return (
-    <div className="dw-set-group">
+    <div className={dice ? 'dw-set-group dw-set-styles' : 'dw-set-group'}>
       <div className="dw-set-label">{label}</div>
       <div className="dw-set-row" role="group" aria-label={label}>
         {Object.entries(options).map(([choice, stored]) => (
@@ -33,13 +36,25 @@ function OptionGroup({ label, options, value, onSelect }) {
             key={choice}
             type="button"
             className="dw-set-opt"
+            aria-describedby={dice && stored === DICE_STYLES.Auto ? 'dw-auto-dice' : undefined}
             aria-pressed={stored === value}
             onClick={() => onSelect(stored)}
           >
+            {dice &&
+              (stored === DICE_STYLES.Auto ? (
+                <TableIcon name="devices" />
+              ) : (
+                <StackIcon owner={2} count={3} mode={stored} colorBlind={colorBlind} />
+              ))}
             {choice}
           </button>
         ))}
       </div>
+      {dice && (
+        <small id="dw-auto-dice">
+          Auto switches from stacks to angled dice on smaller screens.
+        </small>
+      )}
     </div>
   );
 }
@@ -109,6 +124,7 @@ export function SettingsPanel({ store, preferencesManager }) {
               key={key}
               label={label}
               options={options}
+              colorBlind={prefs.colorBlindMode}
               value={prefs[key] ?? PREF_DEFAULTS[key]}
               onSelect={value => preferencesManager.set(key, value)}
             />

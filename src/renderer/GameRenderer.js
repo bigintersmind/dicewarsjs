@@ -63,7 +63,7 @@ export class GameRenderer {
     this._theme = null;
     /** @type {boolean} Color-blind mode */
     this._colorBlindMode = false;
-    /** @type {'dice' | 'number'} How dice counts are shown */
+    /** The saved 'dice' preference follows the available board space. */
     this._diceDisplayMode = 'dice';
     /** @type {{ x: number, y: number }} Saved root position for screen shake */
     this._rootOrigin = { x: 0, y: 0 };
@@ -105,7 +105,10 @@ export class GameRenderer {
 
       // Create child renderers
       this.hexGrid = new HexGridRenderer(this.root);
-      this.dice = new DiceRenderer(this.hexGrid.container);
+      // Attack arrows follow the final piece sizes, even after a late image load.
+      this.dice = new DiceRenderer(this.hexGrid.container, (x, y, sizes) =>
+        this.hexGrid.setScale(x, y, sizes)
+      );
       /*
        * Seed the freshly-created dice renderer with the current mode. `_diceDisplayMode`
        * is the single source of truth; without this, a later setDiceDisplayMode() call
@@ -209,8 +212,7 @@ export class GameRenderer {
     if (this.hexGrid.bounds) {
       const sx = scaleX * map.scale.x;
       const sy = scaleY * map.scale.y;
-      this.hexGrid.setScale(sx, sy);
-      this.dice.setScale(sx, sy);
+      this.dice.setScale(sx, sy, rect ?? this.app.screen, this.hexGrid.bounds);
       this._layoutBattle();
     }
   }
@@ -319,10 +321,7 @@ export class GameRenderer {
     }
   }
 
-  /**
-   * Set how dice counts are displayed: stacked dice or a single count badge.
-   * @param {'dice' | 'number'} mode
-   */
+  /** Change the board style without advancing the displayed game state. */
   setDiceDisplayMode(mode) {
     if (this._diceDisplayMode === mode) return;
     this._diceDisplayMode = mode;

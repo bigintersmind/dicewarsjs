@@ -54,12 +54,16 @@ Pixi's draw callback there, letting any remaining animation callbacks finish.
 renderer resumes when a board becomes visible.
 
 `SetupArt` layers the wordmark and sparkles over `src/ui/home-dice.webp`.
-All three dice share one rounded cube mesh and a perspective camera. The
-browser loads the transparent render, so Blender is only needed to change
-the artwork. To regenerate it from the repository root with Blender 5.2, run
+The logo and board use the same rounded die model. The logo uses a perspective
+camera. An orthographic camera captures three views for each seat in both
+palettes for the board. The two numbered views leave one face blank for the
+live count. The browser loads transparent WebP images. Blender is only needed
+to change the artwork. Regenerate either image from the repository root with
+Blender 5.2.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P scripts/render-home-dice.py -- src/ui/home-dice.webp
+blender -b --factory-startup --python-exit-code 1 -P scripts/render-dice.py -- src/ui/home-dice.webp
+blender -b --factory-startup --python-exit-code 1 -P scripts/render-dice.py -- --board src/renderer/board-dice.webp
 ```
 
 On macOS, use `/Applications/Blender.app/Contents/MacOS/Blender` in place
@@ -106,6 +110,15 @@ with separate map and dice slots in `src/ui/tabletop.css`.
 fits the occupied board bounds and reverses those transforms for input.
 The renderer checks visible dice before the hex under them. A separate land
 render group keeps static geometry out of updates to hints and dice.
+
+`DiceRenderer` resolves the saved `dice` setting (Auto) from the available
+map slot. It uses stacks at 560 × 340 CSS pixels or larger and angled counts
+when either dimension is smaller. Explicit styles survive resizing. Plain
+number badges also cover slow or failed image loads. The renderer composites
+the sheet into one cached texture per seat and count for the active view and
+palette. It fits neighboring pieces in screen space and passes their final
+dimensions to the attack arrow. `StackIcon` shares those views through
+`stackArt.js`, keeping both counts visible in the forecast even in Stacks mode.
 
 ### Timing and cancellation
 

@@ -1,7 +1,9 @@
-r"""Render the home screen dice on transparency with Blender 5.2.
+r"""Render the logo or board dice on transparency with Blender 5.2.
 
     blender -b --factory-startup --python-exit-code 1 \
-        -P scripts/render-home-dice.py -- src/ui/home-dice.webp
+        -P scripts/render-dice.py -- src/ui/home-dice.webp
+    blender -b --factory-startup --python-exit-code 1 \
+        -P scripts/render-dice.py -- --board src/renderer/board-dice.webp
 
 Use a separate output path for a half-size --draft. Add --blend dice.blend
 to save the editable scene with its camera and lights.
@@ -76,7 +78,7 @@ def add_face(bm, normal, pattern):
             bm.faces.new(rim)
 
 
-def make_die(body, dots):
+def make_die(body, dots, *, blank_face=None):
     assert sorted(map(len, PIPS.values())) == [1, 2, 3, 4, 5, 6]
     for axis, pattern in PIPS.items():
         assert len(pattern) + len(PIPS[tuple(-n for n in axis)]) == 7
@@ -96,7 +98,7 @@ def make_die(body, dots):
         use_grid_fill=True,
     )
     for axis, pattern in PIPS.items():
-        add_face(bm, Vector(axis), pattern)
+        add_face(bm, Vector(axis), [] if axis == blank_face else pattern)
     # Weld the cells to their neighbors and to the rounded edges.
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.00001)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -141,6 +143,12 @@ def rotation(axis, angle):
     return Matrix.Rotation(radians(angle), 3, axis)
 
 
+def paint(die, body, pips):
+    for slot, material in zip(die.material_slots, (body, pips), strict=True):
+        slot.link = "OBJECT"
+        slot.material = material
+
+
 def place(die, body, pips, face, *, center, distance, angles):
     # Anchor the centers in image pixels. Depth alone determines scale.
     x, y = center
@@ -152,9 +160,7 @@ def place(die, body, pips, face, *, center, distance, angles):
     pose = rotation("Z", roll) @ rotation("Y", yaw) @ rotation("X", -pitch)
     die.rotation_euler = (toward_camera @ pose @ face).to_euler()
     die.name = body.name
-    for slot, material in zip(die.material_slots, (body, pips), strict=True):
-        slot.link = "OBJECT"
-        slot.material = material
+    paint(die, body, pips)
 
 
 def softbox(name, location, color, energy, width, height, *, glossy=True):
@@ -170,7 +176,7 @@ def softbox(name, location, color, energy, width, height, *, glossy=True):
     obj.rotation_euler = (Vector((0, 0, -11.5)) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def studio():
+def logo_studio():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new("Studio")
@@ -207,9 +213,103 @@ def studio():
     return scene
 
 
+# One column per seat in renderer/constants.js order. Each entry gives
+# the body color in linear light and whether the inlay should be dark.
+BOARD_COLORS = [
+    ("Violet", (0.175, 0.058, 0.65), False),
+    ("Coral", (0.915, 0.068, 0.048), False),
+    ("Marigold", (1, 0.385, 0.001), True),
+    ("Jade", (0.004, 0.485, 0.324), False),
+    ("Azure", (0.018, 0.29, 0.80), False),
+    ("Pink", (0.93, 0.083, 0.388), False),
+    ("Lime", (0.28, 0.54, 0.02), True),
+    ("Copper", (0.54, 0.178, 0.068), False),
+]
+WONG_COLORS = [
+    ("Blue", (0.002, 0.125, 0.42), False),
+    ("Orange", (0.90, 0.245, 0.001), True),
+    ("Green", (0.002, 0.31, 0.14), False),
+    ("Yellow", (0.97, 0.75, 0.015), True),
+    ("Rose", (0.66, 0.12, 0.34), False),
+    ("Sky", (0.066, 0.52, 0.91), True),
+    ("Vermilion", (0.78, 0.055, 0.001), False),
+    ("Silver", (0.70, 0.74, 0.85), True),  # On black land.
+]
+TILE_PX = 128
+TILE_SIZE = 3.125  # World units across a square tile, including padding.
+
+
+def sunlight(name, source, color, power, spread, *, glossy=True):
+    # Parallel light keeps the highlights identical across the sheet.
+    light = bpy.data.lights.new(name, "SUN")
+    light.color = color
+    light.energy = power
+    light.angle = radians(spread)
+    light.use_shadow = False
+    obj = bpy.data.objects.new(name, light)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.rotation_euler = Vector(source).to_track_quat("Z", "Y").to_euler()
+    obj.visible_glossy = glossy
+
+
+def orient(top, front):
+    normals = {len(p): Vector(axis) for axis, p in PIPS.items()}
+    y, z = normals[top], normals[front]
+    assert not y.dot(z)
+    return Matrix((y.cross(z), y, z))
+
+
+def board_studio():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.world = bpy.data.worlds.new("Studio")
+    scene.world.color = (0.092, 0.049, 0.146)
+    camera = bpy.data.cameras.new("Board")
+    camera.type = "ORTHO"
+    camera.ortho_scale = 8 * TILE_SIZE
+    scene.camera = bpy.data.objects.new("Board", camera)
+    scene.collection.objects.link(scene.camera)
+    scene.camera.location = (0, 0, 15)
+    scene.view_settings.view_transform = "Standard"
+    sunlight("Key", (-4, 8, 4), (1, 0.94, 0.83), 3.25, 20)
+    sunlight("Soft", (-7, 1, 4), (1, 0.88, 0.95), 1.27, 23)
+    sunlight("Fill", (1, 1, 6), (1, 0.94, 1), 0.82, 25, glossy=False)
+    sunlight("Rim", (7, 1, -7), (0.77, 0.55, 1), 0.75, 16, glossy=False)
+    sunlight("Bounce", (-4, -5, -6), (1, 0.45, 0.18), 0.5, 22, glossy=False)
+    ivory = resin("Ivory", (1, 0.92, 0.8), roughness=0.35, inlay=True)
+    plum = resin("Plum", (0.05, 0.003, 0.036), roughness=0.34, inlay=True)
+    # The two numbered views use the same flat panel in place of the one.
+    stack = make_die(plum, ivory)
+    blank = make_die(plum, ivory, blank_face=(-1, 0, 0))
+    faces = [(1, 4), (5, 3), (3, 5), (4, 2), (2, 3), (6, 2), (1, 4), (5, 3)]
+    for palette_index, palette in enumerate((BOARD_COLORS, WONG_COLORS)):
+        for col, (name, color, dark) in enumerate(palette):
+            body = resin(name, color)
+            views = [
+                ("Stack", stack, rotation("X", 38) @ rotation("Y", -39) @ orient(*faces[col])),
+                ("Angled", blank, rotation("X", 20) @ rotation("Y", -22) @ orient(3, 1)),
+                ("Face-on", blank, orient(3, 1)),
+            ]
+            for index, (label, model, pose) in enumerate(views):
+                row = palette_index * len(views) + index
+                die = model.copy()
+                scene.collection.objects.link(die)
+                die.name = f"{name} {label}"
+                die.location = ((col - 3.5) * TILE_SIZE, (2.5 - row) * TILE_SIZE, 0)
+                die.rotation_euler = pose.to_euler()
+                # Neighboring tiles should never reflect or tint one another.
+                die.visible_diffuse = False
+                die.visible_glossy = False
+                paint(die, body, plum if dark else ivory)
+    bpy.data.objects.remove(stack, do_unlink=True)
+    bpy.data.objects.remove(blank, do_unlink=True)
+    return scene
+
+
 def main():
     parser = argparse.ArgumentParser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--board", action="store_true")
     parser.add_argument("--draft", action="store_true")
     parser.add_argument("--blend", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
@@ -218,13 +318,13 @@ def main():
         parser.error("output must end in .webp or .png")
     if args.blend and args.blend.suffix.lower() != ".blend":
         parser.error("--blend must end in .blend")
-    scene = studio()
+    scene = board_studio() if args.board else logo_studio()
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 8 if args.draft else 96
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 5
-    scene.render.resolution_x = WIDTH
-    scene.render.resolution_y = HEIGHT
+    scene.render.resolution_x = 8 * TILE_PX if args.board else WIDTH
+    scene.render.resolution_y = 6 * TILE_PX if args.board else HEIGHT
     scene.render.resolution_percentage = 50 if args.draft else 100
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = "WEBP" if extension == ".webp" else "PNG"

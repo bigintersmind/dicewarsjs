@@ -76,8 +76,33 @@
   box-shadow: inset 0 0 0 1.5px var(--lilac);
   color: var(--lilac);
 }
-.dw-set-row:has(:nth-child(3):last-child) .dw-set-opt:first-child {
+.dw-set-row:has(> :nth-child(3):last-child) .dw-set-opt:first-child {
   flex: 1.55;
+}
+.dw-set-styles {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding-block: 4px;
+}
+.dw-set-styles .dw-set-opt {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  font-size: clamp(11px, 3.3vw, 13px);
+  white-space: nowrap;
+}
+.dw-set-styles .dw-set-opt > svg {
+  width: 32px;
+  height: 32px;
+}
+.dw-set-styles .tt-icon {
+  padding: 4px;
+}
+.dw-set-styles small {
+  color: var(--sub);
+  font: 700 12px / 1.35 var(--copy);
+  text-wrap: pretty;
 }
 @media (max-width: 384px) {
   .dw-set-panel {

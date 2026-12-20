@@ -66,8 +66,8 @@ vi.mock('pixi.js', () => {
       return this;
     }
 
-    poly() {
-      this._pending = {};
+    poly(points) {
+      this._pending = { points };
       this.shapes.push(this._pending);
       return this;
     }
@@ -651,6 +651,52 @@ describe('attack routes and group inspection', () => {
     renderer.setAttackPreview(preview, null, false);
     expect(arc().curve[1]).toBeLessThan(70);
     expect(arc().segments[0][1]).toBeLessThan(75);
+  });
+
+  it('routes the same pending attack around the new pieces after a style change', () => {
+    const { renderer, drawn } = makeRenderer();
+    const preview = battle(drawn);
+    const [from, to] = drawn;
+    renderer.centers = [];
+    renderer.bounds = { left: 0, top: 0, width: 300, height: 300 };
+    renderer.centers[from] = { x: 100, y: 140 };
+    renderer.centers[to] = { x: 161, y: 140 };
+    const sizes = (width, height) => {
+      const result = [];
+      result[from] = result[to] = { width, height };
+      return result;
+    };
+    renderer.setScale(1, 1, sizes(25, 25));
+    renderer.setAttackPreview(preview, null, false);
+    const head = () => renderer._routes.shapes.at(-1).points;
+    expect(Math.abs(head()[1] - 140)).toBeLessThan(5);
+    renderer.setScale(1, 1, sizes(42, 73));
+    // Both columns reach 36.5px above and below the line of attack.
+    expect(Math.abs(head()[1] - 140)).toBeGreaterThan(36.5);
+    expect(renderer._preview).toBe(preview);
+  });
+
+  it('keeps the arrowhead out of a third stack at the edge of the map', () => {
+    const { renderer, drawn } = makeRenderer();
+    const [from, to, neighbor] = drawn;
+    renderer.centers = [];
+    renderer.bounds = { left: 0, top: 0, width: 600, height: 345 };
+    const sizes = [];
+    for (const [id, x, y, width, height] of [
+      [from, 405, 20, 34, 55],
+      [to, 243, 20, 23, 55],
+      [neighbor, 270, 48, 24, 41],
+    ]) {
+      renderer.centers[id] = { x, y };
+      sizes[id] = { width, height };
+    }
+    renderer.setScale(1, 1, sizes);
+    renderer.setAttackPreview(battle(drawn), null, false);
+    const head = renderer._routes.shapes.at(-1).points;
+    for (let i = 0; i < head.length; i += 2) {
+      expect(head[i + 1]).toBeGreaterThan(0);
+      expect(head[i] > 282 || head[i + 1] < 27.5).toBe(true);
+    }
   });
 
   it('focuses only one connected group, even when preview links were switched off', () => {

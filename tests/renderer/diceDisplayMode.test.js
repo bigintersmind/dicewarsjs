@@ -14,10 +14,10 @@ import { DiceRenderer } from '../../src/renderer/DiceRenderer.js';
 describe('DiceRenderer.setDiceDisplayMode', () => {
   const setMode = (stub, mode) => DiceRenderer.prototype.setDiceDisplayMode.call(stub, mode);
 
-  it("stores 'number' verbatim", () => {
+  it.each(['stacks', 'angled', 'face-on', 'number'])('stores %s verbatim', mode => {
     const stub = { _displayMode: 'dice' };
-    setMode(stub, 'number');
-    expect(stub._displayMode).toBe('number');
+    setMode(stub, mode);
+    expect(stub._displayMode).toBe(mode);
   });
 
   it("stores 'dice' verbatim", () => {
@@ -26,7 +26,7 @@ describe('DiceRenderer.setDiceDisplayMode', () => {
     expect(stub._displayMode).toBe('dice');
   });
 
-  it("normalizes any non-'number' value to 'dice'", () => {
+  it('falls back to automatic dice for invalid values', () => {
     for (const bad of ['pips', '', undefined, null, 0, 'NUMBER']) {
       const stub = { _displayMode: 'number' };
       setMode(stub, bad);

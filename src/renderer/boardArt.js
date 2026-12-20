@@ -103,13 +103,8 @@ export function paintSelection(gfx, outline, color) {
 }
 
 /** Draw the links underneath the stacks. All lengths here are in CSS pixels. */
-export function paintRoutes(
-  gfx,
-  { centers, bounds, scaleX, scaleY },
-  preview,
-  group,
-  showConnections
-) {
+export function paintRoutes(gfx, layout, preview, group, showConnections) {
+  const { centers, scaleX, scaleY } = layout;
   gfx.clear();
   if (!preview && !group) return;
   gfx.scale.set(1 / scaleX, 1 / scaleY);
@@ -136,48 +131,7 @@ export function paintRoutes(
   }
   if (group) return;
   const [x, y] = point(preview.from);
-  const [tx, ty] = point(preview.to);
-  const distance = Math.hypot(tx - x, ty - y);
-  const angle = Math.atan2(ty - y, tx - x);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const toPoint = (u, v) => [x + u * cos - v * sin, y + u * sin + v * cos];
-  // For adjacent tall pieces there may be no visible gap. Route the
-  // arrow around them on the side with more room for its head and arc.
-  const trim = dice => width * 0.65 + Math.abs(sin) * (dice - 1) * unit * 1.8;
-  let start = trim(preview.attackerDice);
-  let finish = distance - trim(preview.defenderDice);
-  let side = -1;
-  let offset = unit;
-  let bend = Math.min(19 * unit, distance * 0.15);
-  if (finish - start < width * 0.6) {
-    const clearance = sign => {
-      const [cx, cy] = toPoint(distance / 2, sign * width * 1.1);
-      let room = Math.min(
-        cx - bounds.left * scaleX,
-        (bounds.left + bounds.width) * scaleX - cx,
-        cy - bounds.top * scaleY,
-        (bounds.top + bounds.height) * scaleY - cy
-      );
-      for (let i = 1; i < centers.length; i++) {
-        if (!centers[i] || i === preview.from || i === preview.to) continue;
-        const [px, py] = point(i);
-        room = Math.min(room, Math.hypot(px - cx, py - cy) - width * 0.6);
-      }
-      return room;
-    };
-    if (clearance(1) > clearance(-1)) side = 1;
-    start = distance * 0.12;
-    finish = distance * 0.88;
-    offset = width * (0.82 - 0.21 * Math.abs(sin));
-    bend = offset + width * 0.65;
-  }
-  const tip = Math.min(15 * unit, (finish - start) * 0.58);
-  const head = [
-    ...toPoint(finish, offset * side),
-    ...toPoint(finish - tip, (offset - tip * 0.21) * side),
-    ...toPoint(finish - tip * 0.57, (offset + tip * 0.94) * side),
-  ];
+  const arrow = fitAttackArrow(layout, preview, point, width);
   gfx
     .circle(x, y, width * 0.86)
     .fill({ color: 0xffffff, alpha: 0.11 })
@@ -185,15 +139,109 @@ export function paintRoutes(
   for (const rim of [true, false]) {
     const color = rim ? 0x24223d : 0xffdf55;
     gfx
-      .moveTo(...toPoint(start, (offset + unit) * side))
-      .quadraticCurveTo(
-        ...toPoint((start + finish) / 2, side * bend),
-        ...toPoint(finish - tip * 0.54, (offset + tip * 0.3) * side)
-      )
+      .moveTo(...arrow.tail)
+      .quadraticCurveTo(...arrow.curve, ...arrow.end)
       .stroke({ ...ROUND, color, width: (rim ? 10 : 5) * unit });
     gfx
-      .poly(head)
+      .poly(arrow.head)
       .fill(color)
       .stroke({ ...ROUND, color, width: (rim ? 6 : 1.75) * unit });
   }
+}
+
+/** Find a visible arrow in screen space, only when a preview or its layout changes. */
+function fitAttackArrow(
+  { centers, bounds, scaleX, scaleY, sizes = [] },
+  { from, to },
+  point,
+  width
+) {
+  const unit = width / 37;
+  const [x, y] = point(from);
+  const [tx, ty] = point(to);
+  const distance = Math.hypot(tx - x, ty - y);
+  const angle = Math.atan2(ty - y, tx - x);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const toPoint = (u, v) => [x + u * cos - v * sin, y + u * sin + v * cos];
+  // Distance from the center to the edge of the fitted piece along a ray.
+  const reach = (id, dx, dy) => {
+    const box = sizes[id];
+    if (!box) return width * 0.65;
+    return Math.min(box.width / Math.abs(dx), box.height / Math.abs(dy)) / 2 + 5 * unit;
+  };
+
+  // Compare the head and middle of each arc against the board and the
+  // fitted pieces, including bystanders tucked between two irregular lands.
+  function clearance([cx, cy]) {
+    let room = Math.min(
+      cx - bounds.left * scaleX,
+      (bounds.left + bounds.width) * scaleX - cx,
+      cy - bounds.top * scaleY,
+      (bounds.top + bounds.height) * scaleY - cy
+    );
+    for (let id = 1; id < centers.length; id++) {
+      if (!centers[id]) continue;
+      const dx = Math.abs(centers[id].x * scaleX - cx);
+      const dy = Math.abs(centers[id].y * scaleY - cy);
+      const box = sizes[id];
+      room = Math.min(
+        room,
+        Math.max(dx - (box?.width ?? width) / 2, dy - (box?.height ?? width) / 2)
+      );
+    }
+    return room;
+  }
+
+  function arc(start, finish, offset, bend, side) {
+    const tip = Math.min(15 * unit, (finish - start) * 0.58);
+    const head = [
+      toPoint(finish, offset * side),
+      toPoint(finish - tip, (offset - tip * 0.21) * side),
+      toPoint(finish - tip * 0.57, (offset + tip * 0.94) * side),
+    ];
+    const middle = (start + finish) / 2;
+    const room = Math.min(...head.map(clearance));
+    const path = clearance(toPoint(middle, (side * (offset + bend)) / 2));
+    return {
+      score: room + Math.min(0, path - 4 * unit) * 0.25,
+      head: head.flat(),
+      tail: toPoint(start, (offset + unit) * side),
+      curve: toPoint(middle, side * bend),
+      end: toPoint(finish - tip * 0.54, (offset + tip * 0.3) * side),
+    };
+  }
+
+  const start = reach(from, cos, sin);
+  const finish = distance - reach(to, cos, sin);
+  let arrow;
+  // Prefer the direct path. If a third stack crowds the target, pull the
+  // arrowhead back along the same line before trying a wider arc.
+  for (const end of [finish, finish - width * 0.65]) {
+    if (end - start < width * 0.45) break;
+    const candidate = arc(start, end, unit, Math.min(19 * unit, distance * 0.15), -1);
+    if (!arrow || candidate.score > arrow.score) arrow = candidate;
+    if (arrow.score >= 2 * unit) break;
+  }
+  const offset = Math.max(width * 0.7, reach(from, sin, cos), reach(to, sin, cos));
+  // If both sides are blocked, shorten the arc to mark the border.
+  for (const [gap, fraction] of [
+    [offset, 0.88],
+    [offset + width * 0.3, 0.88],
+    [offset * 0.65, 0.65],
+    [offset * 0.35, 0.6],
+  ]) {
+    if (arrow && arrow.score >= 2 * unit) break;
+    for (const sign of [-1, 1]) {
+      const candidate = arc(
+        distance * (1 - fraction),
+        distance * fraction,
+        gap,
+        gap + width * 0.65,
+        sign
+      );
+      if (!arrow || candidate.score > arrow.score) arrow = candidate;
+    }
+  }
+  return arrow;
 }

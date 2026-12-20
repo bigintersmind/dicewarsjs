@@ -572,7 +572,7 @@
 .tt-fighter:first-child {
   flex: 0.78;
 }
-.tt-fighter svg {
+.tt-fighter > svg {
   width: 100%;
   height: 3.35em;
   flex: none;
@@ -815,7 +815,7 @@
     min-height: 36px;
     position: relative;
   }
-  .tt-fighter svg {
+  .tt-fighter > svg {
     height: 2.8em;
   }
   .tt-forecast strong {
@@ -1178,7 +1178,7 @@
     font-size: max(9px, 0.7em);
     letter-spacing: 0.02em;
   }
-  .tt-fighter svg {
+  .tt-fighter > svg {
     height: 3.15em;
   }
   .tt-fighter:first-child {

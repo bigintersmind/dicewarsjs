@@ -180,19 +180,36 @@ describe('below-board attack preview', () => {
     expect(roll()).toBeTruthy();
   });
 
-  it('matches the number-only preference on both sides of a pending attack', () => {
-    pick();
-    const pathCount = () =>
-      [...root.querySelectorAll('.tt-fighter svg')].map(svg => svg.querySelectorAll('path').length);
-    expect(pathCount().every(n => n > 2)).toBe(true);
-    set({ preferences: { diceDisplayMode: 'number' } });
-    expect(pathCount()).toEqual([2, 2]);
-    expect([...root.querySelectorAll('.tt-fighter text')].map(text => text.textContent)).toEqual([
-      '4',
-      '3',
-    ]);
-    expect(find('.tt-chance strong').textContent).toBe('74%');
-  });
+  it.each([
+    ['dice', 1],
+    ['stacks', 1],
+    ['angled', 1],
+    ['face-on', 2],
+    ['number', null],
+  ])(
+    'keeps exact counts and the same pending attack when switching to %s',
+    (diceDisplayMode, row) => {
+      pick();
+      const preview = store.getState().attackPreview;
+      set({ preferences: { diceDisplayMode } });
+      const images = [...root.querySelectorAll('.tt-fighter image')];
+      if (row === null) {
+        expect(images).toHaveLength(0);
+        expect(root.querySelectorAll('.tt-fighter circle')).toHaveLength(2);
+      } else {
+        expect(images.map(image => image.parentNode.getAttribute('viewBox'))).toEqual([
+          `0 ${row} 1 1`,
+          `3 ${row} 1 1`,
+        ]);
+      }
+      expect([...root.querySelectorAll('.tt-fighter text')].map(text => text.textContent)).toEqual([
+        '4',
+        '3',
+      ]);
+      expect(store.getState().attackPreview).toBe(preview);
+      expect(find('.tt-chance strong').textContent).toBe('74%');
+    }
+  );
 
   it('shows a failed attack, then the no-attack prompt at the end of a turn', () => {
     const game = store.getState().gameState;

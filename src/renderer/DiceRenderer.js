@@ -1,79 +1,96 @@
 /**
- * Tabletop pieces. Each distinct stack is painted once at high resolution.
- * Changing a count swaps one sprite's texture, without retessellating the board.
+ * Each distinct piece is painted once at high resolution. Changing a count
+ * swaps one sprite's texture without retessellating the board.
  */
 import { Container, Sprite, Texture } from 'pixi.js';
 import { MAX_DICE } from '../engine/constants.js';
 import { CELL_HEIGHT, CELL_WIDTH } from './constants.js';
 import { computeCellPositions } from './HexGridRenderer.js';
-import { STACK_BOX, STACK_FACE_WIDTH, stackArt, stackHeight, stackWidth } from './stackArt.js';
+import { SHEET_COLUMNS, STACK_BOX, sheetURL, stackArt, stackWidth } from './stackArt.js';
 
-// At typical phone and desktop sizes the nearest mip level is slightly
-// larger than the displayed piece. This keeps small numerals sharp.
 const RESOLUTION = 2.5;
 const ANCHOR = { x: -STACK_BOX.x / STACK_BOX.width, y: -STACK_BOX.y / STACK_BOX.height };
 const hasDice = area => area?.size > 0 && area.owner >= 0 && area.dice > 0;
 
-function paint(canvas, art, count, fontReady) {
+function paint(canvas, art, count, sheet, fontReady) {
   const ctx = canvas.getContext('2d');
-  const { x, y, width, height } = STACK_BOX;
-  ctx.setTransform(RESOLUTION, 0, 0, RESOLUTION, -x * RESOLUTION, -y * RESOLUTION);
-  ctx.clearRect(x, y, width, height);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  for (const layer of art.layers) {
-    ctx.save();
-    ctx.translate(0, layer.y);
-    for (const { d, fill, stroke, width: weight, opacity } of layer.paths) {
-      const path = new Path2D(d);
-      ctx.globalAlpha = opacity ?? 1;
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill(path);
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = weight ?? 1.7;
-        ctx.stroke(path);
-      }
-    }
-    ctx.restore();
+  const { x: left, y: top, width, height } = STACK_BOX;
+  ctx.setTransform(RESOLUTION, 0, 0, RESOLUTION, -left * RESOLUTION, -top * RESOLUTION);
+  ctx.clearRect(left, top, width, height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = 'rgba(25, 8, 52, 0.32)';
+  ctx.beginPath();
+  for (const { x, y, rx, ry } of art.shadows) {
+    ctx.moveTo(x + rx, y);
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   }
-
-  const label = art.label;
+  ctx.fill();
+  if (art.badge) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.fillStyle = art.badge.fill;
+    ctx.strokeStyle = art.badge.stroke;
+    ctx.lineWidth = 3;
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    const tile = sheet.naturalWidth / SHEET_COLUMNS;
+    const { col, row, size } = art;
+    for (const { x, y } of art.tiles) {
+      ctx.drawImage(
+        sheet,
+        col * tile,
+        row * tile,
+        tile,
+        tile,
+        x - size / 2,
+        y - size / 2,
+        size,
+        size
+      );
+    }
+  }
+  const { label } = art;
+  if (!label) return;
+  ctx.transform(1, label.slope, 0, 1, label.x, label.y);
   ctx.font = fontReady ? `${label.size}px "Lilita One"` : `bold ${label.size}px sans-serif`;
   ctx.textAlign = 'center';
-  ctx.lineWidth = 1.7;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.7;
   ctx.fillStyle = label.fill;
   ctx.strokeStyle = label.stroke;
-  ctx.strokeText(String(count), label.x, label.y);
-  ctx.fillText(String(count), label.x, label.y);
+  ctx.strokeText(String(count), 0, 0);
+  ctx.fillText(String(count), 0, 0);
 }
 
 export class DiceRenderer {
-  constructor(parent) {
+  constructor(parent, onLayout) {
     this.container = new Container();
     this.container.sortableChildren = true;
     parent.addChild(this.container);
     this._pieces = new Map();
+    this._onLayout = onLayout;
+    this._bounds = null;
     this._textures = new Map();
     this._silhouettes = new Map();
     this._displayMode = 'dice';
+    this._compact = false;
     this._colorBlindMode = false;
     this._group = null;
     this._scaleX = 1;
     this._scaleY = 1;
     this._fontReady = false;
+    this._sheet = null;
 
-    // First paint never waits for a font. A late local font replaces only the
-    // cached bitmaps, keeping every sprite, transform and selection intact.
+    // A late font upgrades just the numbered textures, in place.
     if (typeof document !== 'undefined' && document.fonts?.load) {
-      document.fonts.load('23px "Lilita One"', '12345678').then(
+      document.fonts.load('25px "Lilita One"', '12345678').then(
         faces => {
           if (!faces.length) return;
           this._fontReady = true;
           for (const { texture, art, count } of this._textures.values()) {
-            paint(texture.source.resource, art, count, true);
+            if (!art.label) continue;
+            paint(texture.source.resource, art, count, this._sheet, true);
             texture.source.update();
           }
         },
@@ -87,7 +104,18 @@ export class DiceRenderer {
   }
 
   setDiceDisplayMode(mode) {
-    this._displayMode = mode === 'number' ? 'number' : 'dice';
+    this._displayMode = ['stacks', 'angled', 'face-on', 'number'].includes(mode) ? mode : 'dice';
+  }
+
+  // Delay the request until the first visible map. Plain counts work immediately
+  // and stay playable if the image fails to load.
+  _loadSheet() {
+    const sheet = new Image();
+    this._sheet = sheet;
+    sheet.onload = () => this._layout();
+    sheet.onerror = () =>
+      console.warn('[DiceRenderer] Could not load dice artwork. Using numbers.');
+    sheet.src = sheetURL;
   }
 
   setGroup(ids) {
@@ -98,47 +126,57 @@ export class DiceRenderer {
     }
   }
 
-  /** Combined map-to-screen scale. Compensate for different X and Y zoom. */
-  setScale(x, y = x) {
-    if (x <= 0 || y <= 0 || (x === this._scaleX && y === this._scaleY)) return;
+  /** Choose the view from the CSS map slot, independent of zoom or pixel density. */
+  setScale(x, y = x, viewport, bounds) {
+    if (x <= 0 || y <= 0) return;
+    const compact = Boolean(viewport && (viewport.width < 560 || viewport.height < 340));
+    if (
+      x === this._scaleX &&
+      y === this._scaleY &&
+      compact === this._compact &&
+      bounds === this._bounds
+    ) {
+      return;
+    }
     this._scaleX = x;
     this._scaleY = y;
+    this._compact = compact;
+    this._bounds = bounds;
     this._layout();
   }
 
   /**
-   * A tall die can project over water or another land. Hit the visible piece
-   * first, ignoring its shadow (35% opacity) and transparent texture padding.
-   * Each height has one silhouette across both palettes and every seat.
+   * Hit the actual dice before the land underneath. Ignore shadows and
+   * transparent padding, including the gap beside a partial second column.
    */
   hitTest(x, y) {
-    for (const [id, { sprite, height }] of this._pieces) {
+    for (const [id, { sprite, count }] of this._pieces) {
       const px = Math.floor(((x - sprite.x) / sprite.scale.x - STACK_BOX.x) * RESOLUTION);
       const py = Math.floor(((y - sprite.y) / sprite.scale.y - STACK_BOX.y) * RESOLUTION);
       const canvas = sprite.texture.source.resource;
       if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) continue;
-      let alpha = this._silhouettes.get(height);
+      let alpha = this._silhouettes.get(count);
       if (!alpha) {
         // Read back each shape only on first contact, never in the render loop.
         const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
         alpha = new Uint8Array(canvas.width * canvas.height);
         for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
-        this._silhouettes.set(height, alpha);
+        this._silhouettes.set(count, alpha);
       }
       if (alpha[py * canvas.width + px] >= 128) return id;
     }
     return 0;
   }
 
-  _texture(owner, count) {
-    const key = owner * MAX_DICE + count;
+  _texture(owner, count, mode) {
+    const key = (owner % SHEET_COLUMNS) * MAX_DICE + count;
     const cached = this._textures.get(key);
-    if (cached) return cached.texture;
-    const art = stackArt(count, owner, this._colorBlindMode, this._displayMode === 'number');
+    if (cached) return cached;
+    const art = stackArt(count, owner, this._colorBlindMode, mode);
     const canvas = document.createElement('canvas');
     canvas.width = STACK_BOX.width * RESOLUTION;
     canvas.height = STACK_BOX.height * RESOLUTION;
-    paint(canvas, art, count, this._fontReady);
+    paint(canvas, art, count, this._sheet, this._fontReady);
     // Skip Pixi's global cache. This renderer owns at most eight stacks per
     // seat, and can release them all on a preference change or teardown.
     const texture = Texture.from(
@@ -150,22 +188,18 @@ export class DiceRenderer {
       },
       true
     );
-    this._textures.set(key, { texture, art, count });
-    return texture;
+    const entry = { texture, art, count };
+    this._textures.set(key, entry);
+    return entry;
   }
 
   _clearTextures() {
     for (const { texture } of this._textures.values()) texture.destroy(true);
     this._textures.clear();
+    this._silhouettes.clear();
   }
 
   drawAll({ areas, grid }, centers) {
-    const style = `${this._displayMode}-${this._colorBlindMode}`;
-    if (style !== this._style) {
-      this._clearTextures();
-      this._style = style;
-    }
-
     let positions;
     let changed = false;
     for (const [id, { sprite }] of this._pieces) {
@@ -178,10 +212,9 @@ export class DiceRenderer {
     for (let id = 1; id < areas.length; id++) {
       const area = areas[id];
       if (!hasDice(area)) continue;
-      const texture = this._texture(area.owner, area.dice);
       let piece = this._pieces.get(id);
       if (!piece) {
-        const sprite = new Sprite({ texture, anchor: ANCHOR });
+        const sprite = new Sprite({ anchor: ANCHOR });
         sprite.alpha = this._group && !this._group.has(id) ? 0.46 : 1;
         this.container.addChild(sprite);
         piece = { sprite };
@@ -196,45 +229,79 @@ export class DiceRenderer {
         };
       }
 
-      const height = stackHeight(area.dice, this._displayMode === 'number');
       const { sprite } = piece;
-      sprite.texture = texture;
-      if (sprite.x !== center.x || sprite.y !== center.y || piece.height !== height) {
+      if (
+        sprite.x !== center.x ||
+        sprite.y !== center.y ||
+        piece.count !== area.dice ||
+        piece.owner !== area.owner
+      ) {
         sprite.position.set(center.x, center.y);
         sprite.zIndex = center.y;
-        piece.height = height;
+        piece.count = area.dice;
+        piece.owner = area.owner;
         changed = true;
       }
     }
-    if (changed) this._layout();
+    this._layout(changed);
   }
 
-  // Fit each nearby pair proportionally. In particular, two tall stacks on
-  // small neighbouring lands must not cover each other's numbers on phones.
-  _layout() {
+  _layout(changed = true) {
+    if (!this._pieces.size) return;
+    let mode = this._displayMode;
+    if (mode === 'dice') mode = this._compact ? 'angled' : 'stacks';
+    if (mode !== 'number' && !this._sheet) this._loadSheet();
+    if (!this._sheet?.complete || !this._sheet.naturalWidth) mode = 'number';
+    const style = `${mode}-${this._colorBlindMode}`;
+    if (style !== this._style) {
+      this._clearTextures();
+      this._style = style;
+    } else if (!changed) return;
+
+    for (const piece of this._pieces.values()) {
+      const { texture, art } = this._texture(piece.owner, piece.count, mode);
+      piece.sprite.texture = texture;
+      piece.art = art;
+    }
+
     const x = this._scaleX;
     const y = this._scaleY;
-    const desired = stackWidth(x, y);
-    for (const piece of this._pieces.values()) {
-      let width = desired;
+    const desired = stackWidth(x, y, mode === 'stacks');
+    const sizes = [];
+    for (const [id, piece] of this._pieces) {
+      const { sprite, art } = piece;
+      let scale = desired / art.unit;
+      // Keep outer stacks inside the map slot without shrinking the entire board.
+      if (this._bounds) {
+        const { left, top, width, height } = this._bounds;
+        const dx = Math.min(sprite.x - left, left + width - sprite.x) * x;
+        const dy = Math.min(sprite.y - top, top + height - sprite.y) * y;
+        scale = Math.min(scale, (2 * dx) / art.width, (2 * dy) / art.height);
+      }
+      // Fit each pair of stacks in screen space, including both columns.
       for (const other of this._pieces.values()) {
         if (other === piece) continue;
-        const dx = Math.abs(piece.sprite.x - other.sprite.x) * x;
-        if (dx > width + 1) continue;
-        const dy = Math.abs(piece.sprite.y - other.sprite.y) * y;
-        const meanHeight = (piece.height + other.height) / 2;
-        const room = Math.max(dx, (dy * STACK_FACE_WIDTH) / meanHeight);
-        width = Math.min(width, room - 1);
+        const dx = Math.abs(sprite.x - other.sprite.x) * x;
+        const dy = Math.abs(sprite.y - other.sprite.y) * y;
+        const room =
+          2 * Math.max(dx / (art.width + other.art.width), dy / (art.height + other.art.height));
+        scale = Math.min(scale, room - 1 / art.unit);
       }
-      const scale = Math.max(width, desired * 0.4) / STACK_FACE_WIDTH;
-      piece.sprite.scale.set(scale / x, scale / y);
+      scale = Math.max(scale, 1 / art.unit);
+      sprite.scale.set(scale / x, scale / y);
+      sizes[id] = { width: art.width * scale, height: art.height * scale };
     }
+    this._onLayout?.(x, y, sizes);
   }
 
   destroy() {
+    if (this._sheet) {
+      this._sheet.onload = null;
+      this._sheet.onerror = null;
+      this._sheet = null;
+    }
     this.container.destroy({ children: true });
     this._pieces.clear();
-    this._silhouettes.clear();
     this._clearTextures();
   }
 }

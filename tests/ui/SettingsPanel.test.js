@@ -83,7 +83,9 @@ afterEach(() => {
 function optionIn(groupLabel, optionLabel) {
   const group = container.querySelector(`[role="group"][aria-label="${groupLabel}"]`);
   if (!group) return null;
-  return Array.from(group.querySelectorAll('button')).find(b => b.textContent === optionLabel);
+  return Array.from(group.querySelectorAll('button')).find(
+    b => b.lastChild.textContent === optionLabel
+  );
 }
 
 /*
@@ -299,17 +301,30 @@ describe('SettingsPanel', () => {
    * -----------------------------------------------------------------------
    */
 
-  it('switches the dice display to numbers', () => {
-    const { pm } = renderPanel();
-    const trigger = container.querySelector('button[aria-label="Settings"]');
-    act(() => trigger.click());
+  it('offers Auto by default and explains when the view changes', () => {
+    renderPanel();
+    act(() => container.querySelector('button[aria-label="Settings"]').click());
+    const auto = optionIn('Dice style', 'Auto');
+    expect(auto.getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById(auto.getAttribute('aria-describedby')).textContent).toContain(
+      'smaller screens'
+    );
+  });
 
-    const numberBtn = optionIn('Dice style', 'Number');
-    expect(numberBtn).toBeTruthy();
-
-    act(() => numberBtn.click());
-
-    expect(pm.set).toHaveBeenCalledWith('diceDisplayMode', 'number');
+  it.each([
+    ['Auto', 'dice'],
+    ['Stacks', 'stacks'],
+    ['Angled', 'angled'],
+    ['Face-on', 'face-on'],
+    ['Number', 'number'],
+  ])('shows and selects the %s dice style', (label, value) => {
+    const { pm } = renderPanel({}, { diceDisplayMode: value });
+    act(() => container.querySelector('button[aria-label="Settings"]').click());
+    const button = optionIn('Dice style', label);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    act(() => button.click());
+    expect(pm.set).toHaveBeenCalledWith('diceDisplayMode', value);
   });
 
   /*

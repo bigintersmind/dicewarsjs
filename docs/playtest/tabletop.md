@@ -12,6 +12,8 @@ Choose **Preview map** to see the board, your color and when you play. **New map
 
 On this board, a successful attack would raise the largest connected group from four territories to five. The **74%** chance factors in the defender winning ties. Select the same target again or choose **Roll dice** to attack. Settings includes **Reselect target to roll** for players who prefer to use the button.
 
+The default **Auto** view shows a single angled die on the phone and stacks on the wider board below. The amber territory at the top left has six dice, split into stacks of four and two. Open [Dice style in Settings](tabletop/settings.png) to keep **Stacks**, **Angled**, **Face-on** or **Number** at any screen size. The attack preview always shows both totals.
+
 ![The same attack on a wide screen, with the turn order beside the map](tabletop/attack.png)
 
 Select the Dice Wars logo to return home. **Keep playing** closes the confirmation and preserves the pending attack.

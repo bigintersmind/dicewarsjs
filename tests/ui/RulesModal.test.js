@@ -156,6 +156,7 @@ describe('RulesModal', () => {
   it('explains the board key, group inspection, stock and cancelling a preview', () => {
     renderModal({ rulesOpen: true });
     const text = container.textContent;
+    expect(text).toMatch(/both stacks.*four in each.*number gives the total.*Dice style/);
     expect(text).toMatch(/Board hints.*dotted outlines.*stacks and targets/);
     expect(text).toMatch(/Show connections.*solid lines.*existing links.*dashed lines.*capture/);
     expect(text).toMatch(/End turn.*one die per territory.*largest connected group/);

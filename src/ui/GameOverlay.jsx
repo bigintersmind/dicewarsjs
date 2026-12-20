@@ -6,10 +6,10 @@ import { seatLabel } from './SupplyStatus.jsx';
 import { StackIcon } from './StackIcon.jsx';
 import { TableIcon, seatColor } from './tabletopIcons.jsx';
 
-function Fighter({ owner, count, name, colorBlind, numberOnly }) {
+function Fighter({ owner, count, name, colorBlind, mode }) {
   return (
     <span className="tt-fighter" style={{ '--seat': seatColor(owner, colorBlind) }}>
-      <StackIcon owner={owner} count={count} colorBlind={colorBlind} numberOnly={numberOnly} />
+      <StackIcon owner={owner} count={count} colorBlind={colorBlind} mode={mode} />
       <b title={name}>{name}</b>
     </span>
   );
@@ -17,7 +17,10 @@ function Fighter({ owner, count, name, colorBlind, numberOnly }) {
 
 function Forecast({ preview, names, prefs }) {
   const colorBlind = prefs.colorBlindMode;
-  const numberOnly = prefs.diceDisplayMode === 'number';
+  // Keep exact counts on both sides even when the board shows stacks.
+  const mode = ['face-on', 'number'].includes(prefs.diceDisplayMode)
+    ? prefs.diceDisplayMode
+    : 'angled';
   const {
     attacker,
     defender,
@@ -42,7 +45,7 @@ function Forecast({ preview, names, prefs }) {
           count={attackerDice}
           name="You"
           colorBlind={colorBlind}
-          numberOnly={numberOnly}
+          mode={mode}
         />
         <TableIcon name="swords" />
         <Fighter
@@ -50,7 +53,7 @@ function Forecast({ preview, names, prefs }) {
           count={defenderDice}
           name={name}
           colorBlind={colorBlind}
-          numberOnly={numberOnly}
+          mode={mode}
         />
       </div>
       <div className="tt-chance" aria-hidden="true">

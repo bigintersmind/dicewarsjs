@@ -80,6 +80,19 @@ describe('PreferencesManager', () => {
       pm.destroy();
     });
 
+    it.each(['dice', 'number', 'stacks', 'angled', 'face-on'])(
+      'restores the %s dice preference after a reload',
+      mode => {
+        const pm = createPreferencesManager();
+        pm.set('diceDisplayMode', mode === 'dice' ? 'stacks' : 'dice');
+        expect(pm.set('diceDisplayMode', mode)).toBe(true);
+        pm.destroy();
+        const restored = createPreferencesManager();
+        expect(restored.get('diceDisplayMode')).toBe(mode);
+        restored.destroy();
+      }
+    );
+
     it('rejects invalid diceDisplayMode values', () => {
       const pm = createPreferencesManager();
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

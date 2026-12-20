@@ -1,38 +1,48 @@
-import { stackArt, STACK_BOX } from '../renderer/stackArt.js';
+import { SHEET_COLUMNS, SHEET_ROWS, sheetURL, stackArt } from '../renderer/stackArt.js';
 
-/** Decorative copy of a stack. Its containing matchup announces the counts. */
-export function StackIcon({ count, owner, colorBlind = false, numberOnly = false }) {
-  const { layers, label } = stackArt(count, owner, colorBlind, numberOnly);
-  const { x, y, width, height } = STACK_BOX;
+/** Decorative piece. The surrounding control or matchup supplies its accessible name. */
+export function StackIcon({ count, owner, colorBlind = false, mode = 'angled' }) {
+  const { shadows, tiles, row, col, size, badge, label, height } = stackArt(
+    count,
+    owner,
+    colorBlind,
+    mode
+  );
+  const span = Math.max(44, height + 6);
   return (
-    <svg
-      aria-hidden="true"
-      viewBox={`${x} ${y} ${width} ${height}`}
-      fill="none"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="1.7"
-    >
-      {layers.map(layer => (
-        <g transform={`translate(0 ${layer.y})`}>
-          {layer.paths.map(({ d, fill, stroke, width: weight, opacity }) => (
-            <path d={d} stroke={stroke} stroke-width={weight} fill={fill} opacity={opacity} />
-          ))}
-        </g>
+    <svg aria-hidden="true" viewBox={`${-span / 2} ${2 - span / 2} ${span} ${span}`}>
+      {shadows.map(({ x, y, rx, ry }) => (
+        <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#190834" opacity="0.32" />
       ))}
-      <text
-        x={label.x}
-        y={label.y}
-        font-family="Lilita One, sans-serif"
-        font-size={label.size}
-        font-weight="400"
-        text-anchor="middle"
-        paint-order="stroke"
-        fill={label.fill}
-        stroke={label.stroke}
-      >
-        {count}
-      </text>
+      {tiles.map(({ x, y }) => (
+        <svg
+          x={x - size / 2}
+          y={y - size / 2}
+          width={size}
+          height={size}
+          viewBox={`${col} ${row} 1 1`}
+          overflow="hidden"
+        >
+          <image href={sheetURL} width={SHEET_COLUMNS} height={SHEET_ROWS} />
+        </svg>
+      ))}
+      {badge && <circle r="17" fill={badge.fill} stroke={badge.stroke} stroke-width="3" />}
+      {label && (
+        <text
+          transform={`matrix(1 ${label.slope} 0 1 ${label.x} ${label.y})`}
+          font-family="Lilita One, sans-serif"
+          font-size={label.size}
+          font-weight="400"
+          text-anchor="middle"
+          paint-order="stroke"
+          fill={label.fill}
+          stroke={label.stroke}
+          stroke-linejoin="round"
+          stroke-width="2.7"
+        >
+          {count}
+        </text>
+      )}
     </svg>
   );
 }

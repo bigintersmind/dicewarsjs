@@ -295,6 +295,10 @@
   font-size: max(13px, 1.38em);
   gap: 0.7em;
 }
+.dw-home[data-light] .home-footer {
+  /* The last links sit over the setup panel's shadow on wide screens. */
+  color: color-mix(in srgb, var(--sub) 55%, var(--ui-text));
+}
 .home-footer .dw-footnav {
   align-items: center;
   flex-wrap: nowrap;

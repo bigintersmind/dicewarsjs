@@ -81,8 +81,12 @@ pre-rotation pixel width cannot enlarge the mobile viewport it measures.
 the visible viewport as browser controls open and close. Pinch zoom preserves
 the layout in CSS pixels. The canvas allows native panning and pinch zoom.
 `canvasPointer.js` waits for touch release on the same store snapshot and
-discards drags, multi-touch and cancelled gestures. Map preview reserves
-room for its buttons before sizing the map. The playing screen takes over
+discards drags, multi-touch and cancelled gestures.
+
+Map preview reserves room for its buttons before sizing the map. It shows
+the human seat or the opening bot using the generated board's players and
+turn order. The in-game logo opens `QuitConfirm`, which keeps the current
+selection on cancellation. The playing screen takes over
 with separate map and dice slots in `src/ui/tabletop.css`.
 `GameRenderer` observes those boxes,
 fits the occupied board bounds and reverses those transforms for input.

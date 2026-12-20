@@ -521,7 +521,10 @@ describe('MapPreview — the daily board', () => {
   it('describes its own board and offers no reroll', () => {
     preview(createDailyChallenge('2026-09-07'));
     expect(container.textContent).toContain('4 players · small map · standard');
-    expect(container.textContent).not.toContain('NEW MAP');
+    expect(container.querySelector('h1').textContent).toBe('Daily Conquest');
+    expect(container.textContent).toContain('Sep 7');
+    expect(container.querySelector('.preview-new')).toBeNull();
+    expect(container.querySelector('.dw-preview-actions').textContent).toBe('Play');
     expect(container.textContent).not.toContain('hard');
     expect(container.textContent).not.toContain('Practice run');
   });

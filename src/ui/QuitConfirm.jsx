@@ -1,16 +1,10 @@
 /**
  * Quit Confirm
  *
- * The "Abandon this game?" gate between the in-game QUIT control and
+ * The "Abandon this game?" gate between the in-game logo and
  * `controller.goToTitle()` (#181). A game in progress used to be a dead end —
  * the only way out was reloading the page — but quitting by accident is worse
  * than staying, so the way out goes through one modal question.
- *
- * Built from the menu chrome so it reads as the same game as the screens it
- * returns you to: scrimmed backdrop, translucent panel, the white double-rimmed
- * button for the thing you came to do (QUIT) and bare muted Anton text for the
- * way back (KEEP PLAYING) — the map preview's PLAY / ← BACK weighting. Native
- * `window.confirm` is deliberately not used; nothing else in src/ does.
  *
  * This component is mounted for the whole `playing` screen, dialog or not,
  * because it also owns Escape: pressed with nothing else to cancel, Escape
@@ -141,8 +135,8 @@ export function QuitConfirm({ store, onOpen, onCancel, onConfirm }) {
 
   /*
    * KEEP PLAYING takes focus on open — the safe answer is the one a stray
-   * Enter picks — and focus goes back where it came from on close (the QUIT
-   * button, or nothing at all when Escape opened the dialog). After a confirm
+   * Enter picks — and closing restores focus to the logo or whichever control
+   * had focus when Escape opened the dialog. After a confirm
    * the whole screen is gone, hence the isConnected check.
    */
   useEffect(() => {

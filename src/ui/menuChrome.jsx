@@ -256,15 +256,6 @@ export const MENU_STYLE = {
     fontSize: '0.95rem',
     padding: '0.55rem 1.2rem',
   },
-  // PLAY and NEW MAP on the map preview.
-  heroBtn: {
-    fontSize: 'clamp(1.35rem, 3vw, 1.6rem)',
-    padding: '0.7rem 2.8rem',
-  },
-  heroSecondaryBtn: {
-    fontSize: '1.05rem',
-    padding: '0.6rem 1.3rem',
-  },
   /** Translucent card for dense data on the hub screens. */
   panel: {
     width: '100%',

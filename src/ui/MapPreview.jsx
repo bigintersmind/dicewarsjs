@@ -1,71 +1,18 @@
 /**
- * Map Preview
- *
- * The action dock under the generated board offers PLAY, NEW MAP for a
- * different board with the same setup, and ← BACK to change the setup.
- * The summary names the current choices. Daily Conquest omits NEW MAP.
- *
- * Playtest feedback drove the shape: the earlier "Play this board? YES / NO"
- * gate didn't tell you NO meant "another board", and the way back was tacked
- * on the end of the row as an afterthought.
+ * Review a board before starting. Back edits the setup, New map keeps it
+ * and changes the board. Daily Conquest has one fixed board per day.
  *
  * @module ui/MapPreview
  */
 
 import { useEffect, useRef } from 'preact/hooks';
 import { useGameStore } from './hooks/useGameStore.js';
-import { CHROME_CSS, MENU_STYLE } from './menuChrome.jsx';
 import { DIFFICULTY_MODES } from '../ai/difficultyModes.js';
 import { LUCK_LEVELS } from '../utils/config.js';
 import { formatDailyDate } from '../game/dailyChallenge.js';
-
-// Reserve the controls first. The map starts square and takes a fifth of any
-// extra height. That keeps the buttons near the land on tall phones and lets
-// ResizeObserver see the map move when a browser toolbar comes and goes.
-const PREVIEW_CSS = `
-.dw-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 56px clamp(8px, 2.5vw, 24px) max(20px, env(safe-area-inset-bottom));
-  gap: clamp(12px, 2.5vh, 24px);
-}
-.dw-preview-map {
-  width: 100%;
-  flex: 0.2 1 100vw;
-  min-height: 0;
-}
-.dw-preview-dock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: none;
-  width: 100%;
-  gap: 0.5rem;
-}
-.dw-preview-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: clamp(6px, 2vw, 16px);
-  pointer-events: auto;
-}
-.dw-preview-actions button {
-  min-height: 44px;
-  white-space: nowrap;
-}
-.dw-preview-actions .dw-opt {
-  padding-inline: clamp(4px, 5vw - 12px, 12px);
-  font-size: 1rem;
-}
-@media (max-height: 480px) and (orientation: landscape) {
-  .dw-preview { padding-block: 8px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
-  .dw-preview-map { width: calc(100% - 88px); }
-}
-`;
+import { COLORBLIND_PLAYER_COLOR_NAMES, PLAYER_COLOR_NAMES } from '../renderer/constants.js';
+import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
+import './mapPreview.css';
 
 const STYLE = {
   warnings: {
@@ -73,10 +20,8 @@ const STYLE = {
     flexDirection: 'column',
     alignItems: 'center',
     gap: '0.25rem',
-    maxHeight: 'min(20vh, 9rem)',
+    maxHeight: 'min(16cqh, 8rem)',
     overflowY: 'auto',
-    pointerEvents: 'auto',
-    width: '100%',
   },
   /*
    * The overlay fill, not a fixed black: this banner is the only place a
@@ -86,29 +31,14 @@ const STYLE = {
    * and clears 4.5:1 in both themes.
    */
   warning: {
-    fontFamily: 'sans-serif',
-    fontSize: '0.95rem',
+    fontSize: 'clamp(13px, 0.94em, 17px)',
     color: 'var(--ui-text)',
     background: 'var(--ui-overlay-bg)',
-    padding: '0.35rem 0.75rem',
-    borderRadius: '6px',
+    padding: '0.34em 0.65em',
+    borderRadius: '0.6em',
     borderLeft: '3px solid var(--ui-accent)',
-    maxWidth: '90%',
+    maxWidth: '100%',
     overflowWrap: 'anywhere',
-  },
-  eyebrow: {
-    ...MENU_STYLE.eyebrow,
-    marginBottom: 0,
-    textAlign: 'center',
-    textWrap: 'balance',
-  },
-  play: {
-    ...MENU_STYLE.heroBtn,
-    paddingInline: 'clamp(1rem, 20vw - 3rem, 2.8rem)',
-  },
-  newMap: {
-    ...MENU_STYLE.heroSecondaryBtn,
-    paddingInline: 'clamp(0.5rem, 10vw - 1.5rem, 1.3rem)',
   },
 };
 
@@ -139,18 +69,7 @@ const luckLabel = handicap => {
   return level ? level.name.toLowerCase() : `luck level ${handicap.level}`;
 };
 
-/**
- * "7 players · medium map · custom · lucky" — what ← BACK takes you to change
- * (a handicapped game is always a Custom one: the presets play fair dice).
- * Rendered uppercase by the eyebrow style, so it's authored in plain case for
- * screen readers.
- *
- * The luck part comes from the engine's resolved handicap rather than `config`,
- * so a printed rung always describes *this game* (see luckLabel).
- *
- * @param {Object} [config] - StoreState.config (players, map size, difficulty)
- * @param {{ level: number } | null} [handicap] - GameState.config.handicap
- */
+/** The setup describes the current board, including the engine's resolved handicap. */
 export function describeSetup(config = {}, handicap = null) {
   const parts = [
     Number.isInteger(config.playerCount) ? `${config.playerCount} players` : null,
@@ -161,28 +80,45 @@ export function describeSetup(config = {}, handicap = null) {
   return parts.join(' · ');
 }
 
-/**
- * @param {Object} props
- * @param {Object} props.store - GameStore: the setup summary and bot-load notices
- * @param {(element: HTMLDivElement | null) => void} [props.boardRef] - Map slot for Pixi
- * @param {() => void} props.onAccept - PLAY: start the game on this board
- * @param {() => void} props.onReject - NEW MAP: regenerate at the same setup
- * @param {() => void} [props.onBack] - ← BACK: return to the title/setup screen.
- *   Omitted only in isolated renders; App always supplies it.
- */
-export function MapPreview({ store, onAccept, onReject, onBack, boardRef }) {
+const POSITIONS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+
+// A reroll can change both the starting territories and the player's place
+// in the turn order. Spectators see the color that opens the match.
+function StartingSeat({ game, human, colorBlind }) {
+  const seat = human ?? game?.turnOrder?.[0];
+  const player = game?.players?.[seat];
+  if (!player) return null;
+
+  const color = (colorBlind ? COLORBLIND_PLAYER_COLOR_NAMES : PLAYER_COLOR_NAMES)[seat];
+  const count = player.territoryCount;
+  const position = POSITIONS[game.turnOrder.indexOf(seat)];
+  return (
+    <div className="preview-seat" aria-live="polite" aria-atomic="true">
+      <SeatBadge id={seat} colorBlind={colorBlind} />
+      <div>
+        <strong>{human === null ? 'AI vs AI' : `You’re ${color}`}</strong>
+        <p>
+          {human === null
+            ? `${color} goes first`
+            : `${count} ${count === 1 ? 'territory' : 'territories'} · You go ${position}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function MapPreview({ store, onAccept, onReject, onBack, boardRef, settings }) {
   const warnings = useGameStore(store, s => s.aiLoadWarnings);
   const config = useGameStore(store, s => s.config);
   const daily = useGameStore(store, s => s.dailyChallenge);
-  // The engine's own resolved handicap — the game being previewed, not the remembered pick.
-  const handicap = useGameStore(store, s => s.gameState?.config?.handicap ?? null);
+  const game = useGameStore(store, s => s.gameState);
+  const human = useGameStore(store, s => s.humanPlayerIndex);
+  const colorBlind = useGameStore(store, s => s.preferences.colorBlindMode);
   const playRef = useRef(null);
 
   /*
-   * Move focus to PLAY on arrival so Enter or Space carries the player
-   * from Preview map straight through to the game.
-   * Mouse users see no ring — :focus-visible only lights up after keyboard
-   * input — and there is nothing to scroll here.
+   * Focus Play or Watch once on arrival. Leave focus on New map after
+   * rerolling so the player can keep comparing boards with the keyboard.
    */
   useEffect(() => {
     playRef.current?.focus({ preventScroll: true });
@@ -209,73 +145,71 @@ export function MapPreview({ store, onAccept, onReject, onBack, boardRef }) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [onBack]);
 
-  /*
-   * A daily names itself instead of the remembered setup — and says so when the
-   * scored attempt is already spent, because the board looks identical either
-   * way and this is the last screen before you commit to playing it again.
-   */
-  const setup = daily
-    ? [
-        `Daily Conquest · ${formatDailyDate(daily.date)}`,
-        describeSetup(daily),
-        daily.practice ? 'Practice run · not scored' : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : describeSetup(config, handicap);
+  const setup = daily ? describeSetup(daily) : describeSetup(config, game?.config?.handicap);
 
   return (
-    <div className="dw-preview">
-      {/* .dw-btn / .dw-opt live in the shared chrome stylesheet; no menu screen
-          is mounted here, so the preview carries its own copy (duplicate mounts
-          are harmless — identical rules). */}
-      <style>{CHROME_CSS + PREVIEW_CSS}</style>
-      <div className="dw-preview-map" ref={boardRef} aria-hidden="true" />
-      <div className="dw-preview-dock">
-        {warnings && warnings.length > 0 && (
-          <div style={STYLE.warnings} role="alert" tabIndex={0}>
-            {warnings.map(message => (
-              <div key={message} style={STYLE.warning}>
-                ⚠ {message}
-              </div>
-            ))}
-          </div>
-        )}
-        {setup && <div style={STYLE.eyebrow}>{setup}</div>}
-        <div className="dw-preview-actions">
+    <main className="dw-preview" aria-labelledby="preview-heading">
+      <div className="preview-layout">
+        <header className="preview-header">
           {onBack && (
             <button
               type="button"
-              className="dw-opt"
+              className="preview-back"
               onClick={onBack}
               aria-label="Back to setup"
               title="Back to setup (Esc)"
             >
-              ← BACK
+              <TableIcon name="back" />
+              <span>Back</span>
             </button>
           )}
-          <button
-            type="button"
-            className="dw-btn"
-            style={STYLE.play}
-            onClick={onAccept}
-            ref={playRef}
-          >
-            PLAY
-          </button>
-          {!daily && (
-            <button
-              type="button"
-              className="dw-btn"
-              style={STYLE.newMap}
-              onClick={onReject}
-              title="Generate another board with the same setup"
-            >
-              NEW MAP
-            </button>
+          <h1 id="preview-heading">{daily ? 'Daily Conquest' : 'Map preview'}</h1>
+          {settings}
+          <div id="preview-setup">
+            {daily && `${formatDailyDate(daily.date)} · `}
+            {setup}
+            {daily?.practice && <span>Practice run · not scored</span>}
+          </div>
+        </header>
+        <div className="dw-preview-map" ref={boardRef} aria-hidden="true" />
+        <div className="dw-preview-dock">
+          {warnings?.length > 0 && (
+            <div style={STYLE.warnings} role="alert" tabIndex={0}>
+              {warnings.map(message => (
+                <div key={message} style={STYLE.warning}>
+                  ⚠ {message}
+                </div>
+              ))}
+            </div>
           )}
+          <div className="preview-card">
+            <StartingSeat game={game} human={human} colorBlind={colorBlind} />
+            <div className="dw-preview-actions">
+              {!daily && (
+                <button
+                  type="button"
+                  className="preview-new"
+                  onClick={onReject}
+                  title="Generate another board with the same setup"
+                >
+                  <TableIcon name="refresh" />
+                  New map
+                </button>
+              )}
+              <button
+                type="button"
+                className="tt-gold"
+                onClick={onAccept}
+                ref={playRef}
+                aria-describedby="preview-setup"
+              >
+                {human === null ? 'Watch' : 'Play'}
+                <TableIcon name="next" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

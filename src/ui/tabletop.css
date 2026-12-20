@@ -26,6 +26,7 @@
 }
 
 .dw-table,
+.dw-preview,
 .dw-home {
   --display: 'Lilita One', system-ui, sans-serif;
   --copy: 'Nunito Sans', system-ui, sans-serif;
@@ -114,6 +115,7 @@
 .tt-clear,
 .tt-action,
 .tt-round-button,
+.tt-home,
 .tt-rules,
 .tt-status,
 .tt-fighters,
@@ -128,7 +130,15 @@
   padding-inline: 0.5em;
   min-width: 0;
 }
+.tt-brand {
+  font: inherit;
+}
+.tt-home {
+  min-height: clamp(40px, 10vh, 44px);
+  border-radius: 0.5em;
+}
 .tt-logo {
+  display: flex;
   transform: rotate(-3deg) skewX(-6deg);
   filter: drop-shadow(0 0.08em #15132c);
   font: 400 2.1em/0.94 var(--display);
@@ -164,7 +174,7 @@
   color: var(--lilac);
 }
 .dw-table .tt-round-button,
-:is(.dw-table, .dw-home) .tt-settings .dw-set-die {
+:is(.dw-table, .dw-home, .dw-preview) .tt-settings .dw-set-die {
   flex: none;
   border-radius: 50%;
   width: max(40px, 2.45em);
@@ -175,7 +185,7 @@
   background: color-mix(in srgb, var(--ui-text) 6%, transparent);
   font-size: inherit;
 }
-:is(.dw-table, .dw-home) .tt-settings .dw-set-die svg {
+:is(.dw-table, .dw-home, .dw-preview) .tt-settings .dw-set-die svg {
   height: 1.28em;
   width: 1.28em;
 }
@@ -702,6 +712,7 @@
     0 3px #17152e66;
 }
 .dw-table .tt-gold,
+.dw-preview .tt-gold,
 .dw-home .home-primary {
   background: linear-gradient(#ffdf62, #ffc338);
   color: #34233e;
@@ -732,16 +743,22 @@
 }
 @media (hover: hover) {
   .dw-table
-    :is(.tt-action, .tt-clear, .tt-round-button, .tt-rules, .tt-group, .dw-set-die):hover:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+    :is(
+      .tt-action,
+      .tt-clear,
+      .tt-round-button,
+      .tt-home,
+      .tt-rules,
+      .tt-group,
+      .dw-set-die
+    ):hover:not(:disabled, [aria-disabled='true']) {
     filter: brightness(1.09);
   }
   .dw-table .tt-roster:hover {
     background: color-mix(in srgb, var(--ui-text) 5%, transparent);
   }
 }
+.tt-home:active,
 .dw-table .tt-action:active:not([aria-disabled='true']) {
   translate: 0 2px;
 }
@@ -926,7 +943,7 @@
     padding-inline: 0;
   }
   .dw-table[data-daily] .tt-logo {
-    display: none;
+    font-size: 1.54em;
   }
   .tt-group .tt-icon:last-child {
     display: none;
@@ -1227,9 +1244,6 @@
   }
   .tt-logo {
     font-size: 6.6vw;
-  }
-  .dw-table[data-daily] .tt-logo {
-    display: none;
   }
   .tt-round {
     font-size: 3.25vw;

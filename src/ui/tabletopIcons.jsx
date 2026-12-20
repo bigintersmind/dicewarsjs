@@ -1,12 +1,13 @@
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../renderer/constants.js';
 
 const GLYPHS = {
-  exit: 'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
   sliders:
     'M3 7h5m5 0h8M3 17h9m5 0h4M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   book: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
   clear: 'M6 6l12 12M18 6 6 18',
   next: 'M4 12h15m-6-6 6 6-6 6',
+  back: 'M20 12H4m7-7-7 7 7 7',
+  refresh: 'M20 10a8.2 8.2 0 0 0-14-3L3 10m0-6v6h6M4 14a8.2 8.2 0 0 0 14 3l3-3m0 6v-6h-6',
   calendar:
     'M6 5h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM3 10h18M8 3v4m8-4v4m-8 8h1m3 0h1m3 0h1',
   chevron: 'm9 5 7 7-7 7',

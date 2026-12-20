@@ -182,7 +182,9 @@ select the light theme and go through the whole loop.
    Change a bot and your luck, then close with Escape. Reopen and confirm
    the changes were discarded. Try again with Apply and check that Back
    from map preview restores the choices.
-3. **Map preview.** Verify the summary and PLAY, NEW MAP and ← BACK buttons.
+3. **Map preview.** Check the summary, starting color, territory count and turn order.
+   Choose New map and verify the starting position describes the new board.
+   AI vs AI should identify the opening color and offer Watch.
    To check the fallback notice, go offline in DevTools after the home
    screen loads, choose a previously unused persona or community bot under
    Custom, apply and choose Preview map. The bot should fall back to the
@@ -230,7 +232,9 @@ Repeat on Daily Conquest, which omits New Map.
 1. **HUD.** Check that all eight badges and land counts fit, and that opening
    the turn order shows every player's stats. The board should stay in the
    same position when selecting, previewing, inspecting and rolling. Rotate
-   the device and check the controls again. With a target previewed, begin a
+   the device and check the controls again. Select the logo while previewing
+   an attack. Keep playing should return to the same position. Repeat with
+   Daily Conquest in landscape. With a target previewed, begin a
    pinch on the target and pan. The preview should stay open. Tap the enlarged
    target once to roll, then zoom out. Test a rapid double tap on both
    Clear and Roll dice with reduced motion on and 4× speed. Neither should
@@ -242,7 +246,7 @@ Repeat on Daily Conquest, which omits New Map.
    scrolls inside the panel if it must, and the panel border stays unbroken),
    and the **Avg Place** and **Atk%** columns are gone under 560px.
 3. **Touch targets** — turn on touch emulation (the device toolbar does this).
-   Option rows, footer links, the settings options and the HUD's QUIT / RULES
+   Option rows, footer links, the settings options and the HUD's logo and rules button
    each want a hit area at least 40px tall — check by tapping just above and
    below the glyphs, not by eye. Then turn touch emulation **off** (device type
    → Desktop) and confirm the same controls look exactly as they did — the

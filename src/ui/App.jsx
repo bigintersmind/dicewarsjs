@@ -1,8 +1,8 @@
 /**
  * Root Application Component
  *
- * Routes between screens in a boundary keyed by screen. The title and the
- * board place Settings in their own toolbar. Other screens share a floating
+ * Routes between screens in a boundary keyed by screen. The title, map preview
+ * and game place Settings in their own toolbar. Other screens share a floating
  * Settings button. The rules, announcer and hub rail live outside that boundary.
  *
  * Each piece of the persistent layer sits outside the screen switch for its own
@@ -99,13 +99,10 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
     return null;
   }
 
+  const tabletop = screen === 'title' || screen === 'mapPreview' || screen === 'playing';
   const settings = preferencesManager ? (
     <ErrorBoundary>
-      <SettingsPanel
-        store={store}
-        preferencesManager={preferencesManager}
-        tabletop={screen === 'playing' || screen === 'title'}
-      />
+      <SettingsPanel store={store} preferencesManager={preferencesManager} tabletop={tabletop} />
     </ErrorBoundary>
   ) : null;
 
@@ -168,6 +165,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
       return (
         <MapPreview
           store={store}
+          settings={settings}
           boardRef={boardRef}
           onAccept={() => controller.acceptMap()}
           onReject={() => controller.rejectMap()}
@@ -222,7 +220,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
        * must not take it down (nor vice versa). The title's own way out is the
        * footer row, which lives inside the screen's boundary.
        */}
-      {screen !== 'playing' && screen !== 'title' && settings}
+      {!tabletop && settings}
       {/*
        * Outside the screen switch so the reference can open
        * over any screen, and it must not be torn down by a screen change

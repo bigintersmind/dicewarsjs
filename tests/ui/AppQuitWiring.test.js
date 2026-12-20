@@ -2,7 +2,7 @@
 /**
  * App playing-screen quit wiring (#181).
  *
- * GameHUD.test.js proves the QUIT button reports its clicks and
+ * GameHUD.test.js proves the logo reports its clicks and
  * QuitConfirm.test.js proves each answer calls the prop it was handed; neither
  * sees which controller method App actually wired to which prop. Swapping
  * onCancel and onConfirm would leave both suites green and quit the game on
@@ -65,20 +65,35 @@ function renderPlaying(overrides = {}) {
   return { store, controller };
 }
 
-const quitBtn = () => container.querySelector('button[aria-label="Quit to title"]');
-/* Scoped to the dialog: the HUD's own QUIT is still on screen behind it. */
+const homeBtn = () => container.querySelector('button[aria-label="Dice Wars, return home"]');
 const dialogBtn = text =>
   Array.from(container.querySelectorAll('[role="dialog"] button')).find(
     b => b.textContent.trim() === text
   );
 
 describe('App playing-screen quit wiring', () => {
-  it('the HUD QUIT control opens the confirm rather than quitting', () => {
+  it('the logo opens the confirmation and leaves the board intact', () => {
     const { controller } = renderPlaying();
 
-    act(() => quitBtn().click());
+    act(() => homeBtn().click());
 
     expect(controller.openQuitConfirm).toHaveBeenCalledTimes(1);
+    expect(controller.goToTitle).not.toHaveBeenCalled();
+  });
+
+  it('returns focus to the logo and keeps the same board after cancelling', () => {
+    const { store, controller } = renderPlaying();
+    const board = store.getState().gameState;
+    controller.openQuitConfirm.mockImplementation(() => store.setState({ quitConfirmOpen: true }));
+    controller.closeQuitConfirm.mockImplementation(() =>
+      store.setState({ quitConfirmOpen: false })
+    );
+    homeBtn().focus();
+    act(() => homeBtn().querySelector('.tt-logo').click());
+    expect(document.activeElement).toBe(dialogBtn('KEEP PLAYING'));
+    act(() => dialogBtn('KEEP PLAYING').click());
+    expect(document.activeElement).toBe(homeBtn());
+    expect(store.getState().gameState).toBe(board);
     expect(controller.goToTitle).not.toHaveBeenCalled();
   });
 
@@ -105,7 +120,7 @@ describe('App playing-screen quit wiring', () => {
   /*
    * #189: the one route to the title where two focus mechanisms meet.
    * QuitConfirm hands focus back to its opener as it unmounts, and TitleScreen
-   * claims Preview map as it mounts; the opener — the HUD's QUIT — is torn down with
+   * claims Preview map as it mounts; the logo is torn down with
    * the board, so Preview map is where the keyboard has to end up.
    */
   it('lands focus on Preview map after QUIT in the dialog', () => {
@@ -116,8 +131,8 @@ describe('App playing-screen quit wiring', () => {
     );
 
     // Opened from the HUD control by keyboard, so the dialog has a real opener to restore to.
-    quitBtn().focus();
-    act(() => quitBtn().click());
+    homeBtn().focus();
+    act(() => homeBtn().click());
     expect(dialogBtn('QUIT')).toBeTruthy();
 
     act(() => dialogBtn('QUIT').click());

@@ -262,7 +262,7 @@ describe('coarse-pointer touch targets (#222 item 4)', () => {
     expect(decl(btn.body, 'min-height')).toBe('40px');
     /*
      * No padding here on purpose: the filled buttons set their own inline and
-     * already clear 40px — PLAY on MENU_STYLE.heroBtn, RUN ARENA and
+     * already clear 40px — RUN ARENA and
      * RUN TOURNAMENT on primaryBtn — so this rule is a floor rather than a
      * resize. The two controls it does visibly lift (the leaderboard's WATCH
      * and the bot-guide link) keep their own inline padding too.

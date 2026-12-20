@@ -11,9 +11,20 @@ function Header({ round, daily, settings, controller }) {
   return (
     <header className="tt-head">
       {settings}
-      <h1 aria-label="Dice Wars" className="tt-logo">
-        <span>Dice</span>
-        <span>Wars</span>
+      <h1 className="tt-brand" aria-label="Dice Wars">
+        <button
+          type="button"
+          className="tt-home"
+          aria-label="Dice Wars, return home"
+          aria-haspopup="dialog"
+          title="Return home (Esc)"
+          onClick={() => controller.openQuitConfirm()}
+        >
+          <span className="tt-logo" aria-hidden="true">
+            <span>Dice</span>
+            <span>Wars</span>
+          </span>
+        </button>
       </h1>
       <div className="tt-round">
         {daily && (
@@ -24,15 +35,6 @@ function Header({ round, daily, settings, controller }) {
         )}
         Round {round}
       </div>
-      <button
-        type="button"
-        aria-label="Quit to title"
-        title="Quit to title (Esc)"
-        className="tt-round-button"
-        onClick={() => controller.openQuitConfirm()}
-      >
-        <TableIcon name="exit" />
-      </button>
       <button
         type="button"
         aria-label="Rules: how to play"

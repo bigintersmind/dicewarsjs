@@ -69,11 +69,15 @@ describe('Tabletop HUD', () => {
     expect(find('.tt-daily').textContent).toContain('Daily');
   });
 
-  it('opens the rules and requests confirmation before leaving', () => {
+  it('opens rules and uses the logo as the only way home in the header', () => {
     const { controller } = mount();
     act(() => find('button[aria-label="Rules: how to play"]').click());
     expect(controller.openRules).toHaveBeenCalledOnce();
-    act(() => find('button[aria-label="Quit to title"]').click());
+    const home = find('button[aria-label="Dice Wars, return home"]');
+    expect(home.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(home.querySelector('.tt-logo').textContent).toBe('DiceWars');
+    expect(find('.tt-head').querySelectorAll('button')).toHaveLength(2);
+    act(() => home.querySelector('.tt-logo').click());
     expect(controller.openQuitConfirm).toHaveBeenCalledOnce();
   });
 

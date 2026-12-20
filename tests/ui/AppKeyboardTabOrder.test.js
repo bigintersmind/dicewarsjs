@@ -164,11 +164,11 @@ describe('App playing-screen tab order (#211)', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('walks settings die → QUIT → RULES → own territories → END TURN', () => {
+  it('walks Settings → logo → rules → own territories → END TURN', () => {
     renderPlaying();
     expect(tabStops()).toEqual([
       'Settings',
-      'Quit to title',
+      'Dice Wars, return home',
       'Rules: how to play',
       'dw-area-1',
       'dw-area-3',
@@ -437,7 +437,7 @@ describe('App playing-screen tab order (#211)', () => {
 
     expect(tabStops()).toEqual([
       'Settings',
-      'Quit to title',
+      'Dice Wars, return home',
       'Rules: how to play',
       'All player stats',
     ]);

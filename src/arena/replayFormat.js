@@ -64,6 +64,7 @@ export const SUPPORTED_REPLAY_VERSIONS = Object.freeze([1, 2]);
  * @property {number|null} winner    - Winning player index
  * @property {number}      turnCount - Total turns played
  * @property {string}      timestamp - ISO 8601 creation time
+ * @property {boolean}     [competition] - Use roster icons in the viewer (optional display hint)
  */
 
 /**

@@ -9,6 +9,12 @@ import {
 } from '../../src/renderer/stackArt.js';
 import { contrast, relativeLuminance } from '../helpers/contrast.js';
 
+it.each([true, false])('cycles the palette in ten-seat replays (color-blind %s)', colorBlind => {
+  for (const owner of [8, 9]) {
+    expect(stackColors(owner, colorBlind)).toEqual(stackColors(owner - 8, colorBlind));
+  }
+});
+
 describe('Tabletop dice palettes', () => {
   const seats = [false, true].flatMap(colorBlind =>
     PLAYER_COLORS_CSS.map((_, owner) => [owner, colorBlind])

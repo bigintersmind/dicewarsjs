@@ -1719,6 +1719,21 @@ describe('GameController', () => {
   });
 
   describe('goToReplay', () => {
+    it.each(['arena', 'tournament', 'onlineLeaderboard'])(
+      'returns to %s after watching',
+      origin => {
+        store.setState({ screen: origin });
+        controller.goToReplay({ actions: [] });
+        expect(store.getState().replayOrigin).toBe(origin);
+        controller.goBackFromReplay();
+        expect(store.getState()).toMatchObject({
+          screen: origin,
+          currentReplay: null,
+          replayOrigin: null,
+        });
+      }
+    );
+
     it('transitions to replay screen with replay data', () => {
       const fakeReplay = { version: 1, config: {}, actions: [], metadata: {} };
       controller.goToReplay(fakeReplay);
@@ -1804,6 +1819,45 @@ describe('GameController', () => {
       expect(renderer.drawMap).toHaveBeenCalledWith(live);
       await controller.startSpectate();
       expect(renderer.drawMap).toHaveBeenCalledTimes(1);
+      expect(renderer.update).toHaveBeenCalledWith(live, store.getState().gameState);
+    });
+
+    it('restores the board on Back even if a failed step invalidated the frame cache', () => {
+      const live = makeGameState();
+      store.setState({ screen: 'gameOver', gameState: live, currentReplay: {} });
+      controller.viewGameReplay();
+      controller.updateReplayBoard(stateA);
+      renderer.update.mockImplementationOnce(() => {
+        throw new Error('lost frame');
+      });
+      expect(() => controller.updateReplayBoard(stateB)).toThrow('Failed to render');
+      controller.goBackFromReplay();
+      expect(renderer.drawMap).toHaveBeenLastCalledWith(live);
+      expect(store.getState()).toMatchObject({ screen: 'gameOver', error: null });
+    });
+
+    it('leaves History after a failed redraw and requires a full board before Spectate', async () => {
+      await controller.startNewGame({ playerCount: 2, spectator: false });
+      const live = store.getState().gameState;
+      store.setState({ screen: 'gameOver', humanEliminated: true, currentReplay: {} });
+      controller.viewGameReplay();
+      controller.updateReplayBoard(stateA);
+      const fail = () => {
+        throw new Error('canvas unavailable');
+      };
+      renderer.drawMap.mockImplementationOnce(fail).mockImplementationOnce(fail);
+      controller.goBackFromReplay();
+      expect(store.getState()).toMatchObject({
+        screen: 'gameOver',
+        replayOrigin: null,
+        error: expect.stringContaining('redraw'),
+      });
+      await controller.startSpectate();
+      expect(store.getState()).toMatchObject({ screen: 'gameOver', humanEliminated: true });
+      expect(renderer.update).not.toHaveBeenCalled();
+      await controller.startSpectate();
+      expect(renderer.drawMap).toHaveBeenLastCalledWith(live);
+      expect(store.getState()).toMatchObject({ screen: 'playing', error: null });
       expect(renderer.update).toHaveBeenCalledWith(live, store.getState().gameState);
     });
 

@@ -33,9 +33,11 @@ const WONG_SHADES = [
 ];
 
 export function stackColors(owner, colorBlind) {
+  // Online replays can have more seats than the palette. Match the land.
+  const index = owner % PLAYER_COLORS_CSS.length;
   return colorBlind
-    ? { top: COLORBLIND_PLAYER_COLORS_CSS[owner], ...WONG_SHADES[owner] }
-    : { top: PLAYER_COLORS_CSS[owner], ...SHADES[owner] };
+    ? { top: COLORBLIND_PLAYER_COLORS_CSS[index], ...WONG_SHADES[index] }
+    : { top: PLAYER_COLORS_CSS[index], ...SHADES[index] };
 }
 
 /** Ease toward 19px at phone sizes. Still fit the land on very small boards. */

@@ -21,6 +21,7 @@ import { createReplayFromState } from '../arena/replayFormat.js';
 import { getCommunityBotList, loadCommunityBot } from '../arena/communityBots.js';
 import { adaptModernBot } from '../arena/modernBotAdapter.js';
 import { HUMAN_PLAYER_NAME, playerName } from '../store/GameStore.js';
+import { ATTRACT_SCREENS } from './TitleAttractMode.js';
 import { resolveMapSize, luckToHandicap, resolveLuck } from '../utils/config.js';
 import { getAttackPreview, getLargestGroup } from '../game/attackPreview.js';
 import { createDailyChallenge } from '../game/dailyChallenge.js';
@@ -139,6 +140,9 @@ export function createGameController(store, renderer, soundManager, preferencesM
   let aiTurnStartId = null;
   /** @type {import('../engine/types.js').GameState | null} Last state drawn by the replay viewer */
   let replayRenderedState = null;
+  // A failed frame invalidates the diff cache but may still have painted
+  // over the live board. Keep that fact until a full draw succeeds.
+  let liveBoardNeedsRedraw = false;
   /**
    * @type {ReturnType<typeof setTimeout> | null} Pending "start the next turn"
    * timer scheduled by endTurn. Held so leaving the game can cancel it: a
@@ -334,6 +338,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
    *   so both entrances into a live game start the turn the same way.
    */
   async function startNewGame(config, challenge = null, { skipPreview = false } = {}) {
+    liveBoardNeedsRedraw = false;
     const startId = ++gameStartId;
     clearNextTurnTimer();
     /*
@@ -726,6 +731,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     gameStartId++;
     clearNextTurnTimer();
     replayRenderedState = null;
+    liveBoardNeedsRedraw = false;
     /*
      * Commit the navigation before touching the renderer: a throw out of a
      * renderer call would otherwise leave the store on 'playing' with the
@@ -734,6 +740,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
      */
     store.setState({
       screen: 'title',
+      error: null,
       gameState: null,
       battleResult: null,
       animationPhase: 'idle',
@@ -811,7 +818,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
 
   function goToReplay(replay) {
     gameStartId++;
-    store.setState({ screen: 'replay', currentReplay: replay });
+    replayRenderedState = null;
+    const { screen } = store.getState();
+    const replayOrigin = ATTRACT_SCREENS.includes(screen) ? screen : null;
+    store.setState({ screen: 'replay', currentReplay: replay, replayOrigin });
   }
 
   /**
@@ -1590,16 +1600,32 @@ export function createGameController(store, renderer, soundManager, preferencesM
     }
   }
 
+  function restoreLiveBoard(gameState) {
+    if (!liveBoardNeedsRedraw || !gameState) return true;
+    try {
+      renderer.drawMap(gameState);
+      liveBoardNeedsRedraw = false;
+      return true;
+    } catch (err) {
+      console.error('[GameController] Failed to restore the live board:', err);
+      return false;
+    }
+  }
+
   /** Return from replay viewer to the screen that opened it. */
   function goBackFromReplay() {
     const { replayOrigin, gameState } = store.getState();
-    const replayWasDrawn = replayRenderedState !== null;
     replayRenderedState = null;
     if (replayOrigin === 'gameOver') {
-      // The replay borrows the live canvas. Spectate updates only changed
-      // territories, so restore every owner before the next incremental move.
-      if (replayWasDrawn && gameState) renderer?.drawMap(gameState);
-      store.setState({ screen: 'gameOver', replayOrigin: null });
+      // Always leave History, even if the canvas could not be restored.
+      const restored = restoreLiveBoard(gameState);
+      store.setState({
+        screen: 'gameOver',
+        replayOrigin: null,
+        error: restored ? null : 'Couldn’t redraw the board. Reopen History to try again.',
+      });
+    } else if (replayOrigin) {
+      store.setState({ screen: replayOrigin, currentReplay: null, replayOrigin: null });
     } else {
       goToTitle();
     }
@@ -1613,6 +1639,12 @@ export function createGameController(store, renderer, soundManager, preferencesM
   async function startSpectate() {
     const { gameState } = store.getState();
     if (!gameState || gameState.phase === GAME_PHASES.GAME_OVER) return;
+    // Spectate only updates changed territories, so never start it on a
+    // partial replay frame. A transient failure on Back gets a second try.
+    if (!restoreLiveBoard(gameState)) {
+      store.setState({ error: 'Couldn’t redraw the board. Try Spectate again.' });
+      return;
+    }
     const startId = ++gameStartId;
 
     /*
@@ -1669,6 +1701,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
   function updateReplayBoard(state) {
     if (renderer && state) {
       try {
+        if (store.getState().replayOrigin === 'gameOver') liveBoardNeedsRedraw = true;
         const prev = replayRenderedState;
         if (prev && prev.grid === state.grid) {
           renderer.update(prev, state);

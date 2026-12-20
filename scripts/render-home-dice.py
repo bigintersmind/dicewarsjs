@@ -1,0 +1,251 @@
+r"""Render the home screen dice on transparency with Blender 5.2.
+
+    blender -b --factory-startup --python-exit-code 1 \
+        -P scripts/render-home-dice.py -- src/ui/home-dice.webp
+
+Use a separate output path for a half-size --draft. Add --blend dice.blend
+to save the editable scene with its camera and lights.
+"""
+
+import argparse
+import sys
+from itertools import product
+from math import cos, pi, radians, sin
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+# Looking along -Z, five is facing us, one is on the left and three is below.
+# Each key is an outward face normal. Each value is a list of pip positions.
+DIAGONAL = [(-1, 1), (1, -1)]
+CORNERS = [(x, y) for x in (-1, 1) for y in (-1, 1)]
+PIPS = {
+    (-1, 0, 0): [(0, 0)],
+    (1, 0, 0): CORNERS + [(0, 1), (0, -1)],
+    (0, 0, -1): DIAGONAL,
+    (0, 0, 1): CORNERS + [(0, 0)],
+    (0, -1, 0): DIAGONAL + [(0, 0)],
+    (0, 1, 0): CORNERS,
+}
+WIDTH, HEIGHT = 1312, 1199
+
+# Three cells across each flat face. Each cell edge has 16 segments,
+# so the rim matches the 64 vertices around a circular pip.
+HALF_CELL = 0.21
+EDGE_STEPS = 16
+
+
+def add_pip(bm, center, normal, rim):
+    # Revolve a shallow bowl and a short curved lip into the square opening.
+    start = (rim[0].co - center).normalized()
+    tangent = normal.cross(start)
+    angles = [2 * pi * i / len(rim) for i in range(len(rim))]
+    radial = [cos(a) * start + sin(a) * tangent for a in angles]
+    # (radius, depth) in a cube that spans -1 to +1 on each axis.
+    lip = [(0.204, 0), (0.198, 0), (0.192, 0.001)]
+    bowl = [(0.187, 0.004)]
+    for i in range(16, 0, -1):
+        f = i / 16
+        bowl.append((0.183 * f, 0.129 - 0.122 * f * f))
+    for step, (radius, depth) in enumerate(lip + bowl):
+        ring = [bm.verts.new(center + radius * d - depth * normal) for d in radial]
+        for i in range(len(ring)):
+            face = bm.faces.new((rim[i - 1], rim[i], ring[i], ring[i - 1]))
+            face.material_index = int(step >= len(lip))
+        rim = ring
+    bm.faces.new(rim).material_index = 1
+
+
+def add_face(bm, normal, pattern):
+    # Walk every cell counterclockwise as viewed from outside the cube.
+    u, v = [axis for axis in Matrix.Identity(3) if not normal.dot(axis)]
+    if u.cross(v).dot(normal) < 0:
+        u, v = v, u
+    for x, y in product((-1, 0, 1), repeat=2):
+        center = normal + (x * u + y * v) * (2 * HALF_CELL)
+        rim = []
+        for side, along in [(-v, u), (u, v), (v, -u), (-u, -v)]:
+            for k in range(EDGE_STEPS):
+                pos = center + HALF_CELL * (side + (2 * k / EDGE_STEPS - 1) * along)
+                rim.append(bm.verts.new(pos))
+        if (x, y) in pattern:
+            add_pip(bm, center, normal, rim)
+        else:
+            bm.faces.new(rim)
+
+
+def make_die(body, dots):
+    assert sorted(map(len, PIPS.values())) == [1, 2, 3, 4, 5, 6]
+    for axis, pattern in PIPS.items():
+        assert len(pattern) + len(PIPS[tuple(-n for n in axis)]) == 7
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2)
+    bmesh.ops.bevel(
+        bm, geom=list(bm.edges), affect="EDGES", offset=1 - 3 * HALF_CELL, segments=24, profile=0.5
+    )
+    # Keep the fillets. Replace the six flat faces with matching pip grids.
+    panels = [f for f in bm.faces if f.calc_area() > 1]
+    assert len(panels) == 6
+    bmesh.ops.delete(bm, geom=panels, context="FACES_ONLY")
+    bmesh.ops.subdivide_edges(
+        bm,
+        edges=[e for e in bm.edges if e.calc_length() > 1],
+        cuts=3 * EDGE_STEPS - 1,
+        use_grid_fill=True,
+    )
+    for axis, pattern in PIPS.items():
+        add_face(bm, Vector(axis), pattern)
+    # Weld the cells to their neighbors and to the rounded edges.
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.00001)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    assert all(e.is_manifold and e.is_contiguous for e in bm.edges), "Open or inverted seam"
+    for face in bm.faces:
+        face.smooth = True
+    mesh = bpy.data.meshes.new("Die")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(body)
+    mesh.materials.append(dots)
+    die = bpy.data.objects.new("Die", mesh)
+    bpy.context.scene.collection.objects.link(die)
+    return die
+
+
+def resin(name, color, *, roughness=0.229, inlay=False):
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*color, 1)
+    tree = material.node_tree
+    bsdf = tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Coat Weight"].default_value = 0.08 if inlay else 0.17
+    bsdf.inputs["Coat Roughness"].default_value = 0.22 if inlay else 0.18
+    if inlay:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.23
+    noise = tree.nodes.new("ShaderNodeTexNoise")
+    noise.location = (-660, 100)
+    noise.inputs["Scale"].default_value = 135
+    noise.inputs["Detail"].default_value = 3
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.location = (-370, 100)
+    bump.inputs["Strength"].default_value = 0.19
+    bump.inputs["Distance"].default_value = 0.013
+    tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return material
+
+
+def rotation(axis, angle):
+    return Matrix.Rotation(radians(angle), 3, axis)
+
+
+def place(die, body, pips, face, *, center, distance, angles):
+    # Anchor the centers in image pixels. Depth alone determines scale.
+    x, y = center
+    yaw, pitch, roll = angles
+    camera = bpy.context.scene.camera.data
+    px = distance * camera.sensor_width / (camera.lens * WIDTH)
+    die.location = ((x - WIDTH / 2) * px, (HEIGHT / 2 - y) * px, -distance)
+    toward_camera = Vector((0, 0, 1)).rotation_difference(-die.location).to_matrix()
+    pose = rotation("Z", roll) @ rotation("Y", yaw) @ rotation("X", -pitch)
+    die.rotation_euler = (toward_camera @ pose @ face).to_euler()
+    die.name = body.name
+    for slot, material in zip(die.material_slots, (body, pips), strict=True):
+        slot.link = "OBJECT"
+        slot.material = material
+
+
+def softbox(name, location, color, energy, width, height, *, glossy=True):
+    light = bpy.data.lights.new(name, "AREA")
+    light.shape = "ELLIPSE"
+    light.size, light.size_y = width, height
+    light.energy = energy
+    light.color = color
+    obj = bpy.data.objects.new(name, light)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = location
+    obj.visible_glossy = glossy
+    obj.rotation_euler = (Vector((0, 0, -11.5)) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def studio():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.world = bpy.data.worlds.new("Studio")
+    scene.world.color = (0.20, 0.108, 0.285)
+    camera = bpy.data.cameras.new("Logo")
+    camera.lens = 80
+    scene.camera = bpy.data.objects.new("Logo", camera)
+    scene.collection.objects.link(scene.camera)
+    scene.view_settings.view_transform = "Standard"
+    softbox("Key", (-2.9, 9, -8.7), (1, 0.93, 0.8), 1380, 3.4, 1.85)
+    softbox("Fill", (2, 3, -1), (1, 0.95, 1), 960, 8, 8, glossy=False)
+    softbox("Side", (-10, 4, -8.5), (1, 0.76, 0.55), 480, 1.9, 4.7)
+    softbox("Edge", (7, 1, -12), (1, 0.83, 0.72), 360, 2.6, 4)
+    softbox("Rim", (6.3, -7, -19), (0.69, 0.17, 1), 240, 4, 5)
+    softbox("Bounce", (-3, -6, -11), (1, 0.16, 0.13), 126, 6, 3)
+
+    gold = resin("Marigold", (1, 0.385, 0.001))
+    purple = resin("Violet", (0.154, 0.072, 0.518))
+    coral = resin("Coral", (1.0, 0.119, 0.087))
+    ivory = resin("Ivory", (0.796, 0.646, 0.53), roughness=0.35, inlay=True)
+    plum = resin("Plum", (0.080, 0.003, 0.053), roughness=0.31, inlay=True)
+
+    die = make_die(gold, plum)
+    violet, red = die.copy(), die.copy()
+    for copy in (violet, red):
+        scene.collection.objects.link(copy)
+    # Rotate the same mesh through quarter turns to show 5, 4 and 3.
+    five = Matrix.Identity(3)
+    four = rotation("Z", 90) @ rotation("X", 90)
+    three = rotation("Z", -90) @ rotation("X", -90)
+    place(die, gold, plum, five, center=(390, 786), distance=9.86, angles=(28, 23, -11))
+    place(violet, purple, ivory, four, center=(832, 340), distance=13.12, angles=(29, 28, -16))
+    place(red, coral, ivory, three, center=(1029, 869), distance=15.05, angles=(25, 22, 6))
+    return scene
+
+
+def main():
+    parser = argparse.ArgumentParser(prog=Path(__file__).name, description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--draft", action="store_true")
+    parser.add_argument("--blend", type=Path)
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
+    extension = args.output.suffix.lower()
+    if extension not in (".webp", ".png"):
+        parser.error("output must end in .webp or .png")
+    if args.blend and args.blend.suffix.lower() != ".blend":
+        parser.error("--blend must end in .blend")
+    scene = studio()
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 8 if args.draft else 96
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 5
+    scene.render.resolution_x = WIDTH
+    scene.render.resolution_y = HEIGHT
+    scene.render.resolution_percentage = 50 if args.draft else 100
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "WEBP" if extension == ".webp" else "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.image_settings.quality = 93
+    if args.blend:
+        # Open the saved project on the composition, with the rig hidden.
+        for area in bpy.context.screen.areas:
+            if area.type == "VIEW_3D":
+                view = area.spaces.active
+                view.region_3d.view_perspective = "CAMERA"
+                view.overlay.show_overlays = False
+                view.shading.color_type = "MATERIAL"
+        # Keep the project portable when it moves away from this checkout.
+        scene.render.filepath = "//" + args.output.name
+        bpy.ops.wm.save_as_mainfile(
+            filepath=str(args.blend.resolve()), compress=True, relative_remap=False
+        )
+    scene.render.filepath = str(args.output.resolve())
+    bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__" and bpy.app.background:
+    main()

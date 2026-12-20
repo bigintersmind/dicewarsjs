@@ -53,6 +53,20 @@ Pixi's draw callback there, letting any remaining animation callbacks finish.
 `TitleAttractMode` runs only on Arena, Tournament and Leaderboard. The
 renderer resumes when a board becomes visible.
 
+`SetupArt` layers the wordmark and sparkles over `src/ui/home-dice.webp`.
+All three dice share one rounded cube mesh and a perspective camera. The
+browser loads the transparent render, so Blender is only needed to change
+the artwork. To regenerate it from the repository root with Blender 5.2, run
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P scripts/render-home-dice.py -- src/ui/home-dice.webp
+```
+
+On macOS, use `/Applications/Blender.app/Contents/MacOS/Blender` in place
+of `blender` if it isn't on your path. For a quick preview, replace
+`src/ui/home-dice.webp` with `preview.png --draft`. Append `--blend dice.blend`
+to save the editable scene as well.
+
 ### Human player makes a move
 
 ```

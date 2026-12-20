@@ -778,3 +778,11 @@
     margin-top: 0;
   }
 }
+/* Forced colours drop the fill and shadow that mark the pressed chip (#247). */
+@media (forced-colors: active) {
+  .home-choices button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

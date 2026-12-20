@@ -232,3 +232,10 @@
     grid-column: 4;
   }
 }
+/* Forced colours drop the fill and inset ring that mark the current speed (#247). */
+@media (forced-colors: active) {
+  .replay-speed [aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

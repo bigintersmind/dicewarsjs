@@ -213,3 +213,11 @@
     font-size: 2em;
   }
 }
+/* Forced colours draw every tab's border alike, so fill the current one (#247). */
+@media (forced-colors: active) {
+  .dw-tab[aria-current] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

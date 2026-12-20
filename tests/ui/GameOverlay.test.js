@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => render(null, root));
   root.remove();
+  vi.useRealTimers();
 });
 
 describe('below-board attack preview', () => {
@@ -224,8 +225,43 @@ describe('below-board attack preview', () => {
     expect(prompt()).toContain('End your turn to reinforce');
     set({ noValidMoves: false });
     expect(prompt()).toContain('Choose your stack');
-    set({ awaitingInput: null });
-    expect(prompt()).toContain('Reinforcing');
+  });
+
+  it('waits for the previous seat’s reinforcements without calling them the player’s', async () => {
+    vi.useFakeTimers();
+    let land;
+    renderer.animateReinforcements = vi.fn(
+      () =>
+        new Promise(resolve => {
+          land = resolve;
+        })
+    );
+    // Turn order is [0, 2, 1, 3], so Survivor (seat 3) plays just before the player.
+    const { gameState: game, preferences } = store.getState();
+    set({
+      gameState: { ...game, currentPlayerIndex: game.turnOrder.indexOf(3) },
+      awaitingInput: null,
+      preferences: { ...preferences, reducedMotion: 'off' },
+    });
+    // No bot is loaded for seat 3, so the controller ends its turn at once.
+    act(() => controller.acceptMap());
+    const { gameState, awaitingInput } = store.getState();
+    expect(gameState.turnOrder[gameState.currentPlayerIndex]).toBe(0);
+    expect(awaitingInput).toBeNull();
+    expect(renderer.animateReinforcements).toHaveBeenCalledWith([
+      { areaId: 16, oldDice: 3, newDice: 5 },
+    ]);
+    expect(gameState.areas[16].owner).toBe(3);
+    expect(prompt()).toContain('Reinforcing…');
+    expect(prompt()).toContain('Your turn starts when the dice land.');
+    expect(prompt()).not.toContain('your territories');
+    expect(end().getAttribute('aria-disabled')).toBe('true');
+    await act(async () => {
+      land();
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(store.getState().awaitingInput).toBe('selectFrom');
+    expect(prompt()).toContain('Choose your stack');
   });
 
   it('names the active bot by turn order without offering human actions', () => {

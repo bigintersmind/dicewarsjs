@@ -54,7 +54,7 @@ The engine itself never stops short of total conquest, so each surface caps a ga
 
 ## Luck handicap (advantage dice)
 
-An optional, off-by-default difficulty aid for one seat. It is offered only under the **Custom** lineup. The Easy / Standard / Hard presets always play fair dice, and picking one puts the handicap back to off. To play a preset's lineup with luck, pick the preset, then Custom (which keeps that lineup), then a rung.
+An optional, off-by-default difficulty aid for one seat. It is offered only under the **Custom** lineup. The Easy / Standard / Hard presets always play fair dice, and picking one puts the handicap back to off. To play a preset's lineup with luck, pick the preset, then Custom (which keeps that lineup), then a rung, then Apply.
 
 At handicap level `k`, the handicapped player rolls `n + k` dice wherever they would normally roll `n`, then **drops the `k` lowest** and keeps the rest. It applies to **both** attacking and defending, and only to the configured seat. Every other player rolls normally. Everything else is unchanged: the kept dice are the real faces shown by the battle animation and they sum to the displayed total, and **ties still go to the defender**.
 

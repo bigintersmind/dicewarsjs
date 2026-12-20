@@ -51,6 +51,7 @@ afterEach(() => {
     container = null;
   }
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function mount(props = {}) {
@@ -242,6 +243,7 @@ describe('OnlineLeaderboardScreen', () => {
   });
 
   it('keeps the standings available when a replay fails and permits a retry', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.stubGlobal(
       'fetch',
       vi
@@ -272,5 +274,57 @@ describe('OnlineLeaderboardScreen', () => {
       expect(onViewReplay).toHaveBeenCalledWith(recording, expect.any(HTMLButtonElement))
     );
     expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('logs a failed replay load with its error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(await okJson(FIXTURE))
+        .mockResolvedValueOnce({ ok: false, status: 404 })
+    );
+    mount();
+    await vi.waitFor(() => expect(button('Watch')).toBeTruthy());
+    act(() => button('Watch').click());
+    await vi.waitFor(() => expect(container.querySelector('[role="alert"]')).toBeTruthy());
+    expect(warn).toHaveBeenCalledWith(
+      '[Leaderboard] Could not load replay:',
+      expect.objectContaining({ message: 'HTTP 404' })
+    );
+  });
+
+  it('lets a navigation failure propagate instead of reporting it as a load failure', async () => {
+    // The rejection escapes the click handler, as an uncaught error would. A
+    // listener of our own tells Vitest it is handled.
+    const rejections = [];
+    const onRejection = err => rejections.push(err);
+    process.on('unhandledRejection', onRejection);
+    try {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(await okJson(FIXTURE))
+          .mockResolvedValueOnce(await okJson(recording))
+      );
+      const failure = new Error('Navigation failed');
+      const onViewReplay = vi.fn(() => {
+        throw failure;
+      });
+      mount({ onViewReplay });
+      await vi.waitFor(() => expect(button('Watch')).toBeTruthy());
+      act(() => button('Watch').click());
+      await vi.waitFor(() => expect(rejections).toEqual([failure]));
+      expect(onViewReplay).toHaveBeenCalledOnce();
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      // The busy state still clears, so the player can try again.
+      await vi.waitFor(() => expect(button('Watch').disabled).toBe(false));
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
   });
 });

@@ -65,7 +65,7 @@ export const BORDER_WIDTH = 3;
 export const BASE_WIDTH = 840;
 export const BASE_HEIGHT = 840;
 
-/** Matching vertical margins for the board outside a live game (preview, replay, title). */
+/** Matching vertical margins for the board where no map slot is set (bot hubs, game over). */
 export const HUD_BAR_HEIGHT = 50;
 
 /** Hex cell pixel dimensions (before scaling). */

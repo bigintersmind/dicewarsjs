@@ -51,7 +51,7 @@ const EMPTY_SELECTION = {
  * failure exits — the daily recipe bail, startNewGame's luck bail and start
  * catch, rejectMap's two bounces, and endTurn's engine-error bounce. Each was
  * already clearing the state it happened to know about; this is the daily half
- * of the same rule, kept in one object so an eighth route (or a fifth field)
+ * of the same rule, kept in one object so an eighth route (or another field)
  * cannot leave a finished daily's identity, its result card, or a dead-end
  * notice sitting behind the title screen.
  */
@@ -140,8 +140,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
   let aiTurnStartId = null;
   /** @type {import('../engine/types.js').GameState | null} Last state drawn by the replay viewer */
   let replayRenderedState = null;
-  // A failed frame invalidates the diff cache but may still have painted
-  // over the live board. Keep that fact until a full draw succeeds.
+  // Every replay frame opened from game over sets this, since it draws over
+  // the live board. Keep it until a full draw of that board succeeds.
   let liveBoardNeedsRedraw = false;
   /**
    * @type {ReturnType<typeof setTimeout> | null} Pending "start the next turn"
@@ -360,7 +360,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     store.setState({ error: null, aiLoadWarnings: [], ...EMPTY_SELECTION, awaitingInput: null });
     if (replacingSelection) renderer?.hexGrid?.clearSelectionHighlights();
 
-    // A failed graphics initialization leaves the title usable. Keep Start
+    // A failed graphics initialization leaves the title usable. Keep Preview map
     // from transitioning to a blank, unfocusable board in that case.
     if (!renderer || !renderer.initialized) {
       store.setState({ error: 'Cannot start game: graphics engine not available.' });

@@ -20,7 +20,7 @@ The score is **your turns**: a turn counts when you first attack or end it, and 
 
 Your **streak** is the number of consecutive UTC dates with a scored attempt, ending today or, if you have not played yet today, yesterday. Wins are not required to keep a streak. Only the newest 30 dates are kept on this browser, so a streak reads at most 30 days.
 
-**COPY RESULT** on the result screen produces a short, spoiler-free text for sharing:
+**Copy result** on the result screen produces a short, spoiler-free text for sharing:
 
 ```
 Dice Wars Daily · Sep 7, 2026
@@ -29,7 +29,7 @@ Streak: 3 days
 https://ivanlay.com/dicewarsjs/
 ```
 
-**SHARE** appears on devices that offer a native share sheet.
+**Share** appears on devices that offer a native share sheet.
 
 ## Leaderboard
 
@@ -49,7 +49,7 @@ The board header shows the round and, in a daily game, the date and practice sta
 
 The end-of-match report shows your turns, attacks won, most land held, and your best reinforcement total. Its chart samples your land at the start, after each of your turns, and at the finish. Peaks count every attack, so a brief mid-turn high can exceed the chart's samples. The chart has a text equivalent for screen readers.
 
-**TRY AGAIN** after an ordinary match restores the original setup, starting board, dice and turn order and goes straight into play. If you used NEW MAP, it retries the board you accepted.
+**Try again** after an ordinary match restores the original setup, starting board, dice and turn order and goes straight into play. If you used **New map**, it retries the board you accepted.
 
 ## Implementation contract
 

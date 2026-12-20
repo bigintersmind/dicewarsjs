@@ -83,8 +83,8 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  *   game while a player is reading). Like quitConfirmOpen the controller layer
  *   reads it — KeyboardController suspends board navigation and
  *   handleTerritoryClick ignores clicks — and QuitConfirm defers Escape to it.
- * @property {boolean} settingsOpen - True while the settings dropdown (the die
- *   at the top right) is open. SettingsPanel is its only writer: this is the
+ * @property {boolean} settingsOpen - True while the settings dropdown (opened by
+ *   the Settings button) is open. SettingsPanel is its only writer: this is the
  *   panel's own open state, kept here rather than in component state because
  *   KeyboardController reads it — the board's keys stand down while the
  *   dropdown is up, as behind the two flags above, so E cannot end the turn
@@ -97,7 +97,7 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  *   render threw, and while the panel is alive its own Escape and click-outside
  *   always clear it. That guarantee matters more here than for the two flags
  *   above — a flag stuck true would be a lost game, not a lost shortcut, since
- *   a keyboard player needs the arrows to reach a new enemy territory.
+ *   confirmAttack refuses every roll while it is set.
  * @property {number} aiSpeed
  * @property {boolean} soundEnabled
  * @property {string | null} error

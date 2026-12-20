@@ -1,6 +1,7 @@
 /**
  * Run a browser competition with the same rules, rankings and error reporting
- * as the headless runners. Only the summary and last replay leave the worker.
+ * as the headless runners. Only progress counts, the summary and the last
+ * replay leave the worker.
  */
 import { runArena } from './arenaRunner.js';
 import { PLAYER_VISIBLE_BOTS } from './competitiveBots.js';
@@ -37,7 +38,7 @@ export function runCompetition(request, onProgress) {
         );
       } catch (err) {
         // Keep the standings and the most recent replay that did succeed.
-        console.warn('[Competition] Replay creation failed:', err.message);
+        console.warn('[Competition] Replay creation failed:', err);
       }
     }
     completed++;

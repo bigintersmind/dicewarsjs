@@ -14,7 +14,7 @@ On this board, a successful attack would raise the largest connected group from 
 
 The amber territory at the top left has six dice. On the wider board below, four stand in front and two sit behind them. Each stack grows from the same spot as it gains dice.
 
-On the phone above, **Auto** shows each total on one angled die. It does the same on a crowded map when stacks would be too small to read. Open [Dice style in Settings](tabletop/settings.png) to keep **Stacks**, **Angled**, **Face-on** or **Number** at any screen size. The attack preview always shows both totals.
+On the phone above, **Auto** shows each total on one angled die. It does the same on a crowded map when stacks would be too small to read. Open [Dice style in Settings](tabletop/settings.png) to keep **Stacks**, **Angled**, **Face-on** or **Number** at any screen size, except that Stacks falls back to angled counts when no stack layout fits the map. The attack preview always shows both totals.
 
 ![The same attack on a wide screen, with the turn order beside the map](tabletop/attack.png)
 
@@ -40,6 +40,6 @@ After a win, choose **Home** to set up a new game or **History** to review your 
 
 After a loss, **Try again** sits beside **Home**. You can still review **History** or open **How to play**. If you were eliminated while other players remain, choose **Spectate** to watch them finish.
 
-| Tournament                                                                 | Replay                                                                                      | Results                                                                             |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| ![A seven-bot elimination bracket with six games](tabletop/tournament.png) | ![Replay controls with a position slider, speed choices and Copy link](tabletop/replay.png) | ![Campaign chart and an option to spectate after elimination](tabletop/results.png) |
+| Tournament                                                                                                           | Replay                                                                                      | Results                                                                             |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![Tournament setup with seven bots selected, Elimination chosen and six head-to-head games](tabletop/tournament.png) | ![Replay controls with a position slider, speed choices and Copy link](tabletop/replay.png) | ![Campaign chart and an option to spectate after elimination](tabletop/results.png) |

@@ -87,14 +87,14 @@
  *
  * While that dialog, the "How to play" card or the settings dropdown is open
  * this controller takes no keys at all — E would otherwise end the turn behind
- * the open dropdown, from the die button it fires from like any other (#211
+ * the open dropdown, from the Settings button it fires from like any other (#211
  * item 8).
  * The two dialogs trap focus. The dropdown closes when focus leaves it.
  *
  * Four behaviours that read as bugs and are not:
  *
- *   - After a MOUSE click on QUIT → KEEP PLAYING, QuitConfirm restores focus to
- *     the QUIT button — that is where focus came from, on browsers that focus a
+ *   - After a MOUSE click on the logo → Keep playing, QuitConfirm restores focus to
+ *     the logo button — that is where focus came from, on browsers that focus a
  *     button on click — so the arrows are dead until Tab or a click moves focus
  *     off it. Native button semantics; the focus listeners have already taken
  *     the ring down, so nothing is left pointing at a territory the keys cannot
@@ -120,7 +120,7 @@
  *     the thing that would otherwise have blurred the board to `<body>` and sent
  *     the next arrow back to the first own territory. That is what makes mixed
  *     use work: select the source with Enter, click the target with the mouse,
- *     and the ring is on the target — which after a win is yours. It moves
+ *     and the ring is on the target, which the click has only previewed. It moves
  *     whenever the board holds focus and the button is the primary one,
  *     including during an AI turn or a battle
  *     animation, when the arrows are frozen and a click is the only way left to
@@ -257,8 +257,10 @@ export function createKeyboardController(store, controller, renderer) {
      * handler can close it. The dropdown is the odd one out for everything
      * else — it has no scrim and no focus trap, so a click on the board both
      * lands and closes it, and Enter on a territory button it left focused
-     * still plays (the button's own click) — which is why handleTerritoryClick
-     * reads only the first two flags (#211 item 8).
+     * still reaches handleTerritoryClick (the button's own click), so it can
+     * select or preview, though confirmAttack refuses to roll while the flag is
+     * set — which is why handleTerritoryClick reads only the first two flags
+     * (#211 item 8).
      */
     if (state.quitConfirmOpen || state.rulesOpen || state.settingsOpen) return;
     if (state.animationPhase !== 'idle') return;

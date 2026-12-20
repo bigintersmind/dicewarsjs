@@ -113,15 +113,17 @@ describe('browser competition', () => {
   it('keeps the previous replay and standings when replay creation fails', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const create = replayFormat.createReplay;
+    const failure = new Error('Replay failed');
     vi.spyOn(replayFormat, 'createReplay')
       .mockImplementationOnce(create)
       .mockImplementationOnce(() => {
-        throw new Error('Replay failed');
+        throw failure;
       });
     const result = runCompetition(request);
     expect(result.totalGames).toBe(2);
     expect(result.replay.config.seed).toBe(request.baseSeed);
-    expect(warn).toHaveBeenCalledWith(expect.any(String), 'Replay failed');
+    // The whole error, so the stack survives into the worker's console.
+    expect(warn).toHaveBeenCalledWith('[Competition] Replay creation failed:', failure);
   });
 
   it.each([
@@ -140,6 +142,7 @@ describe('browser competition', () => {
 });
 
 it('posts numeric progress followed by one result, or one error for a rejected request', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   const messages = [];
   vi.stubGlobal('self', { postMessage: message => messages.push(structuredClone(message)) });
   await import('../../src/arena/competitionWorker.js');
@@ -153,4 +156,10 @@ it('posts numeric progress followed by one result, or one error for a rejected r
   messages.length = 0;
   self.onmessage({ data: { ...request, games: Infinity } });
   expect(messages).toEqual([{ error: expect.stringMatching(/game count/) }]);
+  // Only the message crosses the boundary, so the worker logs the stack itself.
+  expect(logged).toHaveBeenCalledOnce();
+  expect(logged).toHaveBeenCalledWith(
+    '[Competition] Run failed:',
+    expect.objectContaining({ message: expect.stringMatching(/game count/) })
+  );
 });

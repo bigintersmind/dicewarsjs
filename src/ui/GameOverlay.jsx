@@ -126,10 +126,12 @@ function TurnPrompt({
         {spectator ? 'Watching the game' : 'Waiting for your turn'}
       </Status>
     );
+  // The turn has passed to the player but input isn't open yet: the seat before
+  // them just ended its turn, so the dice being placed are that seat's, not the player's.
   if (!awaiting)
     return (
       <Status icon="link" heading="Reinforcing…">
-        Placing dice on your territories.
+        Your turn starts when the dice land.
       </Status>
     );
   if (awaiting === 'selectTo')

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-/** Only a compact request and the final standings cross the worker boundary. */
+/**
+ * The worker receives a compact request and posts a count after each game,
+ * then either the final standings with the last replay or an error message.
+ * Match histories stay in the worker.
+ */
 export function useCompetition() {
   const active = useRef(null);
   const [run, setRun] = useState({});

@@ -1430,15 +1430,45 @@ describe('GameController', () => {
         controller.handleTerritoryClick(2);
         const preview = store.getState().attackPreview;
         expect(preview).toMatchObject({ from: 1, to: 2 });
+        const lateRoll = renderer.battle.play.mock.results.at(-1).value;
         renderer.hexGrid.clearSelectionHighlights.mockClear();
+        renderer.update.mockClear();
         finishBattle();
         await flushPromises();
+        // The old game's roll really did finish, so the checks below are about its aftermath.
+        await expect(lateRoll).resolves.toBeUndefined();
         expect(store.getState().attackPreview).toBe(preview);
         expect(store.getState().awaitingInput).toBe('selectTo');
         expect(renderer.hexGrid.clearSelectionHighlights).not.toHaveBeenCalled();
         expect(renderer.playParticleEffect).not.toHaveBeenCalled();
+        // The guard runs before the reveal: the old ownership never reaches the new board.
+        expect(renderer.update).not.toHaveBeenCalled();
       }
     );
+
+    /*
+     * The live counterpart of the guard above. The engine commits an AI roll at
+     * once (the store and the dice read the new board), but the canvas keeps the
+     * board the dice were thrown on until both hands settle. The human path is
+     * pinned in tests/ui/GameOverlay.test.js.
+     */
+    it('reveals an AI attack on the board only after its dice settle', async () => {
+      const finishBattle = await startAIBattle();
+      const { gameState: rolled, battleResult } = store.getState();
+      expect(store.getState().animationPhase).toBe('battle');
+      expect(battleResult.before).not.toBe(rolled);
+      expect(renderer.update).not.toHaveBeenCalled();
+
+      finishBattle();
+      await flushPromises();
+
+      expect(renderer.update).toHaveBeenCalledTimes(1);
+      expect(renderer.update).toHaveBeenCalledWith(battleResult.before, rolled);
+      // The loop has rolled its next attack, still unrevealed; release it on the way out.
+      expect(renderer.battle.play).toHaveBeenCalledTimes(2);
+      controller.goToTitle();
+      await flushPromises();
+    });
 
     it('abandoning the winning human attack mid-roll skips the game-over screen', async () => {
       const { applyAction } = await import('../../src/engine/index.js');
@@ -1603,11 +1633,16 @@ describe('GameController', () => {
         expect(store.getState().animationPhase).toBe('battle');
         const currentBattle = store.getState().battleResult;
 
+        // From here until finishCurrent() nothing may draw: the new battle is still held.
+        renderer.update.mockClear();
         finishPrevious();
         await vi.advanceTimersByTimeAsync(150);
         expect(store.getState().battleResult).toBe(currentBattle);
         expect(store.getState().screen).toBe('playing');
         expect(soundManager.play).not.toHaveBeenCalledWith('over');
+        // For 'battle' this is the AI loop's guard ahead of its reveal: the abandoned
+        // roll must not paint the old game's board over the new one.
+        expect(renderer.update).not.toHaveBeenCalled();
 
         // A repeated start while the current battle is pending must be ignored.
         controller.acceptMap();

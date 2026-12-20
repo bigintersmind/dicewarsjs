@@ -104,10 +104,10 @@ export const AI_STRATEGIES = {
    * Revived for the difficulty-mode lineups (#167): weak bots the Easy preset
    * uses, listed at the bottom of the picker's General section so Custom mode
    * can reproduce and tweak any preset. They stay OFF competitive surfaces —
-   * builtInBots.js still flags them `hidden` there, so Arena/Tournament, the
+   * competitiveRoster.js still flags them `hidden` there, so Arena/Tournament, the
    * CLI arena field, and the online tournament keep the curated 7. The two
    * registries' hidden flags diverge deliberately: aiConfig.hidden = "not
-   * offered in the game-setup picker"; builtInBots.hidden = "not on
+   * offered in the game-setup picker"; competitiveRoster.js's hidden = "not on
    * competitive surfaces".
    */
   ai_defensive: {
@@ -132,7 +132,7 @@ export const AI_STRATEGIES = {
    * reads as a duplicate (#164) — that reasoning covers Custom mode too (#167).
    * getAIStrategiesByCategory() filters `hidden`, but the entry stays
    * registered: getAIById/getAIImplementation still resolve it, and the mirror
-   * flag lives in builtInBots.js for the arena side.
+   * flag lives in competitiveRoster.js for the arena side.
    */
   ai_expectimax: {
     id: 'ai_expectimax',
@@ -149,7 +149,7 @@ export const AI_STRATEGIES = {
    * single reactive forward pass (no search), so it plays on learned instinct. Conqueror
    * is the balanced flagship — since the [D-31] encoding-v3 ship, the strongest net
    * head-to-head; Blitz closes games fast; Survivor outlasts the field. The internal PPO/BC
-   * nets are hidden — see builtInBots.js.
+   * nets are hidden in competitiveRoster.js and bound in builtInBots.js.
    *
    * The rank claims in the descriptions are measured, not aspirational (#157 ladder
    * honesty; RESULTS.md 2026-07-10 fresh-seed matrix): in the shipped six-bot field

@@ -23,16 +23,22 @@ function NotableMatches({ replays, onViewReplay }) {
     const { signal } = pending.current;
     setLoading(file);
     setError(null);
+    let replay = null;
     try {
-      const replay = await loadJson(`data/replays/${file}`, signal);
-      // Switching tabs while loading must never drag the player back to a replay.
-      if (!signal.aborted) onViewReplay(prepareReplay(replay), button);
+      const recording = await loadJson(`data/replays/${file}`, signal);
+      if (!signal.aborted) replay = prepareReplay(recording);
     } catch (err) {
-      if (!signal.aborted) setError(`Could not load replay: ${err.message}`);
+      if (!signal.aborted) {
+        console.warn('[Leaderboard] Could not load replay:', err);
+        setError(`Could not load replay: ${err.message}`);
+      }
     } finally {
       if (!signal.aborted) setLoading(null);
       pending.current = null;
     }
+    // Switching tabs while loading must never drag the player back to a replay.
+    // Navigation errors are not load errors, so they propagate instead of being shown here.
+    if (replay && !signal.aborted) onViewReplay(replay, button);
   }
 
   return (

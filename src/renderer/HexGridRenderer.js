@@ -24,8 +24,10 @@ import {
 } from './constants.js';
 
 /**
- * Center the grid inside the fixed base canvas for previews, replays, and
- * attract mode. In play, fitBoard additionally fits the visible land to the HUD.
+ * Center the grid inside the fixed base canvas. That is the whole layout where
+ * no map slot is set (the bot hubs' attract board and the game-over backdrop).
+ * Map preview, replays and live play keep it, and fitBoard additionally fits
+ * the visible land to their map slot.
  *
  * Grids that would overflow the canvas (e.g. the Large preset, 36×40 → 972px
  * wide vs. BASE_WIDTH 840) are scaled down uniformly so they never clip; grids

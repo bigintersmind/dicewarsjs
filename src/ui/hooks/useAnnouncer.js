@@ -293,19 +293,42 @@ export function useAnnouncer(store) {
 
   // Compose the result while both selected IDs and the post-attack board are
   // available. Read it on settlement, after BoardFocus shows the new owners.
-  // Tying the pending line to the immutable board discards abandoned rolls.
+  // Only a later board of the same match reads it, so abandoned rolls stay silent.
   useEffect(() => {
+    const pending = pendingRoll.current;
+    pendingRoll.current = null;
+    const settled =
+      pending && onGameScreen && sameMatch(pending.board, gameState) ? pending.line : null;
+    // Two bot rolls can end on the same words. A string already in the region
+    // is not spoken again, so a repeat gets a trailing no-break space.
+    const fresh = line => (line === announcement ? `${line}\u00A0` : line);
+
     if (!battleResult) {
-      const pending = pendingRoll.current;
-      pendingRoll.current = null;
-      if (!pending || screen !== 'playing' || pending.board !== gameState) return;
+      if (!settled) return;
+      /*
+       * The controller clears the roll and, with no await between, ends the
+       * turn or shows the game-over screen, so this render can carry the next
+       * line too. The turn effect above ran first in this commit: a line it
+       * queued is `queued` while `announcement` is still the rendered one.
+       * Speak the outcome, then that line. Within one turn, the prompt for
+       * the next attack replaces the turn effect's "Your turn" line instead.
+       */
+      if (
+        screen === 'gameOver' ||
+        pending.board.currentPlayerIndex !== gameState.currentPlayerIndex
+      ) {
+        setAnnouncement(queued =>
+          fresh(queued && queued !== announcement ? `${settled} ${queued}` : settled)
+        );
+        return;
+      }
       const prompt =
         awaitingInput !== 'selectFrom'
           ? ''
           : noValidMoves
             ? ' No attacks available. Press E to end your turn and reinforce.'
             : ' Choose another stack or press E to end your turn.';
-      setAnnouncement(pending.line + prompt);
+      setAnnouncement(fresh(settled + prompt));
       return;
     }
     if (!onGameScreen) return;
@@ -319,7 +342,9 @@ export function useAnnouncer(store) {
     );
     if (rolling) {
       pendingRoll.current = { board: gameState, line };
-      setAnnouncement('Rolling dice.');
+      // The AI loop clears a roll and writes its next one with no await
+      // between, so both land here. Speak the roll that just settled.
+      setAnnouncement(settled ? fresh(settled) : 'Rolling dice.');
     } else {
       setAnnouncement(line);
     }
@@ -327,6 +352,20 @@ export function useAnnouncer(store) {
   }, [battleResult]);
 
   return announcement;
+}
+
+/**
+ * Whether `later` is `earlier` or a board its own match went on to reach.
+ * Each engine action appends a new history entry and keeps the earlier
+ * entries by reference, so a later board of the match holds the very entry
+ * `earlier` ended on, at the same index. A new game, a retry on the same seed,
+ * or a replay starts from an empty history and builds its own entries. With
+ * no entry to compare (history off), only the same board counts.
+ */
+function sameMatch(earlier, later) {
+  if (earlier === later) return true;
+  const seen = earlier?.history?.length ?? 0;
+  return seen > 0 && later?.history?.[seen - 1] === earlier.history[seen - 1];
 }
 
 function describeBattle(

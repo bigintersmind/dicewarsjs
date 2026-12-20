@@ -112,8 +112,9 @@ import { getValidMoves } from '../engine/StateManager.js';
  * @param {import('../engine/types.js').Area} area
  * @param {boolean} isMine - The territory belongs to the human seat
  * @param {BoardDescription | null} board
- *   This turn's move list, folded into two sets — or null on an AI's turn, when
- *   none of it is the player's to act on.
+ *   This turn's move list, folded into the source and target sets, plus the
+ *   selected source, previewed target, rolling flag and inspected largest group —
+ *   or null on an AI's turn, when none of it is the player's to act on.
  * @returns {string | null}
  */
 function boardStateClause(id, area, isMine, board) {

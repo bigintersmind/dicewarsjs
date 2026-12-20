@@ -87,7 +87,8 @@ export function boardBounds(geometry) {
 /**
  * Fit the map in its CSS grid cell. Allow a little extra height on portrait
  * screens and width on landscape screens. Pieces and arrows stay undistorted.
- * The nested map transform is retained for preview, attract and replay modes.
+ * The nested map transform always stays in place and this fit compensates for
+ * it. Where no slot is set (bot hubs, game over) it is the whole layout.
  */
 export function fitBoard(viewport, bounds, map) {
   const sx = Math.max(1, viewport.width) / bounds.width;

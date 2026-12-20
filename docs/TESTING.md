@@ -179,7 +179,7 @@ select the light theme and go through the whole loop.
    Daily Conquest and footer links. Select each map size and check that
    neighboring hexagons share a full edge. Visit a bot screen, check its live
    board and return through Battle. Focus should return to Preview map.
-2. **Setup.** Open Custom. Each seat swatch should have a visible edge.
+2. **Setup.** Open Custom. Each seat badge should have a visible edge.
    Change a bot and your luck, then close with Escape. Reopen and confirm
    the changes were discarded. Try again with Apply and check that Back
    from map preview restores the choices.
@@ -215,7 +215,7 @@ select the light theme and go through the whole loop.
    switching tabs stops a long run.
 
 Then repeat the walk with **Color-blind: on**. It swaps the player and dice
-palettes, so every swatch, chip and thinking line changes color while the
+palettes, so every seat badge, stack icon and odds meter changes color while the
 chrome around them does not.
 
 ### Phone viewports (#222)
@@ -230,13 +230,13 @@ and landscape. Scroll to the last bot and verify Apply stays in reach. Check
 the daily details, How to play and Settings with the browser toolbar open.
 Return to setup and choose **Preview map**.
 
-On **map preview**, verify that Back, Play and New Map are visible and tappable
+On **map preview**, verify that Back, Play and New map are visible and tappable
 without scrolling. Test with the browser toolbar open and closed, including a
 page taller than the visible area (for example, 956 CSS pixels with 837 visible).
-The board should move with the setup summary and stay above it. Try New Map,
+The board should move with the setup summary and stay above it. Try New map,
 rotate the phone, then choose Play. At normal zoom, check that the board
 fills the available width without forcing the page wider than the phone.
-Repeat on Daily Conquest, which omits New Map.
+Repeat on Daily Conquest, which omits New map.
 
 1. **HUD.** Check that all eight badges and land counts fit, and that opening
    the turn order shows every player's stats. The board should stay in the

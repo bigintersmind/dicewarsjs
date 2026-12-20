@@ -477,7 +477,7 @@
   border-radius: 20px;
   box-shadow: var(--lift);
   width: min(440px, 94vw);
-  max-height: 90vh;
+  max-height: min(90vh, calc(var(--dw-visible-height, 100dvh) - 32px));
   color: var(--ui-text);
   font: 800 clamp(14px, 3.5vw, 17px) var(--copy);
 }
@@ -812,7 +812,6 @@
     padding-block: 0;
   }
   .dw-table .tt-clear {
-    min-height: 36px;
     position: relative;
   }
   .tt-fighter > svg {

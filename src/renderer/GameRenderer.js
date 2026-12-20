@@ -19,8 +19,9 @@ import { animateReinforcements } from './ReinforcementAnimation.js';
 import { playCelebration } from './CelebrationEffect.js';
 
 /**
- * Bot hubs and replay use a centered square stage. Map preview and live play
- * fit the actual land bounds to the space above their controls (see fitBoard).
+ * The bot hubs and the game-over backdrop use a centered square stage. Map
+ * preview, replays and live play fit the actual land bounds to the map slot
+ * they pass to `setBoardViewport` (see fitBoard).
  *
  * @param {Object} options
  * @param {number} options.screenWidth - Canvas width in CSS pixels
@@ -55,7 +56,7 @@ export class GameRenderer {
     this.hexGrid = null;
     /** @type {DiceRenderer | null} */
     this.dice = null;
-    /** @type {{ play, cancel, destroy, setColorBlindMode, container } | null} */
+    /** @type {{ play, cancel, destroy, setColorBlindMode, setTheme, setViewport, container } | null} */
     this.battle = null;
     /** @type {boolean} */
     this.initialized = false;
@@ -144,7 +145,7 @@ export class GameRenderer {
     this._rendering = enabled;
   }
 
-  /** The preview and playing screens lend the renderer their empty map slot. */
+  /** Map preview, replays and the playing screen lend the renderer their empty map slot. */
   setBoardViewport(element) {
     this._observer?.disconnect();
     this._observer = null;

@@ -60,7 +60,8 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
 }
 
 export function SettingsPanel({ store, preferencesManager }) {
-  // KeyboardController and the board pointer handler stand down while Settings is open.
+  // KeyboardController stands down while Settings is open. Board presses still reach
+  // handleTerritoryClick, but confirmAttack refuses to roll while settingsOpen is set.
   // Clear the flag even if an error boundary unmounts the dropdown.
   const open = useGameStore(store, s => s.settingsOpen);
   const setOpen = useCallback(value => store.setState({ settingsOpen: value }), [store]);

@@ -114,11 +114,13 @@ fits the occupied board bounds and reverses those transforms for input.
 The renderer checks visible dice before the hex under them. A separate land
 render group keeps static geometry out of updates to hints and dice.
 
-`DiceRenderer` resolves the saved `dice` setting (Auto) for the whole board.
+`DiceRenderer` resolves the stored `diceDisplayMode` value `'dice'` (Auto,
+see `DICE_STYLES` in `PreferencesManager.js`) for the whole board.
 It uses angled counts if the map slot is narrower than 560 CSS pixels or
 shorter than 340. Otherwise it tries stacks and switches to angled counts
 if a die would be narrower than 14 CSS pixels. Explicit styles survive
-resizing. Plain number badges cover slow or failed image loads.
+resizing, except that Stacks falls back to angled counts when no stack
+layout fits the map. Plain number badges cover slow or failed image loads.
 
 `stackLayout.js` projects the territory contours into screen proportions.
 It fits two columns of four on each land, including the bases and shadows,
@@ -188,7 +190,8 @@ Its picker and the badges in `Leaderboard` use the ordered metadata in
 `useCompetition` starts a worker when the player starts a run. The worker
 loads the seven playable implementations from `competitiveBots.js`.
 Each neural bot uses `makePolicyBot` with its own weights. The full registry
-in `builtInBots.js` adds the evaluation bots for command-line tools.
+in `builtInBots.js` adds the hidden bots (Example, Defensive, Expectimax, BC
+and PPO) for command-line tools.
 
 ```
 BotCompetition → useCompetition → competitionWorker

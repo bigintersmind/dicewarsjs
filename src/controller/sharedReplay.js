@@ -8,7 +8,7 @@ import { DEFAULT_DICE_PER_AREA } from '../engine/constants.js';
 import { MAP_SIZE_PRESETS } from '../utils/config.js';
 
 const PREFIX = '#replay=';
-// A published match normally needs 30–70 KB. Bound both decoder input and
+// A published match normally needs 23–47 KB. Bound both decoder input and
 // synchronous verification work before passing an untrusted URL to the engine.
 const MAX_ENCODED = 1024 * 1024;
 const MAX_ACTIONS = 10000;
@@ -103,7 +103,8 @@ export function openSharedReplay(store, controller, view = window) {
     const body = hash.slice(PREFIX.length);
     if (body.length > MAX_ENCODED) throw new Error('Oversized link');
     replay = prepareReplay(deserializeReplay(body));
-  } catch {
+  } catch (err) {
+    console.warn('[sharedReplay] Could not open replay link:', err);
     store.setState({ error: 'This replay link is invalid or incomplete.' });
     clearHash();
     return;

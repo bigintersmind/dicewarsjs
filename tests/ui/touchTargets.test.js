@@ -4,13 +4,50 @@
  */
 import { readFileSync } from 'node:fs';
 
-function values(sheet, selector, property) {
+/**
+ * Every style rule in source order, with the at-rule it sits in (null at the
+ * top level), so a pin can ask which declaration wins on equal specificity.
+ */
+function rules(sheet) {
   const css = readFileSync(`src/ui/${sheet}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, names]) => names.split(',').some(name => name.trim() === selector))
-    .flatMap(([, , body]) => body.split(';').map(rule => rule.trim()))
+  const out = [];
+  const preludes = [];
+  let start = 0;
+  for (let i = 0; i < css.length; i += 1) {
+    if (css[i] === '{') {
+      preludes.push(css.slice(start, i).trim());
+      start = i + 1;
+    } else if (css[i] === '}') {
+      const selectors = preludes.pop();
+      const media = preludes.at(-1) ?? null;
+      if (!selectors.startsWith('@')) out.push({ selectors, body: css.slice(start, i), media });
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+function pick(body, property) {
+  return body
+    .split(';')
+    .map(rule => rule.trim())
     .filter(declaration => declaration.startsWith(`${property}:`))
     .map(declaration => declaration.slice(property.length + 1).trim());
+}
+
+function declarations(sheet, selector, property) {
+  return rules(sheet)
+    .filter(({ selectors }) => selectors.split(',').some(name => name.trim() === selector))
+    .flatMap(({ body, media }) => pick(body, property).map(value => ({ value, media })));
+}
+
+function values(sheet, selector, property) {
+  return declarations(sheet, selector, property).map(({ value }) => value);
+}
+
+/** The guaranteed lower bound of `NNpx`, `max(NNpx, …)` or `clamp(NNpx, …)`. */
+function px(value) {
+  return Number(value.match(/^(?:max\(|clamp\()?([0-9]+)px/)?.[1]);
 }
 
 describe('Tabletop touch targets', () => {
@@ -21,9 +58,15 @@ describe('Tabletop touch targets', () => {
     ['home', '.home-options .home-primary', 44],
     ['home', '.home-sizes', 40],
     ['home', '.home-footer .dw-footlink', 40],
+    ['home', '.home-help', 40],
+    ['home', '.home-close', 40],
     ['dailyChallenge', '.home-daily .daily-tile', 44],
     ['tabletop', '.tt-button', 44],
     ['tabletop', '.tt-button.tt-small', 40],
+    ['tabletop', '.tt-home', 40],
+    ['tabletop', '.dw-table .tt-rules', 40],
+    ['mapPreview', '.preview-back', 44],
+    ['mapPreview', '.dw-preview-actions button', 44],
     ['dialogs', '.dw-set-opt', 44],
     ['dialogs', '.dw-rules-close', 44],
     ['results', '.dw-share-btn', 44],
@@ -38,9 +81,48 @@ describe('Tabletop touch targets', () => {
     const heights = values(sheet, selector, 'min-height');
     expect(heights.length).toBeGreaterThan(0);
     for (const value of heights) {
-      const pixels = value.match(/^(?:max\()?([0-9]+)px/);
-      expect(Number(pixels?.[1])).toBeGreaterThanOrEqual(minimum);
+      expect(px(value)).toBeGreaterThanOrEqual(minimum);
     }
+  });
+
+  it.each(['.dw-table .tt-round-button', '.tt-settings .dw-set-die'])(
+    'keeps the round %s at least 40px square',
+    selector => {
+      for (const property of ['width', 'height']) {
+        const sizes = values('tabletop', selector, property);
+        expect(sizes.length).toBeGreaterThan(0);
+        for (const value of sizes) expect(px(value)).toBeGreaterThanOrEqual(40);
+      }
+    }
+  );
+
+  it('sizes Roll dice and End turn from an --action that never drops below 40px', () => {
+    const actions = rules('tabletop').flatMap(({ body }) => pick(body, '--action'));
+    expect(actions.length).toBeGreaterThan(0);
+    for (const value of actions) expect(px(value)).toBeGreaterThanOrEqual(40);
+    // The phone layout's 100% fills the dock row that --action sizes.
+    expect(values('tabletop', '.dw-table .tt-action', 'height')).toEqual(['var(--action)', '100%']);
+    expect(values('tabletop', '.tt-dock[data-acting]', 'grid-template-rows')).toEqual([
+      'minmax(0, 1fr) var(--action)',
+    ]);
+  });
+
+  it('lets the coarse-pointer floor win for the Clear button', () => {
+    // Every rule for this selector ties on specificity, so the last min-height in the sheet wins
+    // wherever its media query matches. A later one, even in a landscape block, undoes the floor.
+    const last = declarations('tabletop', '.dw-table .tt-clear', 'min-height').at(-1);
+    expect(last?.media).toBe('@media (pointer: coarse)');
+    expect(px(last.value)).toBeGreaterThanOrEqual(40);
+    // A more specific rule for the button would win regardless of order.
+    const others = rules('tabletop').flatMap(({ selectors, body }) =>
+      selectors
+        .split(',')
+        .map(name => name.trim())
+        .some(name => name !== '.dw-table .tt-clear' && /\.tt-clear(?![\w-])[^\s>+~]*$/.test(name))
+        ? pick(body, 'min-height')
+        : []
+    );
+    for (const value of others) expect(px(value)).toBeGreaterThanOrEqual(40);
   });
 
   it('reserves a square for the Rules close control', () => {

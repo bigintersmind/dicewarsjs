@@ -2,12 +2,8 @@ import { useState } from 'preact/hooks';
 import { getAIStrategiesByCategory } from '../ai/aiConfig.js';
 import { getCommunityBotList } from '../arena/communityBots.js';
 import { LUCK_LEVELS } from '../utils/config.js';
-import {
-  PLAYER_COLORS_CSS,
-  COLORBLIND_PLAYER_COLORS_CSS,
-  PLAYER_COLOR_NAMES,
-  COLORBLIND_PLAYER_COLOR_NAMES,
-} from '../renderer/constants.js';
+import { PLAYER_COLOR_NAMES, COLORBLIND_PLAYER_COLOR_NAMES } from '../renderer/constants.js';
+import { SeatBadge } from './tabletopIcons.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 
 const { selfPlay, general } = getAIStrategiesByCategory();
@@ -24,7 +20,6 @@ const BOT_GROUPS = [
 export function CustomGameDialog({ playerCount, assignments, luck, colorBlind, onApply, onClose }) {
   const [bots, setBots] = useState(assignments);
   const [level, setLevel] = useState(luck);
-  const palette = colorBlind ? COLORBLIND_PLAYER_COLORS_CSS : PLAYER_COLORS_CSS;
   const colors = colorBlind ? COLORBLIND_PLAYER_COLOR_NAMES : PLAYER_COLOR_NAMES;
 
   function assign(slot, id) {
@@ -73,10 +68,7 @@ export function CustomGameDialog({ playerCount, assignments, luck, colorBlind, o
         {Array.from({ length: playerCount }, (_, slot) => (
           <div className="custom-seat" key={slot}>
             <span>
-              <span
-                className="custom-swatch"
-                style={{ background: palette[slot], border: '1px solid var(--ui-border-strong)' }}
-              />
+              <SeatBadge id={slot} colorBlind={colorBlind} />
               {colors[slot]}
             </span>
             {slot === 0 ? (

@@ -14,34 +14,6 @@ import { COLORBLIND_PLAYER_COLOR_NAMES, PLAYER_COLOR_NAMES } from '../renderer/c
 import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
 import './mapPreview.css';
 
-const STYLE = {
-  warnings: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.25rem',
-    maxHeight: 'min(16cqh, 8rem)',
-    overflowY: 'auto',
-  },
-  /*
-   * The overlay fill, not a fixed black: this banner is the only place a
-   * community bot's failure to load is announced, and `--ui-text` over 60%
-   * black measured 2.6:1 in the light theme — navy on charcoal (#220). The
-   * overlay token is the same near-opaque backing the game-over screen uses,
-   * and clears 4.5:1 in both themes.
-   */
-  warning: {
-    fontSize: 'clamp(13px, 0.94em, 17px)',
-    color: 'var(--ui-text)',
-    background: 'var(--ui-overlay-bg)',
-    padding: '0.34em 0.65em',
-    borderRadius: '0.6em',
-    borderLeft: '3px solid var(--ui-accent)',
-    maxWidth: '100%',
-    overflowWrap: 'anywhere',
-  },
-};
-
 /** "Medium" → "medium map"; unknown/missing sizes are simply left out. */
 const mapSizeLabel = mapSize => (typeof mapSize === 'string' ? `${mapSize} map` : null);
 
@@ -174,11 +146,9 @@ export function MapPreview({ store, onAccept, onReject, onBack, boardRef, settin
         <div className="dw-preview-map" ref={boardRef} aria-hidden="true" />
         <div className="dw-preview-dock">
           {warnings?.length > 0 && (
-            <div style={STYLE.warnings} role="alert" tabIndex={0}>
+            <div className="preview-warnings" role="alert" tabIndex={0}>
               {warnings.map(message => (
-                <div key={message} style={STYLE.warning}>
-                  ⚠ {message}
-                </div>
+                <div key={message}>⚠ {message}</div>
               ))}
             </div>
           )}

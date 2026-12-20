@@ -5,7 +5,6 @@ import { BoardFocus } from './BoardFocus.jsx';
 import { GameOverlay } from './GameOverlay.jsx';
 import { SupplyStatus } from './SupplyStatus.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
-import './tabletop.css';
 
 function Header({ round, daily, settings, controller }) {
   return (
@@ -65,7 +64,7 @@ export function GameHUD({ store, controller, settings, boardRef, rollRef }) {
   const canAct = current === human && awaiting !== null;
   const attack = group ? null : preview;
   return (
-    <section
+    <main
       className="dw-table"
       aria-label="Game"
       data-light={prefs.theme === 'light' || undefined}
@@ -105,6 +104,6 @@ export function GameHUD({ store, controller, settings, boardRef, rollRef }) {
         group={group}
         onToggle={canAct ? controller.toggleLargestGroup : undefined}
       />
-    </section>
+    </main>
   );
 }

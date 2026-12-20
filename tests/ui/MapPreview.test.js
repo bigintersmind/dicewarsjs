@@ -6,6 +6,7 @@
  * returning to setup, and warnings for community bots that could not load.
  */
 
+import { readFileSync } from 'node:fs';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { App } from '../../src/ui/App.jsx';
@@ -15,6 +16,7 @@ import { crossroads } from '../helpers/tabletop.js';
 import { THEMES } from '../../src/renderer/themes.js';
 import { contrast, surface, WCAG } from '../helpers/contrast.js';
 
+const css = readFileSync('src/ui/mapPreview.css', 'utf8');
 let container;
 
 function renderPreview(overrides = {}) {
@@ -307,7 +309,8 @@ describe('MapPreview', () => {
     expect(alert).toBeTruthy();
     expect(alert.textContent).toContain('broken/bot');
     expect(alert.tabIndex).toBe(0);
-    expect(alert.style.overflowY).toBe('auto');
+    expect(alert.classList.contains('preview-warnings')).toBe(true);
+    expect(css).toMatch(/\.preview-warnings\s*\{[^}]*overflow-y: auto/);
   });
 });
 
@@ -322,8 +325,9 @@ describe('MapPreview — bot-load warning legibility (#220)', () => {
 
   it('backs the warning with the overlay token rather than a fixed black', () => {
     renderPreview({ aiLoadWarnings: ['Player 2: community bot could not load.'] });
-    expect(banner().style.background).toBe('var(--ui-overlay-bg)');
-    expect(banner().style.color).toBe('var(--ui-text)');
+    expect(banner().matches('.preview-warnings > div')).toBe(true);
+    expect(css).toMatch(/\.preview-warnings > div\s*\{[^}]*background: var\(--ui-overlay-bg\)/);
+    expect(css).toMatch(/\.preview-warnings > div\s*\{[^}]*color: var\(--ui-text\)/);
   });
 
   it.each(['dark', 'light'])('reads at 4.5:1 on the %s theme', name => {

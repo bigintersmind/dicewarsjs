@@ -5,7 +5,7 @@
  * DailyConquest.test.js proves each daily component reports its clicks, and the
  * controller tests prove each method does what it says; neither sees which
  * controller method App actually wired to which prop. Wiring PLAY DAILY to
- * `startNewGame`, or PRACTICE AGAIN to `startDailyGame`, would leave both
+ * `startNewGame`, or Practice again to `startDailyGame`, would leave both
  * suites green and quietly hand out a second scored attempt — so assert the
  * hookup itself against a stub controller (the AppQuitWiring pattern).
  */
@@ -144,21 +144,21 @@ describe('App — the daily card on the title screen', () => {
 });
 
 describe('App — the game-over screen', () => {
-  it('routes PRACTICE AGAIN on a daily through retryGame', () => {
+  it('routes Practice again on a daily through retryGame', () => {
     const { controller } = renderApp(dailyGameOverState());
 
-    act(() => byText('PRACTICE AGAIN').click());
+    act(() => byText('Practice again').click());
 
     expect(controller.retryGame).toHaveBeenCalledTimes(1);
     // The scored attempt is spent; nothing here may start a new daily.
     expect(controller.startDailyGame).not.toHaveBeenCalled();
   });
 
-  it('routes TRY AGAIN on an ordinary game through the same method', () => {
+  it('routes Try again on an ordinary game through the same method', () => {
     const state = dailyGameOverState({ dailyChallenge: null, dailyResult: null });
     const { controller } = renderApp(state);
 
-    act(() => byText('TRY AGAIN').click());
+    act(() => byText('Try again').click());
 
     expect(controller.retryGame).toHaveBeenCalledTimes(1);
   });
@@ -171,7 +171,7 @@ describe('App — the game-over screen', () => {
     input.value = 'ACE';
     act(() => input.dispatchEvent(new Event('input', { bubbles: true })));
     await act(async () => {
-      byText('POST').click();
+      byText('Post').click();
       for (let i = 0; i < 5; i += 1) await Promise.resolve();
     });
 

@@ -9,6 +9,7 @@ import { App } from './ui/App.jsx';
 import { GameRenderer } from './renderer/GameRenderer.js';
 import { createGameStore } from './store/GameStore.js';
 import { createGameController } from './controller/GameController.js';
+import { openSharedReplay } from './controller/sharedReplay.js';
 import { createTitleAttractMode, ATTRACT_SCREENS } from './controller/TitleAttractMode.js';
 import { createSoundManager } from './audio/SoundManager.js';
 import { createPreferencesManager } from './store/PreferencesManager.js';
@@ -99,6 +100,7 @@ async function main() {
   }
 
   const controller = createGameController(store, gameRenderer, soundManager, preferencesManager);
+  if (gameRenderer) openSharedReplay(store, controller);
 
   /*
    * Board hints are gated on a preference, so toggling it mid-game has to reach
@@ -178,11 +180,10 @@ main().catch(err => {
   console.error('[DiceWars] Fatal initialization error:', err);
   const appRoot = document.getElementById('app');
   if (appRoot) {
-    appRoot.style.pointerEvents = 'auto';
     appRoot.innerHTML =
-      '<div style="color:#e94560;padding:2rem;font-family:sans-serif;text-align:center;">' +
-      '<h1>Failed to start DiceWars</h1>' +
-      '<p>Please refresh the page. Check the browser console for details.</p>' +
-      '</div>';
+      '<main class="tt-message" role="alert"><div class="tt-card">' +
+      '<p>Couldn’t start Dice Wars.</p><p>Reload the page to try again.</p>' +
+      '<button type="button" class="tt-button tt-gold">Reload</button></div></main>';
+    appRoot.querySelector('button').addEventListener('click', () => window.location.reload());
   }
 });

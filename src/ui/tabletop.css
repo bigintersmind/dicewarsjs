@@ -25,9 +25,7 @@
     );
 }
 
-.dw-table,
-.dw-preview,
-.dw-home {
+:root {
   --display: 'Lilita One', system-ui, sans-serif;
   --copy: 'Nunito Sans', system-ui, sans-serif;
   --control: color-mix(in srgb, var(--ui-table-rim) 68%, var(--ui-text));
@@ -38,6 +36,123 @@
   --lilac: var(--ui-table-accent);
   --gold: var(--ui-table-gold);
 }
+
+#app {
+  color: var(--ui-text);
+  font: 750 16px/1.3 var(--copy);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.tt-screen {
+  height: 100%;
+  position: relative;
+}
+.tt-corner-settings {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  font-size: 18px;
+}
+.tt-message {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 1em;
+  text-align: center;
+}
+.tt-message .tt-card {
+  padding: 1.5em;
+}
+.tt-message p:first-child,
+.tt-message p.tt-card {
+  font: 400 1.5em var(--display);
+}
+.tt-message p + * {
+  margin-top: 0.75rem;
+}
+
+:is(.preview-header h1, .dw-screen-title) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font: 400 2.42em/1.15 var(--display);
+  letter-spacing: -0.015em;
+}
+:is(.preview-header h1, .dw-screen-title)::before,
+:is(.preview-header h1, .dw-screen-title)::after {
+  content: '';
+  width: 0.46em;
+  aspect-ratio: 1;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+  rotate: 10deg;
+}
+:is(.preview-header h1, .dw-screen-title)::after {
+  rotate: -10deg;
+}
+
+.tt-card {
+  background: var(--panel);
+  border: 1px solid var(--ui-table-rim);
+  border-radius: 20px;
+  box-shadow: var(--lift);
+  min-width: 0;
+}
+.tt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 0.42em;
+  padding: 0.5em 1em;
+  color: var(--ui-text);
+  font: 400 20px/1.1 var(--display);
+  text-decoration: none;
+  border-radius: 0.6em;
+  background: color-mix(in srgb, var(--ui-text) 5%, transparent);
+  border: 1px solid var(--control);
+  box-shadow:
+    inset 0 2px #ffffff0f,
+    0 3px #15102950;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tt-button.tt-small {
+  min-height: 40px;
+  font-size: 16px;
+}
+.tt-button .tt-icon {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 2.4;
+}
+.tt-button:focus-visible,
+.tt-settings .dw-set-die:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 3px;
+}
+.tt-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.tt-button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+@media (hover: hover) {
+  .tt-button:hover:not(:disabled, .tt-gold) {
+    background: color-mix(in srgb, var(--lilac) 13%, transparent);
+    border-color: var(--lilac);
+  }
+  .tt-button.tt-gold:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+}
+
 .dw-table {
   --gap: clamp(12px, min(1.7vw, 2.35vh), 24px);
   --side: clamp(222px, 29.2vw, 405px);
@@ -70,7 +185,7 @@
 .dw-table :is(header, button, aside, dialog, .tt-dock) {
   pointer-events: auto;
 }
-:where(.dw-table) button:where(:not(.dw-opt, .dw-set-die)) {
+:where(.dw-table) button:where(:not(.dw-set-opt, .dw-set-die)) {
   font: inherit;
   color: inherit;
   background: transparent;
@@ -174,7 +289,7 @@
   color: var(--lilac);
 }
 .dw-table .tt-round-button,
-:is(.dw-table, .dw-home, .dw-preview) .tt-settings .dw-set-die {
+.tt-settings .dw-set-die {
   flex: none;
   border-radius: 50%;
   width: max(40px, 2.45em);
@@ -185,7 +300,7 @@
   background: color-mix(in srgb, var(--ui-text) 6%, transparent);
   font-size: inherit;
 }
-:is(.dw-table, .dw-home, .dw-preview) .tt-settings .dw-set-die svg {
+.tt-settings .dw-set-die svg {
   height: 1.28em;
   width: 1.28em;
 }
@@ -195,117 +310,6 @@
   font-weight: 880;
   min-height: 40px;
 }
-.tt-settings {
-  position: relative;
-  order: 1;
-  z-index: 1000;
-  pointer-events: auto;
-}
-.tt-settings .dw-set-panel {
-  top: calc(100% + 8px);
-  width: min(278px, 92vw);
-  max-height: calc(var(--dw-visible-height, 100vh) - max(76px, 5em));
-  gap: 12px;
-  border-radius: 18px;
-  background: var(--ui-table-base);
-  border-color: var(--ui-table-rim);
-  box-shadow: var(--lift);
-}
-.tt-settings .dw-set-heading {
-  font: 400 22px var(--display);
-  letter-spacing: 0;
-  color: var(--ui-text);
-  text-shadow: none;
-}
-.tt-settings .dw-set-eyebrow {
-  font: 900 11px var(--copy);
-  letter-spacing: 0.06em;
-  color: var(--sub);
-  margin-bottom: 4px;
-}
-.tt-settings .dw-set-row {
-  margin: 0;
-  gap: 4px;
-  flex-wrap: nowrap;
-}
-.tt-settings .dw-set-row .dw-opt {
-  flex: 1;
-  background: color-mix(in srgb, var(--ui-text) 6%, transparent);
-  border-radius: 8px;
-  padding: 0.32em 0.25em;
-  font: 850 15px var(--copy);
-  text-transform: none;
-  text-shadow: none;
-  letter-spacing: 0;
-}
-.tt-settings .dw-set-row .dw-opt[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--lilac) 13%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--lilac);
-  color: var(--lilac);
-}
-.tt-settings .dw-set-footer {
-  font: 800 13px var(--copy);
-}
-.tt-settings .dw-set-footer a {
-  color: var(--sub);
-}
-.tt-settings .dw-set-die[aria-expanded='true'] svg {
-  transform: none;
-}
-
-/* The existing dialogs share the board's type and opaque surface in play. */
-.tt-modal {
-  --tt-display: 'Lilita One', system-ui, sans-serif;
-  --tt-copy: 'Nunito Sans', system-ui, sans-serif;
-  --tt-radius: 18px;
-  --ui-overlay-bg: var(--ui-table-surface);
-  --ui-border: var(--ui-table-rim);
-  --ui-text-muted: var(--ui-table-muted);
-  backdrop-filter: blur(2px);
-}
-.tt-modal .dw-rules-fig {
-  --ui-accent: var(--ui-table-accent);
-}
-.tt-modal .dw-rules-fig text {
-  font-family: var(--tt-display);
-}
-.tt-modal .dw-rules-fig text[fill='#ffffff'] {
-  fill: var(--ui-table-base);
-}
-.tt-modal h2,
-.tt-modal h3 {
-  font-weight: 400;
-}
-.tt-modal p,
-.tt-modal ul {
-  font-weight: 680;
-}
-.tt-modal .dw-btn,
-.tt-modal .dw-opt {
-  font-family: var(--tt-display);
-  font-weight: 400;
-  color: var(--ui-text);
-  letter-spacing: 0;
-  text-shadow: none;
-}
-.tt-modal .dw-btn {
-  background: var(--ui-table-base);
-  box-shadow: 0 3px #15102966;
-  border: 1px solid var(--ui-table-rim);
-  border-radius: 10px;
-}
-.tt-modal .dw-opt:hover,
-.tt-modal .dw-btn:hover {
-  color: var(--ui-table-gold);
-}
-.tt-modal :is(.dw-opt, .dw-btn):focus-visible {
-  outline: 2px solid var(--ui-text);
-  outline-offset: 3px;
-}
-.tt-modal button:not(.dw-rules-close) {
-  min-height: 40px;
-}
-
 /* Turn order and supply. The bottom of this column holds the End turn button,
    which follows the board and roll button in keyboard order. */
 .tt-sidebar {
@@ -713,6 +717,7 @@
 }
 .dw-table .tt-gold,
 .dw-preview .tt-gold,
+.tt-button.tt-gold,
 .dw-home .home-primary {
   background: linear-gradient(#ffdf62, #ffc338);
   color: #34233e;
@@ -941,6 +946,12 @@
   .tt-head {
     gap: 0.4em;
     padding-inline: 0;
+  }
+  /* In narrow landscape the header alone cannot fit the dropdown. Align
+     its right edge with the roster so the labels stay on screen. */
+  .tt-head .dw-set-panel {
+    right: calc(0px - var(--side) - var(--gap));
+    transform-origin: 60% top;
   }
   .dw-table[data-daily] .tt-logo {
     font-size: 1.54em;

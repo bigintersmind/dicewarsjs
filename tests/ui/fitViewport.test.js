@@ -15,6 +15,7 @@ describe('phone viewport sizing', () => {
     // Pixi can start at 800px, wider than the phone. On Chromium this
     // expands innerWidth, which Pixi then reads back on every rotation.
     const canvas = window.document.getElementById('pixi-canvas');
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
     canvas.style.cssText = 'width: 800px; height: 600px';
     const style = window.getComputedStyle(canvas);
     expect(style.maxWidth).toBe('100%');

@@ -3,7 +3,7 @@
  * RulesModal tests
  *
  * Covers the "How to play" reference card: it only exists while the store says
- * so, every dismissal path (the close button, GOT IT, Escape, the backdrop)
+ * so, every dismissal path (the close button, Got it, Escape, the backdrop)
  * reports one close, Escape is claimed so the quit confirm behind it stays
  * shut, Tab stays inside the card, and focus goes back to whatever opened it.
  */
@@ -194,10 +194,10 @@ describe('RulesModal', () => {
     expect(dialog()).toBeNull();
   });
 
-  it('closes from GOT IT', () => {
+  it('closes from Got it', () => {
     const { onClose } = renderModal({ rulesOpen: true });
 
-    act(() => buttonByText('GOT IT').click());
+    act(() => buttonByText('Got it').click());
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeNull();
@@ -308,7 +308,7 @@ describe('RulesModal', () => {
      * lost preventDefault(): assert the cancellation too, or a real browser
      * would move focus again and hop straight out of the card.
      */
-    const stops = [closeBtn(), scrollRegion(), buttonByText('GOT IT')];
+    const stops = [closeBtn(), scrollRegion(), buttonByText('Got it')];
     expect(document.activeElement).toBe(stops[1]);
     expect(tab().defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(stops[2]);
@@ -317,15 +317,25 @@ describe('RulesModal', () => {
     expect(document.activeElement).toBe(stops[0]);
     expect(tab(true).defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(stops[2]);
+    tab(true);
+    expect(document.activeElement).toBe(stops[1]);
+
+    // Pressing a heading or the card's padding can move focus to the dialog itself.
+    dialog().focus();
+    tab();
+    expect(document.activeElement).toBe(stops[0]);
+    dialog().focus();
+    tab(true);
+    expect(document.activeElement).toBe(stops[2]);
   });
 
   it('drops the entrance animation when reduced motion is on', () => {
     renderModal({ rulesOpen: true, preferences: { reducedMotion: 'on' } });
-    expect(dialog().className).not.toContain('dw-rules-card-anim');
+    expect(dialog().className).not.toContain('tt-popup-anim');
   });
 
   it('plays the entrance otherwise', () => {
     renderModal({ rulesOpen: true, preferences: { reducedMotion: 'system' } });
-    expect(dialog().className).toContain('dw-rules-card-anim');
+    expect(dialog().className).toContain('tt-popup-anim');
   });
 });

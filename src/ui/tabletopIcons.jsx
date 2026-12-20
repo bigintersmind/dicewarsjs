@@ -4,6 +4,12 @@ const GLYPHS = {
   sliders:
     'M3 7h5m5 0h8M3 17h9m5 0h4M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   book: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
+  home: 'm2 11 10-9 10 9M5 10v11h5v-7h4v7h5V10',
+  trophy:
+    'M6 3h12v5a6 6 0 1 1-12 0ZM6 5H2c0 5 2 7 5.5 7M18 5h4c0 5-2 7-5.5 7M12 14v4m-4 3h8m-6 0 2-3 2 3',
+  podium: 'M2 21V10h6v11Zm6 0V3h8v18Zm8 0v-8h6v8Z',
+  check: 'm5 12 4.5 4.5L19 7',
+  external: 'M13 4h7v7M20 4 10 14m-1-9H4v15h15v-5',
   clear: 'M6 6l12 12M18 6 6 18',
   next: 'M4 12h15m-6-6 6 6-6 6',
   back: 'M20 12H4m7-7-7 7 7 7',
@@ -55,19 +61,25 @@ export function TableIcon({ name }) {
 }
 
 export function seatColor(id, colorBlind) {
-  return (colorBlind ? COLORBLIND_PLAYER_COLORS_CSS : PLAYER_COLORS_CSS)[id];
+  return (colorBlind ? COLORBLIND_PLAYER_COLORS_CSS : PLAYER_COLORS_CSS)[
+    id % PLAYER_COLORS_CSS.length
+  ];
 }
 
-export function SeatBadge({ id, colorBlind }) {
+// In a bot competition the symbol identifies the bot, while the board
+// palette always follows the seat it was dealt in this particular match.
+export function SeatBadge({ id, colorBlind, symbol = id }) {
+  const index = id % BADGES.length;
   return (
     <span
       className="tt-badge"
+      aria-hidden="true"
       style={{
         '--seat': seatColor(id, colorBlind),
-        color: colorBlind && (id === 0 || id === 7) ? '#fffaf0' : '#261c3e',
+        color: colorBlind && (index === 0 || index === 7) ? '#fffaf0' : '#261c3e',
       }}
     >
-      <TableIcon name={BADGES[id]} />
+      <TableIcon name={BADGES[symbol % BADGES.length] ?? 'roll'} />
     </span>
   );
 }

@@ -300,6 +300,8 @@
   color: color-mix(in srgb, var(--sub) 55%, var(--ui-text));
 }
 .home-footer .dw-footnav {
+  display: flex;
+  justify-content: center;
   align-items: center;
   flex-wrap: nowrap;
   gap: 0.42em;
@@ -386,10 +388,16 @@
 .home-close {
   width: 40px;
   border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
   background: color-mix(in srgb, var(--ui-text) 8%, transparent);
 }
 .home-close:hover {
-  background: var(--choice);
+  background: var(--choice, var(--ui-table-base));
+}
+.home-close:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 3px;
 }
 .home-sheet-body {
   min-height: 0;
@@ -440,11 +448,9 @@
   color: var(--sub);
   font-size: 0.9em;
 }
-.custom-swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  flex: none;
+.custom-seat .tt-badge {
+  font-size: 0.76em;
+  border: 1px solid var(--ui-border-strong);
 }
 .custom-seat select {
   min-width: 0;
@@ -542,7 +548,7 @@
     margin: 0;
   }
   .home-options .home-primary {
-    min-height: 41px;
+    min-height: 44px;
   }
 }
 
@@ -590,7 +596,7 @@
   }
 }
 /* Anchor the dropdown at the outside edge when the left column is narrow. */
-@container home (width >= 560px) and (aspect-ratio >= 1) and ((height < 365px) or (width < 660px)) {
+@container home (width >= 560px) and (aspect-ratio >= 1) and ((height < 365px) or (width < 820px)) {
   .home-tools .dw-set-panel {
     left: 0;
     right: auto;
@@ -604,7 +610,7 @@
 }
 @container home (width >= 560px) and (height < 317px) {
   .home-options {
-    gap: 0.75em;
+    gap: 0.6em;
     padding-block: 0.5em 0.75em;
   }
   .home-options h2 {

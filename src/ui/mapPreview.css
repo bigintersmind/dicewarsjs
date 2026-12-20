@@ -34,6 +34,26 @@
   outline-offset: 3px;
 }
 
+.preview-warnings {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  max-height: min(16cqh, 8rem);
+  overflow-y: auto;
+}
+/* Keep the warning readable over every board in both themes (#220). */
+.preview-warnings > div {
+  font-size: clamp(13px, 0.94em, 17px);
+  color: var(--ui-text);
+  background: var(--ui-overlay-bg);
+  padding: 0.34em 0.65em;
+  border-radius: 0.6em;
+  border-left: 3px solid var(--ui-accent);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .preview-header {
   grid-column: 1/-1;
   display: grid;
@@ -68,24 +88,6 @@
 
 .preview-header h1 {
   grid-area: 1/2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  font: 400 2.42em/1.15 var(--display);
-  letter-spacing: -0.015em;
-}
-.preview-header h1::before,
-.preview-header h1::after {
-  content: '';
-  width: 0.46em;
-  aspect-ratio: 1;
-  background: var(--gold);
-  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
-  rotate: 10deg;
-}
-.preview-header h1::after {
-  rotate: -10deg;
 }
 
 #preview-setup {

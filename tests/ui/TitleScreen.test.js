@@ -4,6 +4,7 @@
  * accessible navigation and the title screen's reading order.
  */
 
+import { readFileSync } from 'node:fs';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { TitleScreen } from '../../src/ui/TitleScreen.jsx';
@@ -60,16 +61,7 @@ const slotSelect = n => {
   return container.querySelector(`select[aria-label="Bot for ${colorName} player"]`);
 };
 
-const slotSwatches = () => [...container.querySelectorAll('.custom-swatch')];
-
-/*
- * jsdom's CSSOM normalizes a hex `background` to the `rgb(r, g, b)` form, so
- * compare swatch fills against the converted palette value.
- */
-const cssHexToRgb = hex => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-};
+const slotBadges = () => [...container.querySelectorAll('.custom-seat .tt-badge')];
 
 /** Set a native <select> value and fire the change event Preact listens for. */
 function chooseBot(playerNumber, aiId) {
@@ -284,9 +276,9 @@ describe('TitleScreen', () => {
       expect(container.textContent).toContain('Coral'); // slot 1
       expect(container.textContent).toContain('Amber'); // slot 2
       // One swatch per visible slot (7 players → 7 swatches).
-      expect(slotSwatches()).toHaveLength(7);
+      expect(slotBadges()).toHaveLength(7);
       // Swatch fill matches the in-game player palette, by slot index.
-      expect(slotSwatches()[0].style.background).toBe(cssHexToRgb(PLAYER_COLORS_CSS[0]));
+      expect(slotBadges()[0].style.getPropertyValue('--seat')).toBe(PLAYER_COLORS_CSS[0]);
     });
 
     it('resizes the slot list when the player count changes', () => {
@@ -822,7 +814,9 @@ describe('TitleScreen', () => {
     it('paints the swatches from the Wong palette in color-blind mode', () => {
       renderTitle({ store: cbStore() });
       openCustom();
-      expect(slotSwatches()[0].style.background).toBe(cssHexToRgb(COLORBLIND_PLAYER_COLORS_CSS[0]));
+      expect(slotBadges()[0].style.getPropertyValue('--seat')).toBe(
+        COLORBLIND_PLAYER_COLORS_CSS[0]
+      );
     });
 
     it('updates slot labels reactively when color-blind mode is toggled', () => {
@@ -1041,7 +1035,11 @@ describe('slot swatch hairline (#220)', () => {
   it('draws the swatch hairline in the border token', () => {
     renderTitle();
     openCustom();
-    expect(slotSwatches()[0].style.border).toBe('1px solid var(--ui-border-strong)');
+    expect(slotBadges()[0].querySelector('svg')).toBeTruthy();
+    const css = readFileSync('src/ui/home.css', 'utf8');
+    expect(css).toMatch(
+      /\.custom-seat \.tt-badge\s*\{[^}]*border: 1px solid var\(--ui-border-strong\)/
+    );
   });
 
   it.each(['dark', 'light'])('leaves the %s hairline visible against the panel', name => {

@@ -5,10 +5,10 @@
  * BoardFocus.test.js proves the territory buttons are what they claim to be and
  * KeyboardController.test.js proves the controller keeps its hands off Tab;
  * neither sees the real playing screen, where the order is whatever App happens
- * to render. What this file pins is that composed order — settings die → QUIT →
+ * to render. What this file pins is that composed order — settings die → Quit →
  * RULES → own territories ascending → END TURN — as the browser would walk it,
  * with the settings dropdown open as well as closed, because an open dropdown
- * adds a dozen real focusables and all of them sit before QUIT.
+ * adds a dozen real focusables and all of them sit before Quit.
  *
  * Before #201 the board swallowed every Tab, so a keyboard-only player could
  * attack but had no key that ended the turn at all; #211 replaced the virtual
@@ -133,7 +133,7 @@ const endTurnBtn = () =>
 const rulesBtn = () => container.querySelector('button[aria-label="Rules: how to play"]');
 const settingsBtn = () => container.querySelector('button[aria-label="Settings"]');
 const keepPlayingBtn = () =>
-  [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'KEEP PLAYING');
+  [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Keep playing');
 const areaButton = id => container.querySelector(`#dw-area-${id}`);
 
 beforeEach(() => {
@@ -194,7 +194,7 @@ describe('App playing-screen tab order (#211)', () => {
     expect(container.querySelectorAll('a[href]').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('button').length).toBeGreaterThan(6);
 
-    // All of them sit before QUIT, so RULES is still what precedes the board.
+    // All of them sit before Quit, so RULES is still what precedes the board.
     const stops = tabStops();
     expect(stops[stops.indexOf('dw-area-1') - 1]).toBe('Rules: how to play');
   });
@@ -491,7 +491,7 @@ describe('App playing-screen tab order (#211)', () => {
    * Game over unmounts the playing screen and the board buttons with it. That
    * removal fires no focusout in jsdom (nor in Firefox), so the id is nulled by
    * the controller's own setState rather than by a listener — and the focus
-   * GameOverScreen then puts on HOME must not write it back.
+   * GameOverScreen then puts on Home must not write it back.
    */
   it('drops the board buttons when the game ends', () => {
     const { store } = renderPlaying();
@@ -503,10 +503,10 @@ describe('App playing-screen tab order (#211)', () => {
     act(() => store.setState({ screen: 'gameOver', focusedAreaId: null }));
 
     expect(areaButton(1)).toBeNull();
-    // GameOverScreen has claimed focus for HOME by now (#189), and that
+    // GameOverScreen has claimed focus for Home by now (#189), and that
     // focusin went past the controller without resurrecting the dead id.
     const home = [...container.querySelectorAll('button')].find(
-      b => b.textContent.trim() === 'HOME'
+      b => b.textContent.trim() === 'Home'
     );
     expect(home).toBeTruthy();
     expect(document.activeElement).toBe(home);

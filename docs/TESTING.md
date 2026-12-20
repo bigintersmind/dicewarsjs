@@ -199,11 +199,14 @@ select the light theme and go through the whole loop.
    **Reselect target to roll** in Settings and verify that selecting the
    target again leaves the preview open. Clear with Escape or water, then
    attack using Tab to reach Roll dice. Verify E ends the turn.
-6. **Game over.** Play two players on a Small map at 4× speed. Check the
-   final heading, player badge and campaign report. Open History, go back
-   and spectate after elimination. Try again should restore the starting
-   board. Daily Conquest should offer Practice again and keep the scored
-   result intact.
+6. **Results.** Play two players on a Small map at 4× speed. Check the
+   final heading, player badge and campaign report. After a win, check that
+   Home and History sit together above a smaller Try again, with no How to
+   play. After a loss, Home and Try again should sit above History and How
+   to play. Try again should restore the starting board. In a match with
+   three or more players, open History after elimination, go back and choose
+   Spectate to watch the remaining bots. Daily Conquest should offer Practice
+   again and keep the scored result intact.
 7. **Bot screens.** Start an Arena run, stop it and change the roster. Run
    again and open Settings while waiting. The result should leave focus in
    Settings. Try both tournament formats, including an odd number of bots

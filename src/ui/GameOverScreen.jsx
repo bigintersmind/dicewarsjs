@@ -358,6 +358,7 @@ export function GameOverScreen({
 
   const isHumanWinner = winner !== null && winner === humanPlayerIndex;
   const canSpectate = humanEliminated && Boolean(onSpectate);
+  const showRules = !isHumanWinner && Boolean(onRules);
   const heading = isHumanWinner ? 'You win!' : 'Game over';
 
   // The seat the subtitle names, if any — the one line here that belongs to a
@@ -395,6 +396,30 @@ export function GameOverScreen({
           drew: Boolean(outcome.drew),
         })
       : null;
+
+  const historyButton = onHistory && (
+    <button type="button" className="tt-button" onClick={onHistory}>
+      History
+    </button>
+  );
+  const retryButton = onRetry && (
+    <button
+      type="button"
+      className="tt-button"
+      onClick={onRetry}
+      title={
+        daily
+          ? 'Play today’s board again — practice runs are not scored'
+          : 'Replay the same starting board and lineup'
+      }
+    >
+      <TableIcon name="refresh" />
+      {daily ? 'Practice again' : 'Try again'}
+    </button>
+  );
+  const [nextToHome, below] = isHumanWinner
+    ? [historyButton, retryButton]
+    : [retryButton, historyButton];
 
   return (
     <main className="dw-result" aria-labelledby="dw-result-heading">
@@ -442,39 +467,21 @@ export function GameOverScreen({
           <button type="button" className="tt-button tt-gold" onClick={onTitle} ref={homeRef}>
             Home
           </button>
-          {onRetry && (
-            <button
-              type="button"
-              className="tt-button"
-              onClick={onRetry}
-              title={
-                daily
-                  ? 'Play today’s board again — practice runs are not scored'
-                  : 'Replay the same starting board and lineup'
-              }
-            >
-              <TableIcon name="refresh" />
-              {daily ? 'Practice again' : 'Try again'}
-            </button>
-          )}
+          {nextToHome}
         </div>
-        {(onHistory || canSpectate || onRules) && (
+        {(below || canSpectate || showRules) && (
           <div className="result-links">
-            {onHistory && (
-              <button type="button" className="tt-button tt-small" onClick={onHistory}>
-                History
-              </button>
-            )}
+            {below}
             {canSpectate && (
-              <button type="button" className="tt-button tt-small" onClick={onSpectate}>
+              <button type="button" className="tt-button" onClick={onSpectate}>
                 <TableIcon name="eye" />
                 Spectate
               </button>
             )}
-            {onRules && (
+            {showRules && (
               <button
                 type="button"
-                className="tt-button tt-small"
+                className="tt-button"
                 onClick={onRules}
                 aria-label="How to play: the rules in one card"
               >

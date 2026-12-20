@@ -28,7 +28,11 @@ The **Leaderboard** shows published results and recordings. Expand a match to se
 
 ![Light theme with sortable standings and notable matches](tabletop/leaderboard.png)
 
-After playing, choose **History** to revisit the game. If you were eliminated while other players remain, you can return from History and choose **Spectate** to watch them finish.
+After a win, choose **Home** to set up a new game or **History** to review your moves. The smaller **Try again** button starts the same board over. In Daily Conquest it says **Practice again**.
+
+![Victory with Home and History above a smaller Try again button](tabletop/victory.png)
+
+After a loss, **Try again** sits beside **Home**. You can still review **History** or open **How to play**. If you were eliminated while other players remain, choose **Spectate** to watch them finish.
 
 | Tournament                                                                 | Replay                                                                                      | Results                                                                             |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |

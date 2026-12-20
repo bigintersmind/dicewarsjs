@@ -48,6 +48,10 @@ function btn(label) {
   return [...container.querySelectorAll('button')].find(b => b.textContent === label);
 }
 
+function rowLabels(selector) {
+  return [...container.querySelectorAll(`${selector} button`)].map(button => button.textContent);
+}
+
 /*
  * A button outside the screen to park focus on. Removed in afterEach rather
  * than inline, so a failing assertion cannot leak a focused control into the
@@ -155,6 +159,52 @@ describe('GameOverScreen', () => {
     renderGameOver({ gameState: { winner: 0 }, humanPlayerIndex: 0 });
     expect(container.textContent).toContain('You win!');
     expect(container.textContent).not.toContain('wins!');
+  });
+
+  it('pairs History with Home after a win and offers a smaller retry without rules', () => {
+    const onHistory = vi.fn();
+    const onRetry = vi.fn();
+    renderGameOver({
+      gameState: { winner: 1 },
+      humanPlayerIndex: 1,
+      onHistory,
+      onRetry,
+      onRules: vi.fn(),
+      onSpectate: vi.fn(),
+    });
+    expect(document.activeElement).toBe(btn('Home'));
+    expect(rowLabels('.result-actions')).toEqual(['Home', 'History']);
+    expect(rowLabels('.result-links')).toEqual(['Try again']);
+    expect(btn('How to play')).toBeUndefined();
+    act(() => btn('History').click());
+    expect(onHistory).toHaveBeenCalledOnce();
+    expect(onRetry).not.toHaveBeenCalled();
+    act(() => btn('Try again').click());
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps retry secondary when no recording is available after a win', () => {
+    renderGameOver({
+      gameState: { winner: 0 },
+      humanPlayerIndex: 0,
+      onRetry: vi.fn(),
+      onRules: vi.fn(),
+    });
+    expect(rowLabels('.result-actions')).toEqual(['Home']);
+    expect(rowLabels('.result-links')).toEqual(['Try again']);
+  });
+
+  it('keeps the retry and all three review options after elimination', () => {
+    renderGameOver({
+      humanPlayerIndex: 0,
+      humanEliminated: true,
+      onRetry: vi.fn(),
+      onHistory: vi.fn(),
+      onSpectate: vi.fn(),
+      onRules: vi.fn(),
+    });
+    expect(rowLabels('.result-actions')).toEqual(['Home', 'Try again']);
+    expect(rowLabels('.result-links')).toEqual(['History', 'Spectate', 'How to play']);
   });
 
   it.each([
@@ -538,14 +588,12 @@ describe('GameOverScreen — a scored daily result', () => {
   });
 
   describe('the button row', () => {
-    it('labels the replay button Practice again on a daily, and puts Home first', () => {
+    it('puts Practice again below Home and History after a daily win', () => {
       const onRetry = vi.fn();
       renderDaily({ onRetry, onHistory: vi.fn(), onRules: vi.fn() });
 
-      const labels = [...container.querySelectorAll('button')]
-        .map(b => b.textContent.trim())
-        .filter(label => !label.startsWith('Copy') && label !== 'Share' && label !== 'Post');
-      expect(labels).toEqual(['Home', 'Practice again', 'History', 'How to play']);
+      expect(rowLabels('.result-actions')).toEqual(['Home', 'History']);
+      expect(rowLabels('.result-links')).toEqual(['Practice again']);
 
       act(() => btn('Practice again').click());
       expect(onRetry).toHaveBeenCalledTimes(1);

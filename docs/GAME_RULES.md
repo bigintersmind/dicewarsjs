@@ -2,7 +2,7 @@
 
 DiceWarsJS is a turn-based territory conquest game played on a hexagonal grid. Players roll dice to attack adjacent territories. The last player standing wins.
 
-The game ships its own short version of this page: the **HOW TO PLAY** card, reachable from the title screen, the in-game bar and the game-over screen (`src/ui/RulesModal.jsx`). This document is the long form. If the two ever disagree, the engine decides.
+The [**How to play** card](../src/ui/RulesModal.jsx) summarizes these rules. Open it from the home screen, during a game or after a loss or draw. If the card and this guide ever disagree, the engine decides.
 
 ## Setup
 

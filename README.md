@@ -18,7 +18,7 @@ Built on the original [Dice Wars](https://www.gamedesign.jp/games/dicewars/) by 
 - **Play or spectate.** Face AI opponents yourself, or choose **AI vs AI** in the footer and **Watch** on the preview to see the bots play your setup.
 - **Choose your opponents.** Pick a difficulty (Easy/Standard/Hard), or open **Custom** to pick a bot for each seat. You can choose community bots or use the same bot twice. Choose **Apply** to keep your picks or close the dialog to discard them.
 - **Tilt the dice your way.** Custom mode has an optional luck handicap: Normal, Lucky, or Very lucky. Your seat rolls extra dice and drops as many of the lowest as it added, attacking and defending. The presets always roll fair dice.
-- **Built-in rulebook.** Open How to play from the title, board or game-over screen.
+- **Built-in rulebook.** Open **How to play** from the home screen, during a game or after a loss or draw.
 - **Board hints and connections.** Dotted outlines show playable stacks and targets. Solid lines show connected lands. Dashed gold links show what a capture would connect. Toggle **Board hints** and **Show connections** separately in Settings.
 - **Keyboard play.** Tab through your territories and eligible targets, or use the arrows to move to a neighbor. Enter or Space selects a stack or previews a target. Press again on the previewed target to attack, or Tab to **Roll dice** and press Enter. If Tab skips buttons on your Mac, use Option-Tab. Escape, Clear or a click on water closes the group view first, then cancels the selection. E ends your turn.
 - **Configurable map size.** Small (20×24), Medium (28×32, default) or Large (36×40), chosen before each game.

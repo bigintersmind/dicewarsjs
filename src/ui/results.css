@@ -89,6 +89,7 @@
 }
 .result-links .tt-button {
   min-height: 44px;
+  font-size: 16px;
   padding-inline: clamp(6px, 2.6cqi, 16px);
 }
 @container (max-width: 350px) {

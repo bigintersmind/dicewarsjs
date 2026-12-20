@@ -79,7 +79,7 @@ Two registries hide bots independently, and the sets differ on purpose: `hidden`
 ## Testing
 
 - Vitest runs with `globals: true` in the `node` environment. A test that touches `document`, `window`, `localStorage`, canvas or a Preact render must start with `// @vitest-environment jsdom`, or it fails with `X is not defined`.
-- Shared mocks and fixtures: `tests/mocks/`. Helpers: `tests/helpers/` (e.g. the WCAG contrast helper `contrast.js`). Benchmarks: `tests/benchmarks/`.
+- Shared mocks and fixtures: `tests/mocks/`. Helpers: `tests/helpers/` (e.g. the WCAG contrast helper `contrast.js`; `cssSheets.js`, which parses `src/ui/*.css` for the touch-size, theme-variable and contrast pins; `fixedColorPairs.js`, the fixed-colour rules those pins measure). Benchmarks: `tests/benchmarks/`.
 - Several full-suite runs at once can exhaust RAM. Each run is capped at 50% of cores (`maxWorkers`), and `npm test` / `npm run test:coverage` queue on a machine-wide lock (`scripts/test-lock.sh`). Subagents don't run the full suite; they run `npx vitest run <path>` or the `game-test` skill, and the main agent runs `npm test` once at the end.
 
 ## Conventions and gotchas

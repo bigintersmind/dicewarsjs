@@ -20,11 +20,9 @@
  * set the opt-outs below know to override, and that nothing grew on the
  * desktop side.
  *
- * The rules that deliberately escape the generic `.dw-opt` do it on
- * specificity, by doubling their class, so each is pinned where it lives: the
- * settings dropdown's `.dw-opt.dw-set-opt`, the how-to-play card's
- * `.dw-opt.dw-rules-close` and the daily card's `.dw-opt.dw-daily-opt` are in
- * this file, the in-game bar's `.dw-opt.dw-hud-opt` is #222 item 1's.
+ * The settings dropdown and the how-to-play card opt out of the generic
+ * .dw-opt padding with doubled classes. The Tabletop setup controls have
+ * their own minimum heights for both mouse and touch.
  *
  * The game-over screen's share/post controls take the other route out: they are
  * not `.dw-opt` at all, so nothing in the shared sheet reaches them and they
@@ -40,7 +38,8 @@ import { CHROME_CSS } from '../../src/ui/menuChrome.jsx';
 const MENU_CHROME_SRC = resolve(process.cwd(), 'src/ui/menuChrome.jsx');
 const SETTINGS_SRC = resolve(process.cwd(), 'src/ui/SettingsPanel.jsx');
 const RULES_SRC = resolve(process.cwd(), 'src/ui/RulesModal.jsx');
-const DAILY_SRC = resolve(process.cwd(), 'src/ui/DailyChallengeCard.jsx');
+const DAILY_SRC = resolve(process.cwd(), 'src/ui/dailyChallenge.css');
+const HOME_SRC = resolve(process.cwd(), 'src/ui/home.css');
 const RESULT_SRC = resolve(process.cwd(), 'src/ui/GameOverScreen.jsx');
 
 const COARSE = '@media (pointer: coarse)';
@@ -86,7 +85,7 @@ function rules(css, media = null) {
     if (open === -1) break;
     const selector = css.slice(i, open).trim();
     const { body, end } = blockAt(css, open);
-    if (/^@(?:media|supports)\b/.test(selector)) out.push(...rules(body, selector));
+    if (/^@(?:media|supports|container)\b/.test(selector)) out.push(...rules(body, selector));
     else out.push({ selector, body: body.trim(), media });
     i = end;
   }
@@ -166,7 +165,8 @@ function sheetFromText(source, name, path) {
 const FOOTER_NAV_CSS = sheetFromSource(MENU_CHROME_SRC, 'FOOTER_NAV_CSS');
 const SETTINGS_CSS = sheetFromSource(SETTINGS_SRC, 'SETTINGS_CSS');
 const RULES_CSS = sheetFromSource(RULES_SRC, 'RULES_CSS');
-const DAILY_CSS = sheetFromSource(DAILY_SRC, 'DAILY_CSS');
+const DAILY_CSS = readFileSync(DAILY_SRC, 'utf8');
+const HOME_CSS = readFileSync(HOME_SRC, 'utf8');
 const RESULT_CSS = sheetFromSource(RESULT_SRC, 'RESULT_CSS');
 
 const SHEETS = {
@@ -174,7 +174,6 @@ const SHEETS = {
   FOOTER_NAV_CSS,
   SETTINGS_CSS,
   RULES_CSS,
-  DAILY_CSS,
   RESULT_CSS,
 };
 
@@ -263,7 +262,7 @@ describe('coarse-pointer touch targets (#222 item 4)', () => {
     expect(decl(btn.body, 'min-height')).toBe('40px');
     /*
      * No padding here on purpose: the filled buttons set their own inline and
-     * already clear 40px — START and PLAY on MENU_STYLE.heroBtn, RUN ARENA and
+     * already clear 40px — PLAY on MENU_STYLE.heroBtn, RUN ARENA and
      * RUN TOURNAMENT on primaryBtn — so this rule is a floor rather than a
      * resize. The two controls it does visibly lift (the leaderboard's WATCH
      * and the bot-guide link) keep their own inline padding too.
@@ -325,22 +324,18 @@ describe('coarse-pointer touch targets (#222 item 4)', () => {
   });
 
   /*
-   * Closed lists, not "declares at least": the coarse `.dw-opt` reaches three
+   * Closed lists, not "declares at least": the coarse `.dw-opt` reaches two
    * rules that opt out of it by doubling their class, and a doubled selector
    * only overrides the properties it names. Adding a property here is therefore
-   * a change to those three rules as well, and this is where that gets said.
+   * a change to those two rules as well, and this is where that gets said.
    */
   const CLOSED_LISTS = [
     {
       selector: '.dw-opt',
       properties: ['padding', 'min-height'],
       why:
-        'The coarse .dw-opt rule must declare exactly { padding, min-height }. Four doubled ' +
-        'selectors opt out of it — .dw-opt.dw-set-opt (SettingsPanel), .dw-opt.dw-hud-opt ' +
-        '(GameHUD), .dw-opt.dw-rules-close (RulesModal) and .dw-opt.dw-daily-opt ' +
-        '(DailyChallengeCard) — and each only overrides the properties it names, so a property ' +
-        'added here reaches all four whatever their own rules say. Add it to those overrides in ' +
-        'the same change.',
+        'The coarse .dw-opt rule must declare exactly { padding, min-height }. ' +
+        'Update both .dw-opt.dw-set-opt and .dw-opt.dw-rules-close if this changes.',
     },
     {
       selector: '.dw-btn',
@@ -451,7 +446,6 @@ const BASE_BOXES = {
   '.dw-footlink': '0.15rem 0.45rem',
   '.dw-opt.dw-set-opt': '0.12rem 0.45rem',
   '.dw-opt.dw-rules-close': '0.1rem 0.5rem',
-  '.dw-opt.dw-daily-opt': '0.35rem 0.7rem',
 };
 
 /*
@@ -467,7 +461,6 @@ const BASE_GROWTH = {
   '.dw-footlink': { 'font-size': '0.85rem' },
   '.dw-opt.dw-set-opt': { 'font-size': '0.95rem' },
   '.dw-opt.dw-rules-close': { 'font-size': '1.35rem', 'line-height': '1' },
-  '.dw-opt.dw-daily-opt': { 'font-size': '1.05rem' },
 };
 
 const TOUCHED_CLASSES = /\.dw-(?:opt|btn|footlink)\b/;
@@ -521,44 +514,40 @@ describe('the desktop layout is untouched (#222 item 4)', () => {
   });
 });
 
-/*
- * The two sheets Daily Conquest added. They are the same argument as the four
- * above — a control the finger has to hit is a box, and the box grows only for
- * a coarse pointer — settled two different ways, which is why both are pinned:
- * the daily card's button IS the .dw-opt idiom and so has to opt out on
- * specificity, while the share/post controls are not .dw-opt at all and so
- * carry their own rule from the start.
- */
-describe('Daily Conquest touch targets', () => {
-  it('doubles the daily card button class rather than relying on order', () => {
-    const daily = rules(stripComments(DAILY_CSS)).filter(rule =>
-      rule.selector.includes('dw-daily-opt')
+describe('Tabletop setup touch targets', () => {
+  it('gives the entire Daily Conquest tile a 44px minimum on every device', () => {
+    const tile = rules(stripComments(DAILY_CSS)).find(
+      rule => rule.selector === '.home-daily .daily-tile'
     );
-    // The base rule and the coarse one, both doubled.
-    expect(daily.map(rule => rule.selector)).toEqual([
-      '.dw-opt.dw-daily-opt',
-      '.dw-opt.dw-daily-opt',
-    ]);
-    /*
-     * The card mounts no copy of CHROME_CSS itself — it rides on whichever copy
-     * another component happens to have mounted (SettingsPanel's, on every
-     * screen) — so a bare class here would tie with the shared coarse block at
-     * (0,1,0) and let mount order decide the button's padding.
-     */
-    const source = readFileSync(DAILY_SRC, 'utf8');
-    expect(source).toMatch(/className="dw-opt dw-daily-opt"/);
+    expect(decl(tile.body, 'min-height')).toBe('44px');
+    expect(DAILY_CSS).not.toMatch(/\.dw-opt\b/);
   });
 
-  it('gives the daily card button a 44px box on a coarse pointer only', () => {
-    const coarse = coarseRules(DAILY_CSS).find(rule => rule.selector === '.dw-opt.dw-daily-opt');
-    expect(coarse).toBeDefined();
-    expect(decl(coarse.body, 'min-height')).toBe('44px');
-    expect(decl(coarse.body, 'padding')).toBe('0.45rem 0.9rem');
-    // One wide button rather than a row of them, so it can afford more than the
-    // generic 40px — but still nothing at all for a mouse.
-    expect(coarseRules(DAILY_CSS).map(rule => rule.selector)).not.toContain('.dw-opt');
+  it('preserves tap targets when setup stacks on phones or shrinks in landscape', () => {
+    const setup = rules(stripComments(HOME_CSS));
+    const select = setup.find(rule => rule.selector === '.custom-seat select');
+    expect(decl(select.body, 'height')).toBe('40px');
+    for (const selector of [
+      '.home-choices',
+      '.home-options .home-choices',
+      '.custom-luck .home-choices',
+      '.home-options .home-primary',
+      '.home-sizes',
+    ]) {
+      const heights = setup
+        .filter(rule => rule.selector === selector)
+        .map(rule => decl(rule.body, 'min-height'))
+        .filter(Boolean);
+      expect(heights.length).toBeGreaterThan(0);
+      for (const value of heights) {
+        const pixels = value.match(/^(?:max\()?([0-9]+)px/);
+        expect(Number(pixels?.[1])).toBeGreaterThanOrEqual(40);
+      }
+    }
   });
+});
 
+describe('Daily Conquest touch targets', () => {
   it('sizes the share and post controls behind a coarse pointer too', () => {
     const coarse = coarseRules(RESULT_CSS);
     const button = coarse.find(rule => rule.selector === '.dw-share-btn');
@@ -593,7 +582,6 @@ describe('Daily Conquest touch targets', () => {
   const NEW_BASE = {
     '.dw-share-btn': { 'font-size': '.95rem' },
     '.dw-daily-name': { 'font-size': '.9rem' },
-    '.dw-opt.dw-daily-opt': { 'font-size': '1.05rem' },
   };
 
   it('grows no box outside a coarse-pointer query', () => {

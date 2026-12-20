@@ -11,6 +11,7 @@
  */
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
+import { mockDialogs } from '../helpers/dialog.js';
 import { App } from '../../src/ui/App.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
@@ -118,14 +119,28 @@ const byText = label =>
   [...container.querySelectorAll('button')].find(b => b.textContent.startsWith(label));
 
 describe('App — the daily card on the title screen', () => {
-  it('starts today’s daily board rather than an ordinary game', () => {
-    const { controller } = renderApp({ screen: 'title' });
+  mockDialogs();
 
-    act(() => byText('PLAY DAILY').click());
+  it.each(['Play daily', 'Practice'])(
+    'opens Daily Conquest and routes %s to today’s daily board',
+    label => {
+      if (label === 'Practice') {
+        readDailyRecord.mockReturnValue(dailyGameOverState().dailyResult);
+      }
+      const { controller } = renderApp({ screen: 'title' });
 
-    expect(controller.startDailyGame).toHaveBeenCalledWith('2026-09-07');
-    expect(controller.startNewGame).not.toHaveBeenCalled();
-  });
+      act(() => container.querySelector('button[aria-labelledby="dw-daily-title"]').click());
+      expect(controller.startDailyGame).not.toHaveBeenCalled();
+      const dialog = container.querySelector('dialog[open][aria-label="Daily Conquest"]');
+      const start = dialog.querySelector('.home-primary');
+      expect(start.textContent).toBe(label);
+
+      act(() => start.click());
+
+      expect(controller.startDailyGame).toHaveBeenCalledExactlyOnceWith('2026-09-07');
+      expect(controller.startNewGame).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('App — the game-over screen', () => {

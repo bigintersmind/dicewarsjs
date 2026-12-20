@@ -46,7 +46,7 @@ export const THEMES = {
     uiAccent: '#e94560',
     /*
      * The logotype bevel: a face color plus the extrusion ramp the wordmark's
-     * layer stack is built from (titleArt.jsx's exact values). Identity rather
+     * layer stack is built from (original-wordmark.svg's exact values). Identity rather
      * than decoration — the screen headline, the rail's current tab and the
      * settings heading are all lettered in it — but tokenized rather than
      * hardcoded, because the orange face only clears WCAG over a DARK ground:

@@ -398,7 +398,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     const humanPlayerIndex = spectator ? null : 0;
     /*
      * luckToHandicap throws on a rung that isn't on the ladder. That has to land
-     * on the store's error path like every other start failure: START discards
+     * on the store's error path like every other start failure. Preview map discards
      * this promise, so an escaping rejection would read as a dead button (and the
      * `error: null` reset above would already have wiped any visible banner).
      * Bailing here also keeps the bad rung out of store.config — the setState
@@ -714,20 +714,13 @@ export function createGameController(store, renderer, soundManager, preferencesM
   /**
    * Go back to the title screen, abandoning any game in progress (#181).
    *
-   * Everything the running game *drives* has to stop here, or it surfaces on
-   * the title screen a moment later: the AI loop (gameStartId, checked after
-   * every await), the pending next-turn timer, and the dice animation still
-   * rolling on the canvas. The board's own selection highlight goes with them —
-   * drawMap() doesn't clear highlights, so a stale gold outline would sit over
-   * the attract-mode board. `currentReplay` is dropped with the rest — an
-   * abandoned game is not a result worth reviewing, and nothing counts it.
+   * Invalidate pending AI work, cancel the next turn and roll, and clear
+   * highlights before another screen reuses the canvas. An abandoned game
+   * leaves no replay or scored result.
    *
-   * Two cosmetic animations are *not* stopped, because neither exposes a
-   * handle to stop it with: the end-of-turn reinforcement flash and the win
-   * celebration fade both run their ~1s out over the attract board. What
-   * matters is that neither can act on the abandoned game afterwards — endTurn
-   * and triggerGameOver both bail on the screen change once their await
-   * returns.
+   * The title suspends Pixi drawing. Reinforcement and celebration callbacks
+   * can still finish on the ticker. Their callers check the screen again
+   * after awaiting them.
    */
   function goToTitle() {
     gameStartId++;

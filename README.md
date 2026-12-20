@@ -8,12 +8,13 @@ Built on the original [Dice Wars](https://www.gamedesign.jp/games/dicewars/) by 
 
 ## Features
 
+- **New game.** Choose 2–8 players, a map size and a difficulty. Select **Preview map** to see the board, then **Play** to begin. **New Map** rerolls the board. **Back** returns to your setup.
 - **Daily Conquest.** One board a day for everyone: four players, a small map, Standard opponents, and the same dice for every player. Your first completed attempt is the one that counts; post it to the day's leaderboard, share the result, keep your streak going, then practice the same board as often as you like. A new board arrives at midnight UTC.
 - **Preview an attack.** Choose one of your stacks with at least two dice, then a neighboring enemy. The panel below the board shows both stacks, your exact chance of winning rounded for display, and how many dice a win would earn at turn end. Select another enemy to compare. Select the same target again or choose **Roll dice** to attack. For button-only confirmation, turn off **Reselect target to roll** in Settings. Ties go to the defender.
 - **See your supply line.** Select **Largest group** to see which territories earn reinforcements. Each connected land in that group earns one die. Open the turn order for every player's land, group size and stock. After the match, a campaign report shows your turns, attacks won and a territory chart.
 - **Try another opening.** TRY AGAIN restarts an ordinary game on the same starting board, dice and turn order.
-- **Play or spectate.** Face AI opponents yourself, or watch bots battle each other.
-- **Choose your opponents.** Pick a difficulty (Easy/Standard/Hard), or go Custom and pick a bot per slot, including the curated community bots. Duplicates are allowed.
+- **Play or spectate.** Face AI opponents yourself, or choose **AI vs AI** in the footer to watch bots play your setup.
+- **Choose your opponents.** Pick a difficulty (Easy/Standard/Hard), or open **Custom** to pick a bot for each seat. You can choose community bots or use the same bot twice. Choose **Apply** to keep your picks or close the dialog to discard them.
 - **Tilt the dice your way.** Custom mode has an optional luck handicap: Normal, Lucky, or Very lucky. Your seat rolls extra dice and drops as many of the lowest as it added, attacking and defending. The presets always roll fair dice.
 - **Built-in rulebook.** Open How to play from the title, board or game-over screen.
 - **Board hints and connections.** Dotted outlines show playable stacks and targets. Solid lines show connected lands. Dashed gold links show what a capture would connect. Toggle **Board hints** and **Show connections** separately in Settings.

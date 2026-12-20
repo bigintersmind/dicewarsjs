@@ -198,7 +198,7 @@ describe('MapPreview', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('focuses PLAY on arrival so Enter carries straight through from START', () => {
+  it('focuses PLAY on arrival so Enter carries straight through from Preview map', () => {
     renderPreview();
     expect(document.activeElement).toBe(buttonByText('PLAY'));
   });

@@ -125,7 +125,7 @@ const MOTION_OPTIONS = [
 const SETTINGS_CSS = `
 /* The pill shares the panel's radius (not a circle) so button and dropdown
    read as one piece of chrome. Open state: the die tumbles to the splash
-   art's green-die tilt (titleArt.jsx rotates it -15deg). */
+   art's green-die tilt (original-logo.svg rotates it -15deg). */
 .dw-set-die {
   width: 36px;
   height: 36px;

@@ -26,21 +26,24 @@
   touch-action: manipulation;
 }
 
-.dw-table {
+.dw-table,
+.dw-home {
   --display: 'Lilita One', system-ui, sans-serif;
   --copy: 'Nunito Sans', system-ui, sans-serif;
-  --gap: clamp(12px, min(1.7vw, 2.35vh), 24px);
-  --side: clamp(222px, 29.2vw, 405px);
-  --inset: clamp(12px, min(2vw, 3vh), 28px);
-  --action: clamp(44px, min(6vw, 9vh), 76px);
   --control: color-mix(in srgb, var(--ui-table-rim) 68%, var(--ui-text));
   --line: color-mix(in srgb, var(--ui-table-rim) 67%, var(--ui-table-base));
   --panel: linear-gradient(150deg, var(--ui-table-surface), var(--ui-table-base) 76%);
   --lift: inset 0 1.6px #ffffff12, 0 5px #12102254, 0 10px 24px #13112720;
   --sub: var(--ui-table-muted);
-  --seat-tint: 45%;
   --lilac: var(--ui-table-accent);
   --gold: var(--ui-table-gold);
+}
+.dw-table {
+  --gap: clamp(12px, min(1.7vw, 2.35vh), 24px);
+  --side: clamp(222px, 29.2vw, 405px);
+  --inset: clamp(12px, min(2vw, 3vh), 28px);
+  --action: clamp(44px, min(6vw, 9vh), 76px);
+  --seat-tint: 45%;
   position: relative;
   display: grid;
   height: 100%;
@@ -162,7 +165,7 @@
   color: var(--lilac);
 }
 .dw-table .tt-round-button,
-.dw-table .tt-settings .dw-set-die {
+:is(.dw-table, .dw-home) .tt-settings .dw-set-die {
   flex: none;
   border-radius: 50%;
   width: max(40px, 2.45em);
@@ -173,7 +176,7 @@
   background: color-mix(in srgb, var(--ui-text) 6%, transparent);
   font-size: inherit;
 }
-.dw-table .tt-settings .dw-set-die svg {
+:is(.dw-table, .dw-home) .tt-settings .dw-set-die svg {
   height: 1.28em;
   width: 1.28em;
 }
@@ -699,7 +702,8 @@
     inset 0 2px #ffffff19,
     0 3px #17152e66;
 }
-.dw-table .tt-gold {
+.dw-table .tt-gold,
+.dw-home .home-primary {
   background: linear-gradient(#ffdf62, #ffc338);
   color: #34233e;
   border: 0;

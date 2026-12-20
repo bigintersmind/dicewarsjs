@@ -4,8 +4,8 @@
  * The favicon set replaced two hotlinks to the original site's icons (see
  * index.html). Guards: every icon `<link>` in index.html resolves to a file we
  * ship from public/ (nothing off-site, nothing missing), and favicon.svg is
- * really the title logo's orange die — the same path data as TitleLogo in
- * src/ui/titleArt.jsx — so the two can't silently drift apart.
+ * really the original title logo's orange die, with the same path data as
+ * src/ui/original-logo.svg — so the two can't silently drift apart.
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -51,10 +51,10 @@ describe('index.html icon links', () => {
 
 describe('public/favicon.svg', () => {
   const favicon = readFileSync(resolve(root, 'public/favicon.svg'), 'utf8');
-  const titleArt = readFileSync(resolve(root, 'src/ui/titleArt.jsx'), 'utf8');
+  const titleArt = readFileSync(resolve(root, 'src/ui/original-logo.svg'), 'utf8');
 
-  it('is the title logo orange die — same path data as TitleLogo, in order', () => {
-    // TitleLogo's dice are its three <g> groups: green, orange, magenta.
+  it('uses the orange die from the original logo, with the same paths in order', () => {
+    // The original logo's dice are its three <g> groups: green, orange, magenta.
     const dice = [...titleArt.matchAll(/<g transform="[^"]+">([\s\S]*?)<\/g>/g)].map(m => m[1]);
     expect(dice).toHaveLength(3);
     const orangeDie = dice[1];

@@ -208,7 +208,7 @@ const STYLE = {
     top: 0,
     left: 0,
     right: 0,
-    bottom: 0,
+    height: 'var(--dw-visible-height, 100dvh)',
     zIndex: 1200,
     display: 'flex',
     alignItems: 'center',
@@ -221,7 +221,7 @@ const STYLE = {
     ...MENU_STYLE.panel,
     borderRadius: 'var(--tt-radius,10px)',
     width: 'min(660px, 100%)',
-    maxHeight: '82vh',
+    maxHeight: 'min(82vh, 100%)',
     display: 'flex',
     flexDirection: 'column',
     padding: '0.9rem 1.1rem 1rem',
@@ -292,7 +292,7 @@ const STYLE = {
  */
 export function RulesModal({ store, onClose }) {
   const open = useGameStore(store, s => s.rulesOpen);
-  const tabletop = useGameStore(store, s => s.screen === 'playing');
+  const tabletop = useGameStore(store, s => s.screen === 'playing' || s.screen === 'title');
   const prefs = useGameStore(store, s => s.preferences);
   const dialogRef = useRef(null);
   const scrollRef = useRef(null);

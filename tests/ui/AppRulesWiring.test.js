@@ -97,7 +97,7 @@ describe('App "How to play" wiring', () => {
   it('opens the card from the title screen', () => {
     const { controller } = renderApp({ screen: 'title' });
 
-    act(() => rulesEntry().click());
+    act(() => byLabel('How to play').click());
 
     expect(controller.openRules).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeTruthy();

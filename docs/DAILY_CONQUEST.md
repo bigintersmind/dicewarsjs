@@ -1,12 +1,12 @@
 # Daily Conquest
 
-Daily Conquest is a small daily game of classic DiceWars: you and three Standard opponents on a small map. Choose **PLAY DAILY** below the ordinary setup. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
+Daily Conquest is a small daily game of classic DiceWars: you and three Standard opponents on a small map. Open **Daily Conquest** on the home screen and choose **Play daily** to preview the board. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
 
 ## One scored attempt
 
 Your **first completed attempt** on a date is the one that counts. A win, an elimination, or a turn-limit draw completes an attempt; quitting does not. Spectating after elimination and watching a replay change nothing.
 
-After that, the same board stays open for **practice**. PRACTICE from the title and PRACTICE AGAIN from the result screen replay today's board as often as you like. Practice runs are counted but never change the scored result, and they cannot be posted to the leaderboard.
+After that, the same board stays open for **practice**. **Practice** in Daily Conquest and **Practice again** on the result screen replay today's board as often as you like. Practice runs are counted but never change the scored result, and they cannot be posted to the leaderboard.
 
 The scored attempt is remembered per browser. Clearing site data, a private window, or another device starts the day over. If two tabs play the same board at once, the first to finish is the scored one and the other is recorded as practice, whatever it was told at the start. The leaderboard's own guard against repeat posting is a small per-network daily cap, so a determined player can still practice elsewhere first. That tradeoff is deliberate: it keeps the game free of accounts.
 
@@ -33,7 +33,7 @@ https://ivanlay.com/dicewarsjs/
 
 ## Leaderboard
 
-Each day's leaderboard ranks scored **wins** by fewest turns; ties go to the earlier post. Losses and draws can be posted too and count toward the day's totals. Post from the result screen with a display name (1–16 characters, no account). The title screen shows the top three and the day's totals.
+Each day's leaderboard ranks scored **wins** by fewest turns; ties go to the earlier post. Losses and draws can be posted too and count toward the day's totals. Post from the result screen with a display name (1–16 characters, no account). Open **Daily Conquest** on the home screen to see the top three and the day’s totals when the leaderboard is enabled.
 
 The server never trusts a claimed score. A post is the game's replay, and the server rebuilds the game from the daily seed, replays your moves through the same engine, runs the same opponents itself, and derives the result. A replay with an illegal move, altered opponent moves, a different board, or an unfinished game is rejected. Posting is open for the current and previous UTC date.
 

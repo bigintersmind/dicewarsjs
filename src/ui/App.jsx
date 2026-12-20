@@ -1,11 +1,9 @@
 /**
  * Root Application Component
  *
- * Routes between screens based on GameStore state. Renders two layers: a
- * persistent layer that outlives every screen change — the settings die, the
- * "How to play" card, the screen-reader live region, and the TopNav mode rail
- * on the hub screens other than the title — and the current screen itself,
- * inside a boundary keyed by screen.
+ * Routes between screens in a boundary keyed by screen. The title and the
+ * board place Settings in their own toolbar. Other screens share a floating
+ * Settings button. The rules, announcer and hub rail live outside that boundary.
  *
  * Each piece of the persistent layer sits outside the screen switch for its own
  * reason. The rail must not remount and replay its entrance when the player
@@ -106,7 +104,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
       <SettingsPanel
         store={store}
         preferencesManager={preferencesManager}
-        tabletop={screen === 'playing'}
+        tabletop={screen === 'playing' || screen === 'title'}
       />
     </ErrorBoundary>
   ) : null;
@@ -115,9 +113,8 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
   const openRules = () => controller.openRules();
 
   /*
-   * The rail lives on the hub screens (the ATTRACT_SCREENS set) minus the
-   * title: the landing page reaches the same screens through TitleScreen's
-   * footer row instead (#182), and the rail on each of them is the way back.
+   * The hub rail leads back to Battle. The illustrated title links to
+   * the same screens through its footer (#182).
    */
   const showRail = screen !== 'title' && NAV_TABS.some(tab => tab.id === screen);
 
@@ -127,6 +124,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
         <TitleScreen
           store={store}
           error={error}
+          settings={settings}
           onStart={config => controller.startNewGame(config)}
           onDaily={date => controller.startDailyGame(date)}
           onNavigate={id => controller[NAV_METHODS[id]]()}
@@ -224,9 +222,9 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
        * must not take it down (nor vice versa). The title's own way out is the
        * footer row, which lives inside the screen's boundary.
        */}
-      {screen !== 'playing' && settings}
+      {screen !== 'playing' && screen !== 'title' && settings}
       {/*
-       * Outside the screen switch like the settings die: the reference opens
+       * Outside the screen switch so the reference can open
        * over any screen, and it must not be torn down by a screen change
        * happening behind it (a game ending while the player reads). Mounted
        * whether or not the card is up — it also owns Escape while it is.

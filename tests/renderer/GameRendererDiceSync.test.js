@@ -20,6 +20,7 @@
  * so the desync this guards against is reproduced faithfully.
  */
 
+import { Ticker } from 'pixi.js';
 import { GameRenderer } from '../../src/renderer/GameRenderer.js';
 import { BASE_WIDTH, BASE_HEIGHT, HUD_BAR_HEIGHT } from '../../src/renderer/constants.js';
 
@@ -45,6 +46,8 @@ vi.mock('pixi.js', async importOriginal => {
       this.children.push(child);
       return child;
     }
+
+    destroy() {}
   }
   return {
     ...actual,
@@ -73,6 +76,7 @@ vi.mock('../../src/renderer/HexGridRenderer.js', async () => {
       constructor() {
         this.container = new Container();
       }
+      destroy() {}
     },
   };
 });
@@ -80,6 +84,34 @@ vi.mock('../../src/renderer/HexGridRenderer.js', async () => {
 vi.mock('../../src/renderer/BattleAnimation.js', () => ({
   createBattleAnimation: () => ({ play: () => {}, destroy: () => {} }),
 }));
+
+describe('GameRenderer on the illustrated title', () => {
+  it('suspends drawing only, then draws once per tick after effects update', async () => {
+    const renderer = new GameRenderer();
+    await renderer.init(document.createElement('canvas'));
+    const app = renderer.app;
+    const events = [];
+    // Match Pixi's TickerPlugin registration, with a real ticker and no GPU.
+    app.ticker = new Ticker();
+    app.render = () => events.push('draw');
+    app.ticker.add(app.render, app);
+    app.ticker.addOnce(() => events.push('finish effect'));
+    renderer.setRendering(false);
+    renderer.setRendering(false);
+    app.ticker.update(1);
+    expect(events).toEqual(['finish effect']);
+    expect(app.ticker.count).toBe(0);
+
+    renderer.setRendering(true);
+    renderer.setRendering(true);
+    app.ticker.addOnce(() => events.push('update'));
+    app.ticker.update(20);
+    expect(events).toEqual(['finish effect', 'update', 'draw']);
+    expect(app.ticker.count).toBe(1);
+    app.ticker.destroy();
+    renderer.destroy();
+  });
+});
 
 describe('GameRenderer init() dice-display sync', () => {
   it('seeds the child from the pre-init mode, not the child default (regression for #19)', async () => {

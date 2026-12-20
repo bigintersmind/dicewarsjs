@@ -172,18 +172,21 @@ describe('resolveMapSize', () => {
 ## Manual checks
 
 Contrast is pinned by unit tests, but the light theme is not the one anyone
-develops in, so walk it once before shipping a UI change (#220). Open the
-settings die, set **Theme: light**, and go through the whole loop:
+develops in, so walk it once before shipping a UI change (#220). Open Settings,
+select the light theme and go through the whole loop.
 
-1. **Title** — the wordmark, START, the difficulty row and the footer links,
-   all read against the attract board drifting behind them.
-2. **Setup** — open Custom: each seat swatch keeps a visible hairline, and the
-   bot dropdowns and luck rungs read on the panel.
-3. **Map preview** — the setup eyebrow and the PLAY / NEW MAP / ← BACK row. The
-   bot-load notice above them appears only when a chosen bot fails to load; to
-   see it, go offline in DevTools once the title screen is up, pick a persona or
-   a community bot under Custom, and press START — its lazy chunk fails and the
-   seat falls back to the default bot with the notice.
+1. **Title.** Check the illustrated dice, selected choices, Preview map,
+   Daily Conquest and footer links. Visit a bot screen, check its live board
+   and return through Battle. Focus should return to Preview map.
+2. **Setup.** Open Custom. Each seat swatch should have a visible edge.
+   Change a bot and your luck, then close with Escape. Reopen and confirm
+   the changes were discarded. Try again with Apply and check that Back
+   from map preview restores the choices.
+3. **Map preview.** Verify the summary and PLAY, NEW MAP and ← BACK buttons.
+   To check the fallback notice, go offline in DevTools after the home
+   screen loads, choose a previously unused persona or community bot under
+   Custom, apply and choose Preview map. The bot should fall back to the
+   default and the preview should tell you which seat changed.
 4. **An AI turn** should mark the current seat, name the bot and show each
    attack in the dock below the board. The map changes when the dice settle.
 5. **Your turn** should highlight playable stacks. Select a source and compare
@@ -210,7 +213,11 @@ means nothing that overflows can be scrolled back into view. jsdom does no
 layout and evaluates no media query, so the stylesheets are unit-pinned but the
 measurements are not — walk them in the DevTools device toolbar at **360, 390
 and 414px** wide, in that order (360 is the tightest phone still worth
-supporting). Set up a game with **8 players**, then choose START.
+supporting). Check that the setup choices, Preview map, Daily Conquest
+and footer links all fit. Select **8 players** and open Custom in portrait
+and landscape. Scroll to the last bot and verify Apply stays in reach. Check
+the daily details, How to play and Settings with the browser toolbar open.
+Return to setup and choose **Preview map**.
 
 On **map preview**, verify that Back, Play and New Map are visible and tappable
 without scrolling. Test with the browser toolbar open and closed, including a

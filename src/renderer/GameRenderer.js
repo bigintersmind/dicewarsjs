@@ -7,7 +7,7 @@
  * @module renderer/GameRenderer
  */
 
-import { Application, Container } from 'pixi.js';
+import { Application, Container, UPDATE_PRIORITY } from 'pixi.js';
 import { HexGridRenderer } from './HexGridRenderer.js';
 import { DiceRenderer } from './DiceRenderer.js';
 import { createBattleAnimation } from './BattleAnimation.js';
@@ -19,7 +19,7 @@ import { animateReinforcements } from './ReinforcementAnimation.js';
 import { playCelebration } from './CelebrationEffect.js';
 
 /**
- * Title and replay use a centered square stage. Map preview and live play
+ * Bot hubs and replay use a centered square stage. Map preview and live play
  * fit the actual land bounds to the space above their controls (see fitBoard).
  *
  * @param {Object} options
@@ -97,6 +97,7 @@ export class GameRenderer {
       });
 
       this._canvas = canvas;
+      this._rendering = true;
       this.app.stage.addChild(this.root);
 
       // Create child renderers
@@ -122,6 +123,19 @@ export class GameRenderer {
       this.destroy();
       throw err;
     }
+  }
+
+  /**
+   * Pixi's TickerPlugin keeps drawing a display:none canvas. Detach just its
+   * draw callback so effects from the previous game can finish and release
+   * their listeners. An empty ticker requests no more frames.
+   */
+  setRendering(enabled) {
+    if (!this.initialized || this._rendering === enabled) return;
+    const { app } = this;
+    if (enabled) app.ticker.add(app.render, app, UPDATE_PRIORITY.LOW);
+    else app.ticker.remove(app.render, app);
+    this._rendering = enabled;
   }
 
   /** The preview and playing screens lend the renderer their empty map slot. */
@@ -164,7 +178,7 @@ export class GameRenderer {
      * animation frame, so on a 'resize' event `app.screen` still holds the old
      * dimensions. Force the plugin's resize now so the layout below reads
      * fresh values — otherwise the board keeps a stale scale until the next
-     * resize (visible when the always-on title canvas transitions to a game).
+     * resize when the canvas becomes visible after leaving the title.
      */
     this.app.resize();
     this._layout();

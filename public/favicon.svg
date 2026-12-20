@@ -1,9 +1,8 @@
 <!--
   DiceWars favicon: the orange die from the title logo, set upright.
-  Same art as TitleLogo in src/ui/titleArt.jsx (the second dice group, minus
+  Same art as in src/ui/original-logo.svg (the second dice group, minus
   its tumble rotation/scale) — every path and color is the original 2001
-  GAMEDESIGN Flash vector, decoded, not redrawn. Edit titleArt.jsx and
-  re-extract rather than editing the path data here.
+  GAMEDESIGN Flash vector. Regenerate this icon from original-logo.svg.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-180 -181.4 360 360">
   <path

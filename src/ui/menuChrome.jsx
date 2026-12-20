@@ -1,15 +1,9 @@
 /**
  * Shared Menu Chrome
  *
- * The title screen's visual language, extracted so every menu screen (Arena,
- * Tournament, Leaderboard) is built from the same parts instead of inventing
- * its own: the original 2001 art's white double-rimmed button (`.dw-btn`,
- * after BT_GRAPH: #fff face, #ccc inner edge, #333 rim) and bare Anton text
- * option (`.dw-opt`), the wordmark-style bevel headline
- * (`.dw-screen-title`, set in the logotype's own layer palette), the Roboto
- * eyebrow label, and the translucent panel that carries dense data over the
- * live attract-mode board. All of it floats on `var(--ui-scrim)` — the same
- * tint the title screen uses over the background game.
+ * Arena, Tournament and Leaderboard use the original white double-rimmed
+ * button (.dw-btn), bare Anton option (.dw-opt), beveled headline and
+ * translucent panel over an attract-mode board.
  *
  * Also home to the mode rail (`TopNav`): the tab bar App mounts across the
  * hub screens (NAV_TABS — Battle, Arena, Tournament, Leaderboard). It replaced
@@ -20,7 +14,7 @@
  * playtesting found it gave the bot-author screens the same weight as
  * starting a game (#182), so there the same destinations sit in a footer link
  * row (`FooterNav`) at the foot of the page, and the landing page's scan path
- * is setup → START.
+ * is setup → Preview map.
  *
  * The white button keeps fixed colors across themes: like the wordmark itself,
  * it's part of the game's identity and reads well over the scrimmed board in
@@ -40,7 +34,7 @@ import { useEffect, useRef } from 'preact/hooks';
 /*
  * Interactive states (hover/active/focus/disabled) can't be done with inline
  * styles, so the shared classes live in this stylesheet. Everything that uses
- * the classes mounts its own copy — MenuScreen, TitleScreen, MapPreview,
+ * the classes mounts its own copy — MenuScreen, MapPreview,
  * SettingsPanel, GameHUD, QuitConfirm — so each is self-contained instead of
  * relying on some other component happening to be on screen. Several are
  * therefore mounted at once (SettingsPanel rides along on every screen, and the
@@ -49,7 +43,7 @@ import { useEffect, useRef } from 'preact/hooks';
  * override one of these — SettingsPanel's `.dw-opt.dw-set-opt` padding and
  * RulesModal's `.dw-opt.dw-rules-close`. Every screen that overrides a rule in here mounts
  * this sheet concatenated with its own inside a single <style> (SettingsPanel
- * and RulesModal do; so do QuitConfirm and TitleScreen, which override nothing)
+ * and RulesModal do, as does QuitConfirm, which overrides nothing)
  * — so such an override is later text in the same sheet rather than a rule in
  * another one, and would tie with the rule it means to beat instead of losing
  * to it. Each therefore doubles its class to win on specificity rather than
@@ -109,7 +103,7 @@ a.dw-btn { display: inline-block; text-decoration: none; }
  * theme token (see themes.js, uiBevel*) rather than the wordmark's literal
  * palette, because the display face has to darken on the light theme to clear
  * 3:1 against the pale scrim; on the dark theme it still resolves to
- * titleArt.jsx's exact values.
+ * original-wordmark.svg's exact values.
  */
 .dw-screen-title {
   font-family: Anton, sans-serif;
@@ -155,7 +149,7 @@ a.dw-btn { display: inline-block; text-decoration: none; }
  * This block is LAST in the sheet on purpose: its .dw-opt is the same
  * specificity as the base rule above, so source order is the whole reason it
  * wins (pinned in tests/ui/touchTargets.test.js), and the a.dw-btn rule below
- * ties with its own base rule the same way. The three places that must NOT be
+ * ties with its own base rule the same way. The two places that must NOT be
  * reached opt out the other way, on specificity, by doubling their class — so
  * none of them depends on which copy of this sheet a screen happens to mount,
  * nor on which other sheet a screen concatenates onto it:
@@ -172,13 +166,6 @@ a.dw-btn { display: inline-block; text-decoration: none; }
  *   class would tie with this block instead of losing to it. It keeps its tight
  *   padding on purpose and takes its 40px box from min-width / min-height
  *   instead.
- *
- *   .dw-opt.dw-daily-opt (the title screen's daily card button) — the card
- *   mounts no copy of this sheet at all, so its option button is styled purely
- *   by whichever copy another component happens to have mounted; doubling the
- *   class is what makes its own box independent of that. It is a single wide
- *   button rather than a row of them, so it can afford a roomier target than
- *   the generic rule gives, and takes 44px on a coarse pointer.
  *
  * .dw-btn only needs the floor: the filled buttons already clear 40px, so the
  * rule is a floor rather than a resize, and two controls are short enough today
@@ -228,7 +215,7 @@ export const MENU_STYLE = {
     marginBottom: '1.1rem',
     textAlign: 'center',
   },
-  /** Roboto meta label above an option row — the title's "MAP SIZE" idiom. */
+  /** Roboto meta label above an option row. */
   eyebrow: {
     fontFamily: 'Roboto, sans-serif',
     fontSize: '0.68rem',
@@ -269,13 +256,7 @@ export const MENU_STYLE = {
     fontSize: '0.95rem',
     padding: '0.55rem 1.2rem',
   },
-  /*
-   * The biggest button in the game and its smaller sibling: the title's START
-   * and the map preview's PLAY / NEW MAP share these so the two screens read as
-   * one flow (START → PLAY) instead of drifting apart. The title's AI vs AI
-   * used to be the second one; since #182 it is a bare .dw-opt text link so
-   * START is the landing page's single filled control.
-   */
+  // PLAY and NEW MAP on the map preview.
   heroBtn: {
     fontSize: 'clamp(1.35rem, 3vw, 1.6rem)',
     padding: '0.7rem 2.8rem',
@@ -284,7 +265,7 @@ export const MENU_STYLE = {
     fontSize: '1.05rem',
     padding: '0.6rem 1.3rem',
   },
-  /** Translucent card for dense data — the title's customizePanel idiom. */
+  /** Translucent card for dense data on the hub screens. */
   panel: {
     width: '100%',
     padding: '0.9rem 1rem',
@@ -390,7 +371,7 @@ export function MenuScreen({ title, children, focusTitleOnMount = false }) {
 
 /**
  * Canonical URL of the project's source repository. Single source of truth for
- * every in-app GitHub link (the title screen's footer, the settings panel's
+ * every in-app GitHub link (the settings panel's
  * footer, and AddBotViaGithub's deep link into docs/BOT_GUIDE.md), so the repo
  * can move without hunting down hardcoded URLs.
  */
@@ -399,9 +380,8 @@ export const REPO_URL = 'https://github.com/bigintersmind/dicewarsjs';
 /**
  * The hub screens, in rail order. `id` values are `store.screen` names; this
  * list is also how App decides where the hub chrome shows — the rail on every
- * hub screen but the title, FooterNav on the title — and so must stay in sync
- * with ATTRACT_SCREENS in TitleAttractMode.js (the chrome belongs exactly
- * where the live attract board runs behind it).
+ * hub screen except the title, which has FooterNav. Only the other tabs
+ * run the background game listed in TitleAttractMode.ATTRACT_SCREENS.
  */
 export const NAV_TABS = [
   { id: 'title', label: 'Battle' },
@@ -418,7 +398,7 @@ export const NAV_TABS = [
  * strip of the same tint. The active tab is CSS-only: `aria-current="page"`
  * carries both the semantics and the bevel (declared after :hover so the bevel
  * wins on an active tab). The bevel colors come from the `--ui-bevel-*`
- * tokens: titleArt.jsx's wordmark palette on the dark theme, a darkened cast
+ * tokens: original-wordmark.svg's wordmark palette on the dark theme, a darkened cast
  * of it on the light one, where the orange face misses 4.5:1 over the pale
  * scrim (#220).
  */
@@ -544,14 +524,7 @@ export function TopNav({ active, onNavigate, animate = true }) {
   );
 }
 
-/*
- * Self-contained like NAV_CSS: the footer row is the title screen's whole
- * footer and must read the same whether or not any other chrome stylesheet
- * is mounted. Anton, not Roboto, on purpose — the title's rule is Anton for
- * in-game actions (option text, START, tabs) and Roboto for meta text
- * (eyebrows, captions, links out) — but small, muted and unbevelled, so it
- * reads as the way to the bot screens rather than as a peer of the game setup.
- */
+/* FooterNav owns its base styles. home.css adapts the row to fit beside AI vs AI. */
 const FOOTER_NAV_CSS = `
 .dw-footnav {
   display: flex;

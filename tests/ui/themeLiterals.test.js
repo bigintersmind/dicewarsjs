@@ -78,10 +78,6 @@ const ALLOWED = {
     max: 2,
     why: 'The chrome die’s black pips and the panel’s drop shadow.',
   },
-  'TitleScreen.jsx': {
-    max: 1,
-    why: 'Offset+blur drop shadow under the wordmark.',
-  },
   'applyThemeVars.js': {
     max: 2,
     why: 'The bevel stack’s ground drop shadow under the extrusion — a shadow, not a surface color, and the same on both themes.',
@@ -93,10 +89,6 @@ const ALLOWED = {
   'rulesArt.jsx': {
     max: 1,
     why: 'Drawn art: the dice numeral inside the accent-filled hex of the rules diagram.',
-  },
-  'titleArt.jsx': {
-    max: 5,
-    why: 'The wordmark SVG art, deliberately identical in both themes.',
   },
 };
 

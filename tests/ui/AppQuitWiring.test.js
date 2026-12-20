@@ -105,10 +105,10 @@ describe('App playing-screen quit wiring', () => {
   /*
    * #189: the one route to the title where two focus mechanisms meet.
    * QuitConfirm hands focus back to its opener as it unmounts, and TitleScreen
-   * claims START as it mounts; the opener — the HUD's QUIT — is torn down with
-   * the board, so START is where the keyboard has to end up.
+   * claims Preview map as it mounts; the opener — the HUD's QUIT — is torn down with
+   * the board, so Preview map is where the keyboard has to end up.
    */
-  it('lands focus on START after QUIT in the dialog', () => {
+  it('lands focus on Preview map after QUIT in the dialog', () => {
     const { store, controller } = renderPlaying();
     controller.openQuitConfirm.mockImplementation(() => store.setState({ quitConfirmOpen: true }));
     controller.goToTitle.mockImplementation(() =>
@@ -122,7 +122,9 @@ describe('App playing-screen quit wiring', () => {
 
     act(() => dialogBtn('QUIT').click());
 
-    const start = [...container.querySelectorAll('button')].find(b => b.textContent === 'START');
+    const start = [...container.querySelectorAll('button')].find(
+      b => b.textContent === 'Preview map'
+    );
     expect(start).toBeTruthy();
     expect(document.activeElement).toBe(start);
   });

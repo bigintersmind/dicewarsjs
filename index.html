@@ -11,12 +11,29 @@
     <meta name="theme-color" content="#1a1a2e" />
     <title>DICEWARS</title>
 
+    <!-- Fetch the illustrated home screen while the game initializes. -->
+    <link rel="preload" as="image" type="image/webp" href="/src/ui/home-dice.webp" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/src/ui/fonts/lilita-one.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/src/ui/fonts/nunito-sans.woff2"
+      crossorigin
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <!--
-      Icons: the orange die from the title logo. public/favicon.svg is the
-      source (the die extracted from src/ui/titleArt.jsx, set upright); the
+      Icons: the orange die from the original title logo. public/favicon.svg is the
+      source (the die extracted from src/ui/original-logo.svg, set upright); the
       .ico (16/32/48) and touch-icon PNG were rendered from it. The .ico
       carries `sizes` so browsers that understand SVG icons prefer the vector.
       The touch icon sits on the game's body background (see themes.js

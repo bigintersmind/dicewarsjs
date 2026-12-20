@@ -1,12 +1,9 @@
 /**
  * Map Preview
  *
- * The board is generated and shown; this is the action dock underneath it.
- * Three verbs, three weights — PLAY (the title's START button, continued),
- * NEW MAP (its smaller sibling: reroll the board at the same setup) and a
- * muted ← BACK to the title/setup screen (#180 — the preview is otherwise a
- * dead end: the mode rail is deliberately not mounted here, see App's
- * `showRail`). A small eyebrow names the setup you'd be going back to change.
+ * The action dock under the generated board offers PLAY, NEW MAP for a
+ * different board with the same setup, and ← BACK to change the setup.
+ * The summary names the current choices. Daily Conquest omits NEW MAP.
  *
  * Playtest feedback drove the shape: the earlier "Play this board? YES / NO"
  * gate didn't tell you NO meant "another board", and the way back was tacked
@@ -182,8 +179,8 @@ export function MapPreview({ store, onAccept, onReject, onBack, boardRef }) {
   const playRef = useRef(null);
 
   /*
-   * Move focus to PLAY on arrival: the title's START was the last thing the
-   * player activated, so Enter/Space carries straight through to the game.
+   * Move focus to PLAY on arrival so Enter or Space carries the player
+   * from Preview map straight through to the game.
    * Mouse users see no ring — :focus-visible only lights up after keyboard
    * input — and there is nothing to scroll here.
    */

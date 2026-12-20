@@ -39,6 +39,20 @@ This document describes how the codebase is organized and how data flows through
 
 ## Data flow: playing a game
 
+### Setting up a game
+
+`TitleScreen` restores the ordinary setup from `store.config`. A native
+`SetupDialog` keeps the bot and luck draft in `CustomGameDialog` until Apply.
+Closing it discards the draft. Preview map and AI vs AI call
+`GameController.startNewGame`, which remembers the choices for Back. The
+Daily Conquest tile opens a separate dialog with today's status and starts
+the fixed challenge through `startDailyGame`.
+
+The title uses its own artwork. `main.jsx` hides the canvas and detaches
+Pixi's draw callback there, letting any remaining animation callbacks finish.
+`TitleAttractMode` runs only on Arena, Tournament and Leaderboard. The
+renderer resumes when a board becomes visible.
+
 ### Human player makes a move
 
 ```

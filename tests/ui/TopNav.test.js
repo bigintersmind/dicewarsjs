@@ -103,10 +103,8 @@ describe('TopNav', () => {
     scratch.remove();
   });
 
-  // The hub chrome belongs exactly where the live attract board runs behind
-  // it; both lists' comments say "must stay in sync" — this makes it so.
-  it('keeps NAV_TABS in sync with ATTRACT_SCREENS', () => {
-    expect(NAV_TABS.map(t => t.id)).toEqual(ATTRACT_SCREENS);
+  it('shows the live backdrop on every rail destination except the illustrated title', () => {
+    expect(ATTRACT_SCREENS).toEqual(NAV_TABS.filter(t => t.id !== 'title').map(t => t.id));
   });
 });
 
@@ -195,14 +193,13 @@ describe('App mode-rail wiring', () => {
     }
   );
 
-  // NAV_TABS ↔ ATTRACT_SCREENS is pinned above; this closes the third member of
-  // the sync triad. A new hub tab with no NAV_METHODS entry is
+  // A new hub tab with no NAV_METHODS entry is
   // `controller[undefined]()` on the first click.
   it('has a controller method for every hub tab (NAV_METHODS covers NAV_TABS)', () => {
     expect(NAV_TABS.map(t => t.id).filter(id => !(id in NAV_METHODS))).toEqual([]);
   });
 
-  // #182: the landing page's scan (and tab) path is setup → START; the
+  // #182: the landing page's scan (and tab) path is setup → Preview map; the
   // bot-author screens are reached from the footer, not a rail above the
   // setup. Battle is not offered — it is the screen you are on.
   it('carries the footer row instead of the rail on the title screen', () => {
@@ -257,7 +254,7 @@ describe('App mode-rail wiring', () => {
    * to survive TopNav's teardown — so drive it through App rather than the
    * components in isolation.
    */
-  it('lands focus on START when the rail navigates back to the title', async () => {
+  it('lands focus on Preview map when the rail navigates back to the title', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve({ ok: false, status: 503 }))
@@ -270,7 +267,9 @@ describe('App mode-rail wiring', () => {
 
     // The rail is gone, so TopNav (and the tab that had focus) unmounted.
     expect(rail()).toBeNull();
-    const start = [...container.querySelectorAll('button')].find(b => b.textContent === 'START');
+    const start = [...container.querySelectorAll('button')].find(
+      b => b.textContent === 'Preview map'
+    );
     expect(start).toBeTruthy();
     expect(document.activeElement).toBe(start);
 

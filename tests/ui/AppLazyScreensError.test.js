@@ -90,6 +90,6 @@ describe('App lazy-screen chunk-load failure', () => {
       store.setState({ screen: 'title' });
     });
     expect(reloadBtn()).toBeUndefined();
-    expect(container.textContent).toContain('START');
+    expect(container.textContent).toContain('Preview map');
   });
 });

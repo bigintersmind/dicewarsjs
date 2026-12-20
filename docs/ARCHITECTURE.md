@@ -139,19 +139,56 @@ with the same engine and `ai_default` to derive the score itself
 (`src/game/verifyDailyReplay.js`, deployed from `server/daily-leaderboard/`).
 See [Daily Conquest](DAILY_CONQUEST.md) for the rules and contracts.
 
-## Data flow: arena match
+## Arena, Tournament and Leaderboard
+
+The three screens share a navigation bar in `App.jsx`. The page under it
+scrolls independently. Arena and Tournament load `BotCompetition` on demand.
+Its picker and the badges in `Leaderboard` use the ordered metadata in
+`competitiveRoster.js`. The picker has no dependency on bot weights.
+
+`useCompetition` starts a worker when the player starts a run. The worker
+loads the seven playable implementations from `competitiveBots.js`.
+Each neural bot uses `makePolicyBot` with its own weights. The full registry
+in `builtInBots.js` adds the evaluation bots for command-line tools.
 
 ```
-ArenaScreen selects bots → matchRunner.runMatch({ bots, seed })
-  → createGame(config) (generates map with seed)
-  → for each turn:
-    → createBotState(state, playerId) (sanitized view)
-    → botFn(botState) → { from, to } or null
-    → validateMove(move, botState) (check legality)
-    → applyAction(state, { type: 'ATTACK', from, to })
-  → returns MatchResult with winner, stats, placements
-  → ELO ratings updated via updateEloRatings()
+BotCompetition → useCompetition → competitionWorker
+  → runCompetition → runArena, runRoundRobin or runSingleElimination
+  → runMatch creates a seeded board and passes a sanitized BotState to each bot
+  → the runner updates ratings, statistics and bot error counts
+  → the worker reports progress, then sends standings and the last available replay
 ```
+
+Browser runs set `retainMatches: false` so previous games' histories and boards
+can be released. The headless runners keep their existing default of returning
+every match. Stop and navigation terminate an active worker. Messages from a
+superseded run cannot replace the current result.
+
+The published leaderboard loads `data/leaderboard.json`, then fetches an
+individual recording only on Watch. The same checks used for linked replays
+run before leaving the table. Changing tabs aborts pending requests.
+Sorting any of the three tables preserves the original ranks and player badges.
+In bot replays, the symbol identifies the competitor while the color follows
+its assigned seat. The optional `metadata.competition` flag preserves that
+distinction in shared links.
+
+## Replays
+
+The viewer uses the same board slot as map preview. It reconstructs seeded
+actions without running bots or recording a second history. Snapshots every
+50 actions support backward seeks. During normal playback only the next action
+needs to run.
+
+`replayOrigin` records the screen to return to. While watching a bot match,
+`BotHub` stays mounted and hidden. Back restores the same results, sort order,
+expanded matches, scroll position and focused control. Reopening a finished
+game redraws the live board before the player can resume spectating.
+
+Copy link embeds the recording in a URL fragment. At startup,
+`src/controller/sharedReplay.js` limits the input to 1 MiB and 10,000 actions,
+checks the board and player data and replays the moves through the engine.
+Invalid links show a message on the title screen. Leaving a linked replay
+removes its fragment and returns home. This path never submits a Daily score.
 
 ## Key design decisions
 

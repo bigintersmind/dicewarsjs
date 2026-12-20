@@ -14,7 +14,7 @@ Built on the original [Dice Wars](https://www.gamedesign.jp/games/dicewars/) by 
 - **Return home.** Select the **Dice Wars** logo during a game to open the quit confirmation. Choose **Keep playing** to stay in the game.
 - **Zoom on a phone.** Pinch to read the map or move around the enlarged board. A pinch or drag on a previewed enemy leaves the attack ready for a deliberate tap.
 - **See your supply line.** Select **Largest group** to see which territories earn reinforcements. Each connected land in that group earns one die. Open the turn order for every player's land, group size and stock. After the match, a campaign report shows your turns, attacks won and a territory chart.
-- **Try another opening.** TRY AGAIN restarts an ordinary game on the same starting board, dice and turn order.
+- **Try again.** Restart an ordinary game on the same starting board, dice and turn order.
 - **Play or spectate.** Face AI opponents yourself, or choose **AI vs AI** in the footer and **Watch** on the preview to see the bots play your setup.
 - **Choose your opponents.** Pick a difficulty (Easy/Standard/Hard), or open **Custom** to pick a bot for each seat. You can choose community bots or use the same bot twice. Choose **Apply** to keep your picks or close the dialog to discard them.
 - **Tilt the dice your way.** Custom mode has an optional luck handicap: Normal, Lucky, or Very lucky. Your seat rolls extra dice and drops as many of the lowest as it added, attacking and defending. The presets always roll fair dice.
@@ -23,8 +23,11 @@ Built on the original [Dice Wars](https://www.gamedesign.jp/games/dicewars/) by 
 - **Keyboard play.** Tab through your territories and eligible targets, or use the arrows to move to a neighbor. Enter or Space selects a stack or previews a target. Press again on the previewed target to attack, or Tab to **Roll dice** and press Enter. If Tab skips buttons on your Mac, use Option-Tab. Escape, Clear or a click on water closes the group view first, then cancels the selection. E ends your turn.
 - **Configurable map size.** Small (20×24), Medium (28×32, default) or Large (36×40), chosen before each game.
 - **Bot SDK.** Write a bot in a single function and compete in the arena.
-- **Arena mode.** Run tournaments with ELO ratings and match replays.
-- **10 built-in AI bots.** They range from random play to exact-odds EV, chance-node search, and self-play neural-net personas.
+- **Arena.** Choose at least two bots and compare their Elo ratings and win rates over a series of games. Stop a run at any time or watch the last game when it finishes.
+- **Tournament.** Play all selected bots together in round robin, or pair them up for elimination. The bracket decides who wins elimination. The standings show points across games.
+- **Leaderboard.** Sort published results by tapping a column heading. Expand a notable match to see who played, then choose **Watch**. **Back** restores your spot in the list.
+- **Replays.** Open **History** after a game to step through the action, jump to a position or watch at up to 8× speed. Choose **Copy link** to share a recording.
+- **Nine built-in opponents.** Custom games include the two Easy bots and the seven competitors available in Arena and Tournament.
 - **PixiJS rendering.** WebGL-accelerated hex grid with dice animations.
 - **Mobile-friendly.** Responsive layout with touch support.
 
@@ -144,6 +147,7 @@ See [Architecture](docs/ARCHITECTURE.md) for how data flows through the system.
 
 ## Documentation
 
+- [Tabletop walkthrough](docs/playtest/tabletop.md) with desktop and phone screenshots
 - [Bot Guide](docs/BOT_GUIDE.md): how to write a bot, full SDK reference
 - [Game Rules](docs/GAME_RULES.md): how the game works
 - [Daily Conquest](docs/DAILY_CONQUEST.md): the daily board, one scored attempt, streaks, the leaderboard, and campaign reports

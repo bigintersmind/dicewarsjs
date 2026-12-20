@@ -199,10 +199,16 @@ select the light theme and go through the whole loop.
    **Reselect target to roll** in Settings and verify that selecting the
    target again leaves the preview open. Clear with Escape or water, then
    attack using Tab to reach Roll dice. Verify E ends the turn.
-6. **Game over** — the heading, the subtitle, and the button row: HOME and HOW
-   TO PLAY always, HISTORY when the game left a replay, and SPECTATE when you
-   were the one eliminated — the usual way a tester gets here. Fastest route: 2
-   players on a Small map with Speed 4x.
+6. **Game over.** Play two players on a Small map at 4× speed. Check the
+   final heading, player badge and campaign report. Open History, go back
+   and spectate after elimination. Try again should restore the starting
+   board. Daily Conquest should offer Practice again and keep the scored
+   result intact.
+7. **Bot screens.** Start an Arena run, stop it and change the roster. Run
+   again and open Settings while waiting. The result should leave focus in
+   Settings. Try both tournament formats, including an odd number of bots
+   for elimination. Check that Change setup remembers your choices and
+   switching tabs stops a long run.
 
 Then repeat the walk with **Color-blind: on**. It swaps the player and dice
 palettes, so every swatch, chip and thinking line changes color while the
@@ -210,12 +216,11 @@ chrome around them does not.
 
 ### Phone viewports (#222)
 
-The dense surfaces overflow on a phone, and `html, body { overflow: hidden }`
-means nothing that overflows can be scrolled back into view. jsdom does no
-layout and evaluates no media query, so the stylesheets are unit-pinned but the
-measurements are not — walk them in the DevTools device toolbar at **360, 390
-and 414px** wide, in that order (360 is the tightest phone still worth
-supporting). Check that the setup choices, Preview map, Daily Conquest
+See the [Tabletop walkthrough](playtest/tabletop.md) for reference screenshots.
+
+jsdom does no layout. Check the rendered screens at **360, 390 and 414px**
+wide, with the toolbar visible and hidden. Also try short landscape windows
+and tablet widths. Check that the setup choices, Preview map, Daily Conquest
 and footer links all fit. Select **8 players** and open Custom in portrait
 and landscape. Scroll to the last bot and verify Apply stays in reach. Check
 the daily details, How to play and Settings with the browser toolbar open.
@@ -240,26 +245,26 @@ Repeat on Daily Conquest, which omits New Map.
    Clear and Roll dice with reduced motion on and 4× speed. Neither should
    trigger End turn. Check the keyboard path through Settings and the rules
    card back to the board.
-2. **Leaderboard** — the same table appears on three screens: the Leaderboard
-   hub screen (the one reachable without running anything) and the Arena and
-   Tournament results. On each, it is never wider than the panel around it (it
-   scrolls inside the panel if it must, and the panel border stays unbroken),
-   and the **Avg Place** and **Atk%** columns are gone under 560px.
-3. **Touch targets** — turn on touch emulation (the device toolbar does this).
-   Option rows, footer links, the settings options and the HUD's logo and rules button
-   each want a hit area at least 40px tall — check by tapping just above and
-   below the glyphs, not by eye. Then turn touch emulation **off** (device type
-   → Desktop) and confirm the same controls look exactly as they did — the
-   rules key on the pointer, not the viewport width.
-4. **Every screen** — `document.documentElement.scrollWidth === innerWidth` in
-   the console. Title, setup, map preview, playing, game over, and each of the
-   three hub screens. The replay viewer is the known exception — its control row
-   pins a 220px slider beside a 100px counter and the transport buttons, which
-   overflows every phone width — and stays one until #222 item 3 lands.
+2. **Leaderboard.** Check the published table and both competition results.
+   Sort by a column and confirm that ranks and badges stay with their bots.
+   Under 560px of table space, Avg place and Atk% disappear. If the active
+   sort column is hidden, use Reset. In Notable matches, expand an entry,
+   choose Watch, then go back. The same entry should be open and focused.
+3. **Replays.** Try step forward, play, pause, speed, the position slider,
+   Restart and the player list. Jump to the end and step backward. Check
+   a ten-player match. Open a copied link in a new tab and return home.
+   A truncated link should show an error and leave setup usable.
+4. **Touch and Settings.** Check the edges of each hit area and the last
+   preference in the scrollable panel. Include home at 668×468 and a game
+   at 460×254. Labels should stay inside the left edge. Escape should focus
+   the Settings button. Repeat with mouse and keyboard.
+5. **Every screen.** Verify `document.documentElement.scrollWidth === innerWidth`.
+   Check for controls overlapping the browser toolbar, including the replay
+   deck and the daily result form with the keyboard open.
 
 ## Continuous integration
 
 Tests run in CI on every pull request as part of the single `build-and-test` job,
-which runs format checking, linting, the build, `test:coverage`, and
-`test:benchmark`. A PR must be green to merge. See
+which runs format checking, linting, the build, `test:coverage`,
+`test:benchmark` and the PPO environment smoke checks. A PR must be green to merge. See
 [`CI_CD.md`](./CI_CD.md) for the full pipeline.

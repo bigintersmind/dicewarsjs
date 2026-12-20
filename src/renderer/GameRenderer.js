@@ -227,7 +227,7 @@ export class GameRenderer {
     }
     this.hexGrid.drawMap(state);
     this._layout();
-    this.dice.drawAll(state, this.hexGrid.centers);
+    this.dice.drawAll(state, this.hexGrid._geometry);
   }
 
   /**
@@ -244,7 +244,7 @@ export class GameRenderer {
       return;
     }
     this.hexGrid.updateFromState(prevState, nextState);
-    this.dice.drawAll(nextState, this.hexGrid.centers);
+    this.dice.drawAll(nextState, this.hexGrid._geometry);
   }
 
   /**
@@ -317,7 +317,7 @@ export class GameRenderer {
     // Repaint if we have state
     if (this.hexGrid && this.hexGrid._lastState) {
       this.hexGrid.redrawAll();
-      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid.centers);
+      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid._geometry);
     }
   }
 
@@ -331,7 +331,7 @@ export class GameRenderer {
 
     // Repaint if we have state
     if (this.hexGrid && this.hexGrid._lastState) {
-      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid.centers);
+      this.dice.drawAll(this.hexGrid._lastState, this.hexGrid._geometry);
     }
   }
 

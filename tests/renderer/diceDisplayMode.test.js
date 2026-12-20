@@ -42,7 +42,7 @@ describe('GameRenderer.setDiceDisplayMode', () => {
     _diceDisplayMode: 'dice',
     initialized: true,
     dice: { setDiceDisplayMode: vi.fn(), drawAll: vi.fn() },
-    hexGrid: { _lastState: { meta: 1 }, centers: [null, { x: 40, y: 52 }] },
+    hexGrid: { _lastState: { meta: 1 }, _geometry: [null, { center: { x: 40, y: 52 } }] },
     ...overrides,
   });
 
@@ -66,7 +66,7 @@ describe('GameRenderer.setDiceDisplayMode', () => {
     setMode(stub, 'number');
     expect(stub._diceDisplayMode).toBe('number');
     expect(stub.dice.setDiceDisplayMode).toHaveBeenCalledWith('number');
-    expect(stub.dice.drawAll).toHaveBeenCalledWith(stub.hexGrid._lastState, stub.hexGrid.centers);
+    expect(stub.dice.drawAll).toHaveBeenCalledWith(stub.hexGrid._lastState, stub.hexGrid._geometry);
   });
 
   it('delegates but skips repaint when there is no current state', () => {

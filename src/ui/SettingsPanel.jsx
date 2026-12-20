@@ -52,7 +52,7 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
       </div>
       {dice && (
         <small id="dw-auto-dice">
-          Auto switches from stacks to angled dice on smaller screens.
+          Auto uses angled dice on smaller screens or when stacks would be hard to read.
         </small>
       )}
     </div>

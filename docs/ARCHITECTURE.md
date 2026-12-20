@@ -111,13 +111,22 @@ fits the occupied board bounds and reverses those transforms for input.
 The renderer checks visible dice before the hex under them. A separate land
 render group keeps static geometry out of updates to hints and dice.
 
-`DiceRenderer` resolves the saved `dice` setting (Auto) from the available
-map slot. It uses stacks at 560 × 340 CSS pixels or larger and angled counts
-when either dimension is smaller. Explicit styles survive resizing. Plain
-number badges also cover slow or failed image loads. The renderer composites
-the sheet into one cached texture per seat and count for the active view and
-palette. It fits neighboring pieces in screen space and passes their final
-dimensions to the attack arrow. `StackIcon` shares those views through
+`DiceRenderer` resolves the saved `dice` setting (Auto) for the whole board.
+It uses angled counts if the map slot is narrower than 560 CSS pixels or
+shorter than 340. Otherwise it tries stacks and switches to angled counts
+if a die would be narrower than 14 CSS pixels. Explicit styles survive
+resizing. Plain number badges cover slow or failed image loads.
+
+`stackLayout.js` projects the territory contours into screen proportions.
+It fits two columns of four on each land, including the bases and shadows,
+and checks clearance against neighboring towers. All dice share one width.
+The renderer reuses the placement across captures, reinforcements and
+palette changes. Keyboard navigation follows the fixed bases. The attack
+arrow follows the visible centers and dimensions as the stacks grow.
+Numbered dice can shift within their original hexes to keep labels legible.
+
+The renderer caches a texture per seat, count and column arrangement for
+the active view and palette. `StackIcon` shares those views through
 `stackArt.js`, keeping both counts visible in the forecast even in Stacks mode.
 
 ### Timing and cancellation

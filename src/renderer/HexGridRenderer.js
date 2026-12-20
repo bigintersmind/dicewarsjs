@@ -217,6 +217,7 @@ export class HexGridRenderer {
     this.setAttackPreview(null, null, true);
     this._geometry = new Array(areas.length);
     this.centers = new Array(areas.length);
+    this._pieceSizes = [];
 
     for (let a = 1; a < areas.length; a++) {
       const area = areas[a];
@@ -301,6 +302,10 @@ export class HexGridRenderer {
     this._scaleX = x;
     this._scaleY = y;
     this._pieceSizes = sizes;
+    // Navigation and particle effects follow the base, which stays on land.
+    sizes.forEach((piece, id) => {
+      if (piece?.base) this.centers[id] = piece.base;
+    });
     if (this._preview || this._group) {
       this.setAttackPreview(this._preview, this._group, this._showConnections);
     }

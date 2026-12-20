@@ -3,6 +3,15 @@
  * All coordinates are relative to the center of the visible piece.
  */
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from './constants.js';
+import {
+  BACK_COLUMNS,
+  COLUMN_LIMIT,
+  DIE_WIDTH,
+  RISE,
+  SHADOW,
+  SINGLE_HEIGHT,
+  SINGLE_WIDTH,
+} from './stackLayout.js';
 import sheetURL from './board-dice.webp';
 
 export { sheetURL };
@@ -13,11 +22,9 @@ const VIEWS = { stacks: 0, angled: 1, 'face-on': 2 };
 export const STACK_BOX = { x: -25, y: -34, width: 52, height: 72 };
 
 // Projected dimensions of the orthographic die, excluding transparent pixels.
-// At 38° elevation each additional die exposes another 12 units of its sides.
 const DIE = 20;
-const RISE = 12;
-const BACK_OFFSET = { x: 8, y: 4.5 };
-const SINGLE = 36;
+const ART_SCALE = DIE / DIE_WIDTH;
+const PITCH = RISE * ART_SCALE;
 
 const SHADES = [
   { front: '#7044ce', ink: '#493181' },
@@ -50,53 +57,48 @@ export function stackColors(owner, colorBlind) {
     : { top: PLAYER_COLORS_CSS[index], ...SHADES[index] };
 }
 
-/** Desired width of one die in CSS pixels, before fitting nearby pieces. */
-export function stackWidth(scaleX, scaleY = scaleX, stacked = false) {
-  if (stacked) {
-    const desired = Math.max(14.4, 6 + 18 * scaleX, 23 * scaleX);
-    return Math.min(34, desired, 42 * scaleX, 32 * scaleY);
-  }
-  const desired = Math.max(20, 10 + 26 * scaleX, 35 * scaleX);
-  return Math.min(44, desired, 60 * scaleX, 52 * scaleY);
-}
-
-/** The fifth die starts a second column behind and to the left of the first. */
-function columns(count) {
-  const front = Math.min(count, 4);
+/** Keep the crop centered. The renderer anchors it by the front bottom die. */
+function columns(count, index) {
+  const front = Math.min(count, COLUMN_LIMIT);
   const back = count - front;
-  const y = ((front - 1) * RISE + (back === 4 ? BACK_OFFSET.y : 0)) / 2;
-  if (!back) return [{ x: 0, y, count }];
+  if (!back) return [{ x: 0, y: ((front - 1) * PITCH) / 2, count }];
+  const offset = BACK_COLUMNS[index];
+  const x = (offset.x * ART_SCALE) / 2;
+  const up = offset.y * ART_SCALE;
+  const y = Math.max((front - 1) * PITCH, (back - 1) * PITCH + up) / 2;
   return [
-    { x: -BACK_OFFSET.x, y: y - BACK_OFFSET.y, count: back },
-    { x: BACK_OFFSET.x, y, count: front },
+    { x: -x, y: y - up, count: back },
+    { x, y, count: front },
   ];
 }
 
-export function stackArt(count, owner, colorBlind, mode) {
+export function stackArt(count, owner, colorBlind, mode, index = 0) {
   const stacked = mode === 'stacks';
   const angled = mode === 'angled';
-  const unit = stacked ? DIE : SINGLE;
-  const bases = columns(stacked ? count : 1);
+  const unit = stacked ? DIE : SINGLE_WIDTH;
+  const bases = columns(stacked ? count : 1, index);
+  const base = bases.at(-1);
   const { top, ink } = stackColors(owner, colorBlind);
   return {
     unit,
-    width: unit + (bases.length === 2 ? 2 * BACK_OFFSET.x : 0),
-    height: stacked ? 22.5 + bases.at(-1).y * 2 : 37,
+    base,
+    width: unit + 2 * base.x,
+    height: stacked ? 22.5 + base.y * 2 : SINGLE_HEIGHT,
     col: owner % SHEET_COLUMNS,
     row: mode === 'number' ? null : VIEWS[mode] + (colorBlind ? 3 : 0),
     // Include the transparent margin around each view in the square crop.
     size: stacked ? 24.35 : angled ? 46.8 : 56.25,
     shadows: bases.map(({ x, y }) => ({
-      x: x + 0.107 * unit,
-      y: y + 0.45 * unit,
-      rx: 0.58 * unit,
-      ry: 0.197 * unit,
+      x: x + SHADOW.x * unit,
+      y: y + SHADOW.y * unit,
+      rx: SHADOW.rx * unit,
+      ry: SHADOW.ry * unit,
     })),
     tiles:
       mode === 'number'
         ? []
         : bases.flatMap(({ x, y, count: n }) =>
-            Array.from({ length: n }, (_, i) => ({ x, y: y - i * RISE }))
+            Array.from({ length: n }, (_, i) => ({ x, y: y - i * PITCH }))
           ),
     badge: mode === 'number' ? { fill: ink, stroke: top } : null,
     // Match the slope of the front edge of the angled die. The face-on

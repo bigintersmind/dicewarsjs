@@ -307,7 +307,7 @@ describe('SettingsPanel', () => {
     const auto = optionIn('Dice style', 'Auto');
     expect(auto.getAttribute('aria-pressed')).toBe('true');
     expect(document.getElementById(auto.getAttribute('aria-describedby')).textContent).toContain(
-      'smaller screens'
+      'smaller screens or when stacks would be hard to read'
     );
   });
 

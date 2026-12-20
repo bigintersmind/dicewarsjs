@@ -1,6 +1,6 @@
 import { FillGradient, Texture } from 'pixi.js';
 import { PLAYER_COLORS, BORDER_WIDTH } from './constants.js';
-import { stackWidth } from './stackArt.js';
+import { countWidth } from './stackLayout.js';
 
 const LIGHT = [0xc9b2ff, 0xffa28b, 0xffdd7d, 0x88e9c9, 0xa2dcff, 0xffabdf, 0xd7f28d, 0xf8c9a6];
 const SHADE = [0x9362ec, 0xf05b4e, 0xf6ab23, 0x2bbda3, 0x57a7e7, 0xe465af, 0x9bbc53, 0xbb8466];
@@ -108,8 +108,12 @@ export function paintRoutes(gfx, layout, preview, group, showConnections) {
   gfx.clear();
   if (!preview && !group) return;
   gfx.scale.set(1 / scaleX, 1 / scaleY);
-  const point = id => [centers[id].x * scaleX, centers[id].y * scaleY];
-  const width = stackWidth(scaleX, scaleY);
+  // Aim at the middle of each visible stack, including a partial rear column.
+  const point = id => {
+    const center = layout.sizes?.[id]?.center ?? centers[id];
+    return [center.x * scaleX, center.y * scaleY];
+  };
+  const width = countWidth(scaleX, scaleY);
   const unit = width / 37;
 
   function link([a, b], dashed) {
@@ -182,9 +186,10 @@ function fitAttackArrow(
     );
     for (let id = 1; id < centers.length; id++) {
       if (!centers[id]) continue;
-      const dx = Math.abs(centers[id].x * scaleX - cx);
-      const dy = Math.abs(centers[id].y * scaleY - cy);
       const box = sizes[id];
+      const center = box?.center ?? centers[id];
+      const dx = Math.abs(center.x * scaleX - cx);
+      const dy = Math.abs(center.y * scaleY - cy);
       room = Math.min(
         room,
         Math.max(dx - (box?.width ?? width) / 2, dy - (box?.height ?? width) / 2)

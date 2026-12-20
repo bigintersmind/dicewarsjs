@@ -1,6 +1,7 @@
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
-import { STACK_BOX, stackArt, stackColors, stackWidth } from '../../src/renderer/stackArt.js';
+import { STACK_BOX, stackArt, stackColors } from '../../src/renderer/stackArt.js';
+import { BACK_COLUMNS, countWidth } from '../../src/renderer/stackLayout.js';
 import { contrast, relativeLuminance } from '../helpers/contrast.js';
 
 it.each([true, false])('cycles the palette in ten-seat replays (color-blind %s)', colorBlind => {
@@ -39,21 +40,32 @@ describe('Tabletop dice palettes', () => {
 
 describe('stack artwork', () => {
   const counts = Array.from({ length: MAX_DICE }, (_, i) => i + 1);
-  it.each(counts)('shows %i whole dice in columns of at most four', count => {
-    const { tiles, shadows, width, height, label } = stackArt(count, 0, false, 'stacks');
-    expect(tiles).toHaveLength(count);
-    expect(label).toBeNull();
-    expect(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size).toBe(count);
-    expect(tiles.filter(t => t.x >= 0)).toHaveLength(Math.min(count, 4));
-    expect(tiles.filter(t => t.x < 0)).toHaveLength(Math.max(count - 4, 0));
-    expect(shadows).toHaveLength(count > 4 ? 2 : 1);
-    expect(width / 2).toBeLessThanOrEqual(-STACK_BOX.x);
-    expect(height / 2).toBeLessThanOrEqual(-STACK_BOX.y);
-    for (const { x, y, rx, ry } of shadows) {
-      expect(x + rx).toBeLessThanOrEqual(STACK_BOX.x + STACK_BOX.width);
-      expect(y + ry).toBeLessThanOrEqual(STACK_BOX.y + STACK_BOX.height);
+  const columns = BACK_COLUMNS.flatMap((_, index) => counts.map(count => [count, index]));
+  it.each(columns)(
+    'shows %i whole dice in columns of at most four with offset %i',
+    (count, index) => {
+      const { tiles, shadows, width, height, label, base } = stackArt(
+        count,
+        0,
+        false,
+        'stacks',
+        index
+      );
+      expect(tiles.at(-Math.min(count, 4))).toEqual({ x: base.x, y: base.y });
+      expect(tiles).toHaveLength(count);
+      expect(label).toBeNull();
+      expect(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size).toBe(count);
+      expect(tiles.filter(t => t.x >= 0)).toHaveLength(Math.min(count, 4));
+      expect(tiles.filter(t => t.x < 0)).toHaveLength(Math.max(count - 4, 0));
+      expect(shadows).toHaveLength(count > 4 ? 2 : 1);
+      expect(width / 2).toBeLessThanOrEqual(-STACK_BOX.x);
+      expect(height / 2).toBeLessThanOrEqual(-STACK_BOX.y);
+      for (const { x, y, rx, ry } of shadows) {
+        expect(x + rx).toBeLessThanOrEqual(STACK_BOX.x + STACK_BOX.width);
+        expect(y + ry).toBeLessThanOrEqual(STACK_BOX.y + STACK_BOX.height);
+      }
     }
-  });
+  );
 
   it.each(['stacks', 'angled', 'face-on'])(
     'addresses the %s view in each half of the sheet',
@@ -80,12 +92,9 @@ describe('stack artwork', () => {
   });
 
   it('bounds the desired piece size for desktop, portrait, and very short windows', () => {
-    expect(stackWidth(2)).toBe(44);
-    expect(stackWidth(1)).toBe(36);
-    expect(stackWidth(0.35, 0.5)).toBe(20);
-    expect(stackWidth(0.5, 0.2)).toBeLessThan(19);
-    expect(stackWidth(2, 2, true)).toBe(34);
-    expect(stackWidth(1, 1, true)).toBe(24);
-    expect(stackWidth(0.35, 0.5, true)).toBe(14.4);
+    expect(countWidth(2)).toBe(44);
+    expect(countWidth(1)).toBe(36);
+    expect(countWidth(0.35, 0.5)).toBe(20);
+    expect(countWidth(0.5, 0.2)).toBeLessThan(19);
   });
 });

@@ -21,12 +21,12 @@ export function territoryGeometry(area, border, positions) {
     const by = (next.y - v.y) * 0.3;
     outline.push(v.x + ax, v.y + ay, v.x + (ax + bx) / 4, v.y + (ay + by) / 4, v.x + bx, v.y + by);
   }
-  return { outline, center: pieceCenter(area, vertices, positions) };
+  return { outline, size: area.size, ...pieceCenters(area, vertices, positions) };
 }
 
-// Prefer an interior cell with room for the stack, even on crescent-shaped
-// lands. The engine center is still the anchor for keyboard navigation.
-function pieceCenter({ cells, centerCell }, vertices, positions) {
+// A single die wants a roomy interior cell. For two columns, start the
+// search near the middle of the land, pulled toward its safer interior.
+function pieceCenters({ cells, centerCell }, vertices, positions) {
   const cx = cell => positions.x[cell] + CELL_WIDTH / 2;
   const cy = cell => positions.y[cell] + CELL_HEIGHT / 2;
   const meanX = cells.reduce((sum, cell) => sum + cx(cell), 0) / cells.length;
@@ -49,10 +49,17 @@ function pieceCenter({ cells, centerCell }, vertices, positions) {
       chosen = cell;
     }
   }
-  return { x: cx(chosen), y: cy(chosen) };
+  const center = { x: cx(chosen), y: cy(chosen) };
+  return {
+    center,
+    stackCenter: {
+      x: 0.5 * meanX + 0.25 * (center.x + cx(centerCell)),
+      y: 0.5 * meanY + 0.25 * (center.y + cy(centerCell)),
+    },
+  };
 }
 
-/** Include the coast and a full stack at every center, so dice never move the map. */
+/** Reserve space for both views so a count or style change never moves the map. */
 export function boardBounds(geometry) {
   let left = Infinity;
   let top = Infinity;
@@ -67,10 +74,12 @@ export function boardBounds(geometry) {
       top = Math.min(top, outline[i + 1] - 5);
       bottom = Math.max(bottom, outline[i + 1] + 12);
     }
-    left = Math.min(left, center.x - 22);
-    right = Math.max(right, center.x + 22);
-    top = Math.min(top, center.y - 36);
-    bottom = Math.max(bottom, center.y + 38);
+    // A numbered die can span 60 × 54 map units. Leave extra room above
+    // for a full stack to grow upward from its fixed base.
+    left = Math.min(left, center.x - 30);
+    right = Math.max(right, center.x + 30);
+    top = Math.min(top, center.y - 54);
+    bottom = Math.max(bottom, center.y + 27);
   }
   return { left, top, width: right - left, height: bottom - top };
 }

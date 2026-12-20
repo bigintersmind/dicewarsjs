@@ -653,6 +653,33 @@ describe('attack routes and group inspection', () => {
     expect(arc().segments[0][1]).toBeLessThan(75);
   });
 
+  it('anchors navigation on the land and moves links up as the towers grow', () => {
+    const { renderer, drawn } = makeRenderer();
+    const [from, to] = drawn;
+    const bases = renderer.centers.slice();
+    const group = { ids: [from, to], links: [[from, to]] };
+    renderer.setAttackPreview(null, group, true);
+    for (const height of [24, 68]) {
+      const sizes = [];
+      for (const id of group.ids) {
+        const base = { x: bases[id].x + 8, y: bases[id].y + 10 };
+        const center = { x: base.x, y: base.y - height / 2 };
+        sizes[id] = { width: 22, height, base, center };
+      }
+      renderer.setScale(1, 1, sizes);
+      expect(renderer._routes.shapes[0].segments[0]).toEqual([
+        sizes[from].center.x,
+        sizes[from].center.y,
+        sizes[to].center.x,
+        sizes[to].center.y,
+      ]);
+      for (const id of group.ids) {
+        expect(renderer.centers[id]).toEqual(sizes[id].base);
+        expect(renderer._geometry[id].center).toEqual(bases[id]);
+      }
+    }
+  });
+
   it('routes the same pending attack around the new pieces after a style change', () => {
     const { renderer, drawn } = makeRenderer();
     const preview = battle(drawn);

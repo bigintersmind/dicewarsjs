@@ -278,8 +278,11 @@ describe('ScreenReaderAnnouncer', () => {
     });
     const { getText } = renderAnnouncer(store);
     expect(getText()).toBe(
-      'Preview. Territory 1 with 3 dice against territory 2 with 2 dice. Your chance to win is 78%. On a win, reinforcements rise from 2 to 3 dice. Choose another target or press Tab to reach Roll dice.'
+      'Preview. Territory 1 with 3 dice against territory 2 with 2 dice. Your chance to win is 78%. On a win, reinforcements rise from 2 to 3 dice. Select this target again to attack, or press Tab to reach Roll dice.'
     );
+    act(() => store.setState({ preferences: { rollOnReselect: 'off' } }));
+    expect(getText()).toContain('Choose another target or press Tab to reach Roll dice.');
+    expect(getText()).not.toContain('again to attack');
     act(() =>
       store.setState({
         selectedTo: 4,

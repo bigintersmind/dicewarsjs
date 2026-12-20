@@ -434,6 +434,19 @@ describe('SettingsPanel', () => {
     expect(pm.set).toHaveBeenCalledExactlyOnceWith('showConnections', 'on');
   });
 
+  it.each([
+    [undefined, 'On', 'Off'],
+    ['off', 'Off', 'On'],
+  ])('shows and changes the reselect shortcut with saved value %s', (saved, active, next) => {
+    const { pm } = renderPanel({}, { rollOnReselect: saved });
+    act(() => container.querySelector('button[aria-label="Settings"]').click());
+    expect(optionIn('Reselect target to roll', active).getAttribute('aria-pressed')).toBe('true');
+    const toggle = optionIn('Reselect target to roll', next);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    act(() => toggle.click());
+    expect(pm.set).toHaveBeenCalledExactlyOnceWith('rollOnReselect', next.toLowerCase());
+  });
+
   /*
    * -----------------------------------------------------------------------
    * Escape and click-outside

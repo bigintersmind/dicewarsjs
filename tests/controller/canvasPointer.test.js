@@ -14,7 +14,7 @@ import { createCanvasPointerDown } from '../../src/controller/canvasPointer.js';
 /**
  * jsdom 24 does not implement `PointerEvent`, so the events are `MouseEvent`s
  * of type `pointerdown` — carrying everything the handler actually reads
- * (`button`, `clientX/Y`, `preventDefault`), and `defaultPrevented` reflects the
+ * (`button`, `isPrimary`, `clientX/Y`, `preventDefault`), and `defaultPrevented` reflects the
  * handler's own call on an undispatched event just as it would on a live one.
  *
  * The handler is called directly rather than dispatched at a real canvas
@@ -22,8 +22,9 @@ import { createCanvasPointerDown } from '../../src/controller/canvasPointer.js';
  * handler that lost its `renderer` guard blow up on `null.hitTest` and still
  * satisfy every "nothing was called" assertion below.
  */
-function press(handler, { button = 0, clientX = 10, clientY = 20 } = {}) {
+function press(handler, { button = 0, isPrimary = true, clientX = 10, clientY = 20 } = {}) {
   const event = new MouseEvent('pointerdown', { button, clientX, clientY, cancelable: true });
+  Object.defineProperty(event, 'isPrimary', { value: isPrimary });
   handler(event);
   return event;
 }
@@ -77,6 +78,17 @@ describe('createCanvasPointerDown', () => {
     expect(deps.keyboard.focusFromPointer).not.toHaveBeenCalled();
     expect(deps.controller.handleTerritoryClick).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('ignores a second finger during a tap but accepts the next separate tap', () => {
+    const deps = makeDeps();
+    const handler = createCanvasPointerDown(deps);
+    press(handler);
+    press(handler, { isPrimary: false });
+    expect(deps.controller.handleTerritoryClick).toHaveBeenCalledExactlyOnceWith(5);
+    expect(deps.keyboard.focusFromPointer).toHaveBeenCalledOnce();
+    press(handler);
+    expect(deps.controller.handleTerritoryClick).toHaveBeenCalledTimes(2);
   });
 
   it('forwards a click on water without offering it to the focus layer', () => {

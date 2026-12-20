@@ -66,6 +66,7 @@ describe('below-board attack preview', () => {
     expect(roll()).toBeNull();
     click(area(1));
     expect(prompt()).toContain('Choose a target');
+    expect(prompt()).toContain('again to roll');
     expect(roll()).toBeNull();
     click(area(16));
     expect(find('.tt-chance strong').textContent).toBe('74%');
@@ -89,10 +90,21 @@ describe('below-board attack preview', () => {
     expect(renderer.battle.play).not.toHaveBeenCalled();
   });
 
-  it('returns keyboard focus to the previewed territory and records exactly one roll', async () => {
+  it('keeps Roll dice available and omits the shortcut hint when reselect is off', () => {
+    set({ preferences: { rollOnReselect: 'off' } });
+    click(area(1));
+    expect(prompt()).toContain('preview the attack');
+    expect(prompt()).not.toContain('again to roll');
+    click(area(16));
+    click(area(16));
+    expect(renderer.battle.play).not.toHaveBeenCalled();
+    expect(roll().textContent).toBe('Roll dice');
+  });
+
+  it.each(['Roll dice', 'Reselect'])('%s rolls once and focuses the target', async action => {
     const { history } = store.getState().gameState;
     pick();
-    const button = roll();
+    const button = action === 'Roll dice' ? roll() : area(16);
     button.focus();
     click(button);
     expect(document.activeElement).toBe(area(16));

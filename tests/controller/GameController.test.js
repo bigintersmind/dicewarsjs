@@ -2031,9 +2031,10 @@ describe('GameController', () => {
       expect(store.getState().selectedFrom).toBeNull();
     });
 
-    it('executes an attack only after the preview is confirmed', async () => {
+    it('requires Roll dice when reselecting a target is turned off', async () => {
       const { applyAction } = await import('../../src/engine/index.js');
 
+      store.setState({ preferences: { rollOnReselect: 'off' } });
       const before = store.getState();
       controller.handleTerritoryClick(1); // select from
       controller.handleTerritoryClick(2); // preview
@@ -2058,7 +2059,7 @@ describe('GameController', () => {
       });
       expect(renderer.hexGrid.setHighlight).toHaveBeenLastCalledWith('to', 2);
       expect(renderer.hexGrid.candidatesUp).toBe(true);
-      // Repeated taps, including an accidental double-click, never roll.
+      // Repeated taps leave the very same preview available to the button.
       controller.handleTerritoryClick(2);
       expect(store.getState().attackPreview).toBe(preview);
       expect(store.getState().gameState).toBe(before.gameState);
@@ -2102,7 +2103,7 @@ describe('GameController', () => {
       expect(store.getState().attackPreview.probability).toBeLessThan(first.probability);
       expect(renderer.hexGrid.setHighlight).toHaveBeenLastCalledWith('to', 4);
       expect(applyAction).not.toHaveBeenCalled();
-      await controller.confirmAttack();
+      await controller.handleTerritoryClick(4);
       expect(applyAction).toHaveBeenCalledTimes(1);
       expect(applyAction).toHaveBeenCalledWith(expect.anything(), {
         type: 'ATTACK',
@@ -2268,6 +2269,36 @@ describe('GameController', () => {
       expect(store.getState().attackPreview).toMatchObject({ from: 1, to: 2 });
     });
 
+    it('spends the preview once on reselect, even if another tap or Roll dice follows', async () => {
+      const roll = controller.handleTerritoryClick(2);
+      expect(store.getState().attackPreview).toBeNull();
+      controller.handleTerritoryClick(2);
+      controller.confirmAttack();
+      await roll;
+      expect(applyAction).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        type: 'ATTACK',
+        from: 1,
+        to: 2,
+      });
+    });
+
+    it('reads the current preference when reselecting, even before the store mirror updates', async () => {
+      let mode = 'off';
+      const managed = createGameController(store, renderer, soundManager, {
+        get: key => (key === 'rollOnReselect' ? mode : 'on'),
+        effectiveReducedMotion: () => true,
+      });
+      managed.handleTerritoryClick(1);
+      managed.handleTerritoryClick(2);
+      const preview = store.getState().attackPreview;
+      managed.handleTerritoryClick(2);
+      expect(applyAction).not.toHaveBeenCalled();
+      expect(store.getState().attackPreview).toBe(preview);
+      mode = 'on';
+      await managed.handleTerritoryClick(2);
+      expect(applyAction).toHaveBeenCalledOnce();
+    });
+
     it.each([
       { screen: 'title' },
       { animationPhase: 'battle' },
@@ -2279,6 +2310,7 @@ describe('GameController', () => {
       { settingsOpen: true },
     ])('does not roll when input is blocked by %o', blocked => {
       store.setState(blocked);
+      controller.handleTerritoryClick(2);
       controller.confirmAttack();
       expect(applyAction).not.toHaveBeenCalled();
       expect(renderer.battle.play).not.toHaveBeenCalled();
@@ -2295,9 +2327,9 @@ describe('GameController', () => {
       }
     );
 
-    it('invalidates a stale preview even if the same move is legal on another board', () => {
+    it('invalidates a stale preview on reselect even if the move is legal on another board', () => {
       store.setState({ gameState: makeGameState() });
-      controller.confirmAttack();
+      controller.handleTerritoryClick(2);
       expect(applyAction).not.toHaveBeenCalled();
       expect(store.getState()).toMatchObject({
         awaitingInput: 'selectFrom',
@@ -2380,6 +2412,7 @@ describe('GameController', () => {
       expect(renderer.hexGrid.clearSelectionHighlights).toHaveBeenCalled();
       expect(renderer.hexGrid.candidatesUp).toBe(false);
       controller.handleTerritoryClick(1);
+      controller.handleTerritoryClick(2);
       controller.confirmAttack();
       expect(applyAction).not.toHaveBeenCalled();
       expect(renderer.hexGrid.setHighlight).not.toHaveBeenCalled();

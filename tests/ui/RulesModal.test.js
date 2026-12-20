@@ -15,7 +15,7 @@ import { createGameStore } from '../../src/store/GameStore.js';
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { attackOdds } from '../../src/game/attackOdds.js';
 import { formatWinChance } from '../../src/game/attackPreview.js';
-import { BOARD_HINTS_LABEL } from '../../src/ui/SettingsPanel.jsx';
+import { BOARD_HINTS_LABEL, ROLL_ON_RESELECT_LABEL } from '../../src/ui/SettingsPanel.jsx';
 
 let container;
 /** Stand-in for the HUD's RULES button — whatever had focus before the card. */
@@ -127,7 +127,10 @@ describe('RulesModal', () => {
     const attack = RULES_SECTIONS.find(section => section.id === 'attack');
     expect(attack.body).toMatch(/at least 2 dice.*adjacent enemy/i);
     expect(attack.body).toMatch(/preview below the board.*win chance.*dice at turn end/i);
-    expect(attack.body).toMatch(/compare targets.*only Roll dice starts the attack/i);
+    expect(attack.body).toMatch(
+      /compare targets.*select the same target again or choose Roll dice/i
+    );
+    expect(attack.body).toContain(ROLL_ON_RESELECT_LABEL);
     expect(container.textContent).toContain(attack.body);
     expect(container.textContent).not.toMatch(/two clicks to attack/i);
   });

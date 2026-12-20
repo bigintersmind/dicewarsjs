@@ -22,17 +22,19 @@ import { useGameStore } from './useGameStore.js';
 import { spokenName, diceCount } from '../spokenName.js';
 
 /** Speak the same rounded odds and turn-end income as the preview panel. */
-function describePreview(preview) {
+function describePreview(preview, rollOnReselect) {
   const { from, to, attackerDice, defenderDice, probability } = preview;
   const { currentReinforcements: now, projectedReinforcements: after } = preview;
   // Readers can omit the punctuation in <1% or >99%.
   const chance = formatWinChance(probability).replace('<', 'less than ').replace('>', 'over ');
   const reward =
     now === after ? `stay at ${diceCount(now)}` : `rise from ${now} to ${diceCount(after)}`;
+  const action = rollOnReselect
+    ? 'Select this target again to attack, or press Tab to reach Roll dice.'
+    : 'Choose another target or press Tab to reach Roll dice.';
   return (
     `Preview. Territory ${from} with ${diceCount(attackerDice)} against territory ${to} with ${diceCount(defenderDice)}. ` +
-    `Your chance to win is ${chance}. On a win, reinforcements ${reward}. ` +
-    'Choose another target or press Tab to reach Roll dice.'
+    `Your chance to win is ${chance}. On a win, reinforcements ${reward}. ${action}`
   );
 }
 
@@ -54,6 +56,10 @@ export function useAnnouncer(store) {
   const selectedFrom = useGameStore(store, s => s.selectedFrom);
   const selectedTo = useGameStore(store, s => s.selectedTo);
   const attackPreview = useGameStore(store, s => s.attackPreview);
+  const rollOnReselect = useGameStore(
+    store,
+    s => Boolean(s.attackPreview) && s.preferences?.rollOnReselect !== 'off'
+  );
   const supplyGroup = useGameStore(store, s => s.supplyGroup);
   const humanEliminated = useGameStore(store, s => s.humanEliminated);
   const gameOverReason = useGameStore(store, s => s.gameOverReason);
@@ -212,7 +218,7 @@ export function useAnnouncer(store) {
 
     if (isHumanTurn && awaitingInput === 'selectTo') {
       if (attackPreview) {
-        setAnnouncement(describePreview(attackPreview));
+        setAnnouncement(describePreview(attackPreview, rollOnReselect));
         return;
       }
       /*
@@ -267,6 +273,7 @@ export function useAnnouncer(store) {
      */
     promptSource,
     attackPreview,
+    rollOnReselect,
     supplyGroup,
     /*
      * The two winnerless ends read above. Both are written in the same setState

@@ -99,6 +99,20 @@ describe('BoardFocus — the group', () => {
     expect(group().classList.contains('sr-only')).toBe(true);
   });
 
+  it('blocks held activation keys while keeping native presses and arrow repeats', () => {
+    renderBoard({ selectedFrom: 1, selectedTo: 2, attackPreview: { from: 1, to: 2 } });
+    const keydown = (key, repeat) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      button(2).dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    for (const key of ['Enter', ' ']) {
+      expect(keydown(key, false)).toBe(false);
+      expect(keydown(key, true)).toBe(true);
+    }
+    expect(keydown('ArrowRight', true)).toBe(false);
+  });
+
   it('renders one button per live territory, in ascending id', () => {
     renderBoard();
     expect(buttons().map(b => b.id)).toEqual(['dw-area-1', 'dw-area-2', 'dw-area-3']);

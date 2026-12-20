@@ -9,8 +9,8 @@
  * Tab walks the player's territories in document order. With a pending attack,
  * the target becomes the board's single tab stop and Roll dice follows it.
  * Enter and Space activate the focused button natively. A territory button's
- * click reaches `handleTerritoryClick` the same way a canvas click does. Only
- * Roll dice confirms a move.
+ * click reaches `handleTerritoryClick` the same way a canvas click does.
+ * By default, activating the previewed target again also confirms the move.
  *
  * `store.focusedAreaId` is therefore a mirror of DOM focus rather than a
  * position of its own: the `focusin` listener writes the id and paints the

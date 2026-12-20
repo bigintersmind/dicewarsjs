@@ -26,6 +26,7 @@ export const DEFAULTS = {
   boardHints: 'on', // 'on' | 'off'
   // Applies only to attack previews. Inspecting the largest group always shows its links.
   showConnections: 'on', // 'on' | 'off'
+  rollOnReselect: 'on', // 'on' | 'off'
 };
 
 const isOnOff = value => value === 'on' || value === 'off';
@@ -39,6 +40,7 @@ const VALIDATORS = {
   muted: v => typeof v === 'boolean',
   boardHints: isOnOff,
   showConnections: isOnOff,
+  rollOnReselect: isOnOff,
 };
 
 /**

@@ -1214,6 +1214,7 @@
   .tt-status p {
     margin-top: 0.4em;
     font-size: 0.94em;
+    text-wrap: balance;
   }
 }
 @media (max-width: 420px) {

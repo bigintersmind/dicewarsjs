@@ -189,6 +189,7 @@ const DEFAULT_STATE = {
     reducedMotion: 'system',
     boardHints: 'on',
     showConnections: 'on',
+    rollOnReselect: 'on',
   },
   config: {
     playerCount: 7,

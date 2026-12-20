@@ -87,7 +87,16 @@ function Status({ icon, heading, children }) {
   );
 }
 
-function TurnPrompt({ game, turn, awaiting, group, noAttacks, rolling, spectator }) {
+function TurnPrompt({
+  game,
+  turn,
+  awaiting,
+  group,
+  noAttacks,
+  rolling,
+  spectator,
+  rollOnReselect,
+}) {
   if (group) {
     const n = group.ids.length;
     return (
@@ -123,7 +132,9 @@ function TurnPrompt({ game, turn, awaiting, group, noAttacks, rolling, spectator
   if (awaiting === 'selectTo')
     return (
       <Status icon="target" heading="Choose a target">
-        Select a neighboring opponent to preview the attack.
+        {rollOnReselect
+          ? 'Select an adjacent enemy to preview, then again to roll.'
+          : 'Select an adjacent enemy to preview the attack.'}
       </Status>
     );
 
@@ -230,6 +241,7 @@ export function GameOverlay({
               noAttacks={noAttacks}
               rolling={rolling}
               spectator={human === null}
+              rollOnReselect={prefs.rollOnReselect !== 'off'}
             />
             {rolling && <div className="tt-roll-zone" ref={rollRef} aria-hidden="true" />}
             {/* Keep Clear above the dock while inspecting a pending attack.

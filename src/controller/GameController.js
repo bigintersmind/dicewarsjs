@@ -126,7 +126,7 @@ function displayNameFor(aiId) {
  * @param {Object} store - GameStore instance from createGameStore()
  * @param {import('../renderer/GameRenderer.js').GameRenderer | null} renderer
  * @param {Object | null} soundManager - Optional sound manager
- * @param {Object | null} [preferencesManager] - Optional PreferencesManager for reduced-motion
+ * @param {Object | null} [preferencesManager] - Optional PreferencesManager for motion and board controls
  * @returns {Object} GameController public API
  */
 export function createGameController(store, renderer, soundManager, preferencesManager) {
@@ -1018,19 +1018,17 @@ export function createGameController(store, renderer, soundManager, preferencesM
     return endTurn();
   }
 
+  // Read the manager directly so a change takes effect even before main.jsx
+  // updates the store's mirror. Both board options default to on.
+  function boardOptionEnabled(storeState, key) {
+    const value = preferencesManager ? preferencesManager.get(key) : storeState.preferences?.[key];
+    return value !== 'off';
+  }
+
   /** Get the visible hints from this turn's legal moves, or null when hidden. */
   function computeCandidateAreas(storeState, moves) {
-    if (!moves || storeState.supplyGroup) return null;
-    /*
-     * The preferences manager is the source of truth, exactly as isReducedMotion
-     * treats it; the store's copy is a mirror kept in sync by a main.jsx
-     * subscriber, so reading it here would quietly depend on that subscriber
-     * running first. Falls back to the mirror when no manager was supplied.
-     */
-    const hints = preferencesManager
-      ? preferencesManager.get('boardHints')
-      : (storeState.preferences?.boardHints ?? 'on');
-    if (hints === 'off') return null;
+    if (!moves || storeState.supplyGroup || !boardOptionEnabled(storeState, 'boardHints'))
+      return null;
 
     if (storeState.awaitingInput === 'selectFrom') {
       return [...new Set(moves.map(m => m.from))];
@@ -1150,7 +1148,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
   }
 
   /**
-   * Choose a source or preview a target. No board activation rolls the dice.
+   * Choose a source, preview a target or confirm the current preview.
    * @param {number} areaId - Territory under the pointer, or 0 for water.
    */
   function handleTerritoryClick(areaId) {
@@ -1174,7 +1172,11 @@ export function createGameController(store, renderer, soundManager, preferencesM
       renderer?.hexGrid?.setHighlight('from', areaId);
       refreshCandidateHighlights(moves);
     } else {
-      if (s.awaitingInput !== 'selectTo' || areaId === s.selectedTo) return;
+      if (s.awaitingInput !== 'selectTo') return;
+      if (areaId === s.selectedTo) {
+        if (boardOptionEnabled(s, 'rollOnReselect')) return confirmAttack();
+        return;
+      }
       const preview = getAttackPreview(state, s.selectedFrom, areaId);
       if (!preview) return;
       previewBoards.set(preview, state);

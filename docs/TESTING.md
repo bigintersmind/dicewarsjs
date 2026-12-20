@@ -189,8 +189,11 @@ settings die, set **Theme: light**, and go through the whole loop:
 5. **Your turn** should highlight playable stacks. Select a source and compare
    targets. Check both counts, odds, the attack arrow, solid and dashed links,
    and projected reinforcements. Inspect Largest group, dismiss it and check
-   that the same preview returns. Clear with Escape or water, then attack
-   from the keyboard using Tab to reach Roll dice. Verify E ends the turn.
+   that the same preview returns. Reselect that target to roll once. Try
+   holding Enter on a new target to check it only previews. Turn off
+   **Reselect target to roll** in Settings and verify that selecting the
+   target again leaves the preview open. Clear with Escape or water, then
+   attack using Tab to reach Roll dice. Verify E ends the turn.
 6. **Game over** — the heading, the subtitle, and the button row: HOME and HOW
    TO PLAY always, HISTORY when the game left a replay, and SPECTATE when you
    were the one eliminated — the usual way a tester gets here. Fastest route: 2

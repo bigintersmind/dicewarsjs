@@ -99,11 +99,9 @@ const DICE_DISPLAY_OPTIONS = [
   { value: 'number', label: 'Number' },
 ];
 
-/*
- * The board-hints row is named verbatim in the HOW TO PLAY card ("Settings →
- * Board hints turns that off"), so the two share the string rather than drift.
- */
+// How to play refers to these Settings rows by name.
 export const BOARD_HINTS_LABEL = 'Board hints';
+export const ROLL_ON_RESELECT_LABEL = 'Reselect target to roll';
 
 const SPEED_OPTIONS = [
   { value: 0.5, label: '0.5x' },
@@ -421,6 +419,13 @@ export function SettingsPanel({ store, preferencesManager, tabletop = false }) {
             options={ON_OFF_OPTIONS}
             value={prefs.showConnections ?? PREF_DEFAULTS.showConnections}
             onSelect={v => setPref('showConnections', v)}
+          />
+
+          <OptionGroup
+            label={ROLL_ON_RESELECT_LABEL}
+            options={ON_OFF_OPTIONS}
+            value={prefs.rollOnReselect ?? PREF_DEFAULTS.rollOnReselect}
+            onSelect={v => setPref('rollOnReselect', v)}
           />
 
           {/* Player-facing polarity: SOUND ON means audible (muted: false). */}

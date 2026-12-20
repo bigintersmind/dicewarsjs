@@ -554,6 +554,9 @@ describe('KeyboardController', () => {
       fireKey('ArrowRight');
       expect(document.activeElement).toBe(areaButton(2));
       activate(' ');
+      expect(store.getState().attackPreview).toMatchObject({ from: 1, to: 2 });
+      // Switching to button-only confirmation also applies to the current preview.
+      act(() => store.setState({ preferences: { rollOnReselect: 'off' } }));
       activate('Enter');
       expect(store.getState().attackPreview).toMatchObject({ from: 1, to: 2 });
       fireKey('ArrowDown');

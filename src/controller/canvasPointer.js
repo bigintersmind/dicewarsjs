@@ -48,7 +48,9 @@ export function createCanvasPointerDown({ renderer, keyboard, controller }) {
      * the menu is the player's to have — a secondary press simply does nothing
      * to the board.
      */
-    if (e.button !== 0) return;
+    // Every finger reports button 0. A second finger in the same gesture
+    // must not confirm the preview opened by the first one.
+    if (e.button !== 0 || e.isPrimary === false) return;
 
     const areaId = renderer.hitTest(e.clientX, e.clientY);
 

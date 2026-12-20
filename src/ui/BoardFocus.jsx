@@ -276,6 +276,10 @@ export function BoardFocus({ store, onSelect }) {
   return (
     <div
       role="application"
+      onKeyDown={event => {
+        // Holding a key through the preview must never confirm an attack.
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+      }}
       aria-label={
         supplyGroup
           ? 'Game board. Arrow keys explore your largest connected group. Escape returns to play.'

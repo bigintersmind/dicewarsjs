@@ -18,6 +18,7 @@ describe('PreferencesManager', () => {
         muted: false,
         boardHints: 'on',
         showConnections: 'on',
+        rollOnReselect: 'on',
       });
       pm.destroy();
     });
@@ -162,12 +163,13 @@ describe('PreferencesManager', () => {
         muted: false,
         boardHints: 'on',
         showConnections: 'on',
+        rollOnReselect: 'on',
       });
       pm.destroy();
     });
   });
 
-  describe.each(['boardHints', 'showConnections'])('%s', key => {
+  describe.each(['boardHints', 'showConnections', 'rollOnReselect'])('%s', key => {
     it('defaults to on and round-trips a valid value through localStorage', () => {
       const pm = createPreferencesManager();
       expect(pm.get(key)).toBe('on');
@@ -203,7 +205,11 @@ describe('PreferencesManager', () => {
   it('keeps board hints and preview connections independent when upgrading older preferences', () => {
     localStorage.setItem('dicewars_prefs', JSON.stringify({ boardHints: 'off' }));
     const pm = createPreferencesManager();
-    expect(pm.getAll()).toMatchObject({ boardHints: 'off', showConnections: 'on' });
+    expect(pm.getAll()).toMatchObject({
+      boardHints: 'off',
+      showConnections: 'on',
+      rollOnReselect: 'on',
+    });
     pm.set('showConnections', 'off');
     expect(pm.get('boardHints')).toBe('off');
     pm.set('boardHints', 'on');

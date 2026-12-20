@@ -37,7 +37,7 @@ import {
   ReinforceFigure,
   TipsFigure,
 } from './rulesArt.jsx';
-import { BOARD_HINTS_LABEL } from './SettingsPanel.jsx';
+import { BOARD_HINTS_LABEL, ROLL_ON_RESELECT_LABEL } from './SettingsPanel.jsx';
 
 /**
  * The reference itself. `body` is a paragraph; `bullets` is a list. Kept here
@@ -57,7 +57,7 @@ export const RULES_SECTIONS = [
     eyebrow: 'Attack',
     heading: 'Preview before you roll',
     Figure: AttackFigure,
-    body: 'Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and dice at turn end before and after a capture. Compare targets freely. Only Roll dice starts the attack.',
+    body: `Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and dice at turn end before and after a capture. Choose another enemy to compare targets. By default, select the same target again or choose Roll dice to attack. Turn off “${ROLL_ON_RESELECT_LABEL}” in Settings to require the button.`,
   },
   {
     id: 'battle',

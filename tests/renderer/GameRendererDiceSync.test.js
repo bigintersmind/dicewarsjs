@@ -157,6 +157,17 @@ describe('GameRenderer init() dice-display sync', () => {
   });
 });
 
+describe('GameRenderer touch gestures', () => {
+  it('allows pinch zoom after Pixi sets up the canvas', async () => {
+    const renderer = new GameRenderer();
+    const canvas = document.createElement('canvas');
+    canvas.style.touchAction = 'none';
+    await renderer.init(canvas);
+    expect(canvas.style.touchAction).toBe('manipulation');
+    renderer.destroy();
+  });
+});
+
 describe('GameRenderer init() completion flag', () => {
   // The start guard reads this flag — GameController.startNewGame refuses to
   // start on `!renderer.initialized` (#211 item 14), so it is a contract now.

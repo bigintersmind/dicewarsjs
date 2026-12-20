@@ -6,7 +6,10 @@
 export function fitViewport(root, view = window) {
   const viewport = view.visualViewport;
   const resize = () => {
-    const height = Math.min(view.innerHeight, viewport?.height || view.innerHeight);
+    // Pinching magnifies a portion of the layout. Keep its controls and
+    // hit targets in place instead of reflowing them under the fingers.
+    const visible = viewport && viewport.height * (viewport.scale || 1);
+    const height = Math.min(view.innerHeight, visible || view.innerHeight);
     // A hidden web view can briefly report zero during a rotation.
     if (height > 0) root.style.setProperty('--dw-visible-height', `${height}px`);
   };

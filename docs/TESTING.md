@@ -223,12 +223,16 @@ On **map preview**, verify that Back, Play and New Map are visible and tappable
 without scrolling. Test with the browser toolbar open and closed, including a
 page taller than the visible area (for example, 956 CSS pixels with 837 visible).
 The board should move with the setup summary and stay above it. Try New Map,
-rotate the phone, then choose Play. Repeat on Daily Conquest, which omits New Map.
+rotate the phone, then choose Play. At normal zoom, check that the board
+fills the available width without forcing the page wider than the phone.
+Repeat on Daily Conquest, which omits New Map.
 
 1. **HUD.** Check that all eight badges and land counts fit, and that opening
    the turn order shows every player's stats. The board should stay in the
    same position when selecting, previewing, inspecting and rolling. Rotate
-   the device and check the controls again. Test a rapid double tap on both
+   the device and check the controls again. With a target previewed, begin a
+   pinch on the target and pan. The preview should stay open. Tap the enlarged
+   target once to roll, then zoom out. Test a rapid double tap on both
    Clear and Roll dice with reduced motion on and 4× speed. Neither should
    trigger End turn. Check the keyboard path through Settings and the rules
    card back to the board.

@@ -133,7 +133,7 @@ async function main() {
   if (canvas) {
     canvas.addEventListener(
       'pointerdown',
-      createCanvasPointerDown({ renderer: gameRenderer, keyboard, controller })
+      createCanvasPointerDown({ renderer: gameRenderer, keyboard, controller, store })
     );
   }
 

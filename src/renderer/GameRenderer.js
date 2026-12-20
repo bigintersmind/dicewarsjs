@@ -96,6 +96,9 @@ export class GameRenderer {
         resolution: window.devicePixelRatio || 1,
       });
 
+      // Pixi sets an inline touch-action of none. Leave pinch zoom and
+      // panning to the browser while keeping double taps on the game board.
+      canvas.style.touchAction = 'manipulation';
       this._canvas = canvas;
       this._rendering = true;
       this.app.stage.addChild(this.root);

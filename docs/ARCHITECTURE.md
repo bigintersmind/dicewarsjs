@@ -75,8 +75,13 @@ projection joins every distinct friendly component adjacent to the target
 once and compares the resulting size with the existing largest group.
 Inspecting that group temporarily hides the attack. Returning restores it.
 
+`index.html` caps the canvas at the window bounds so Pixi's initial or
+pre-rotation pixel width cannot enlarge the mobile viewport it measures.
 `src/ui/fitViewport.js` limits the UI to the smaller of the canvas window and
-the visible viewport as browser controls open and close. Map preview reserves
+the visible viewport as browser controls open and close. Pinch zoom preserves
+the layout in CSS pixels. The canvas allows native panning and pinch zoom.
+`canvasPointer.js` waits for touch release on the same store snapshot and
+discards drags, multi-touch and cancelled gestures. Map preview reserves
 room for its buttons before sizing the map. The playing screen takes over
 with separate map and dice slots in `src/ui/tabletop.css`.
 `GameRenderer` observes those boxes,

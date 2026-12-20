@@ -23,7 +23,6 @@
       color-mix(in srgb, var(--ui-table-ocean) 49%, var(--ui-body-bg)) 39%,
       var(--ui-body-bg) 91%
     );
-  touch-action: manipulation;
 }
 
 .dw-table,

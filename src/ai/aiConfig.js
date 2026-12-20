@@ -13,6 +13,8 @@
  * staying hidden on the arena side — the two registries' hidden sets intentionally differ.
  */
 
+import { adaptModernBot } from '../arena/modernBotAdapter.js';
+
 // Loader functions for each AI strategy using dynamic import
 export const load_ai_default = async () => (await import('./ai_default.js')).ai_default;
 export const load_ai_defensive = async () => (await import('./ai_defensive.js')).ai_defensive;
@@ -27,7 +29,7 @@ export const load_ai_expectimax = async () => (await import('./ai_expectimax.js'
  * `adaptModernBot` — the same reverse adapter community bots use. That tags them
  * `__modernBot` so the in-game `runAI` loop drives them with a sanitized BotState
  * instead of a legacy game view (which they cannot read — an unwrapped modern bot would
- * throw every turn). The arena/tournament screens use the RAW bots from `builtInBots.js`,
+ * throw every turn). The arena/tournament screens use the raw bots from `competitiveBots.js`,
  * whose consumers already call `fn(botState)` directly, so no wrapper is needed there.
  *
  * Each persona ships its own weights: Conqueror the encoding-v3 net ([D-31], the strongest
@@ -37,17 +39,14 @@ export const load_ai_expectimax = async () => (await import('./ai_expectimax.js'
  */
 export const load_ai_conqueror = async () => {
   const { ai_conqueror } = await import('./ai_conqueror.js');
-  const { adaptModernBot } = await import('../arena/modernBotAdapter.js');
   return adaptModernBot(ai_conqueror, 'ai_conqueror');
 };
 export const load_ai_blitz = async () => {
   const { ai_blitz } = await import('./ai_blitz.js');
-  const { adaptModernBot } = await import('../arena/modernBotAdapter.js');
   return adaptModernBot(ai_blitz, 'ai_blitz');
 };
 export const load_ai_survivor = async () => {
   const { ai_survivor } = await import('./ai_survivor.js');
-  const { adaptModernBot } = await import('../arena/modernBotAdapter.js');
   return adaptModernBot(ai_survivor, 'ai_survivor');
 };
 

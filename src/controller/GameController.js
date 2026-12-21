@@ -1789,7 +1789,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
     const storeState = store.getState();
     if (storeState.awaitingInput === null) return;
     const startId = gameStartId;
-    return endTurn().catch(err => failTurn(err, startId, 'End turn'));
+    // Not returned: a caller that wraps this in a synchronous act() must not be handed a promise.
+    endTurn().catch(err => failTurn(err, startId, 'End turn'));
   }
 
   /** Apply END_TURN action and advance to next player. */

@@ -28,7 +28,7 @@ npm run benchmark-bot -- bots/<file>.js --games 200
 npm run arena
 ```
 
-This runs the player-visible built-in bots for 100 games and prints an ELO ranking table. The in-game **Arena** and **Tournament** screens show the same bots; to see your own bot ranked against them, submit it as described in [Submitting your bot](../docs/BOT_GUIDE.md#submitting-your-bot).
+This runs the player-visible built-in bots for 100 games and prints an ELO ranking table. The in-game **Arena** and **Tournament** screens show the same bots; to rank your own bot against them, use `benchmark-bot` above.
 
 ## Write Your Own
 
@@ -41,7 +41,6 @@ Your bot is a function body that receives a `state` parameter:
 - `state.players`: all player stats
 - Return `{ from, to }` to attack, or `null` to end your turn
 
-## Submit Your Bot
+## Share Your Bot
 
-- Open an issue using the **Bot Submission** template
-- Or add your bot file here and open a PR
+Add your bot file here and open a pull request. The game and the daily tournament run the built-in bots only, so a bot in this folder is an example for other authors.

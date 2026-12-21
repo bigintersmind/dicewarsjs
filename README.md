@@ -16,7 +16,7 @@ On a phone, pinch to zoom and drag to pan. Settings lets you change the dice sty
 
 ## Other ways to play
 
-- **Custom** lets you mix built-in and community bots, repeat opponents, or give yourself extra dice. Lucky and Very lucky drop the lowest one or two rolls on both attack and defense. Presets and competitive games always use fair dice.
+- **Custom** lets you choose each opponent, repeat one, or give yourself extra dice. Lucky and Very lucky drop the lowest one or two rolls on both attack and defense. Presets and competitive games always use fair dice.
 - [**Daily Conquest**](docs/DAILY_CONQUEST.md) gives everyone the same board and opponents at midnight UTC. Your first finish counts toward your streak. Share it, post it to the leaderboard where enabled, or practice again.
 - **Arena** ranks bots by Elo and win rate. **Tournament** offers round robin and elimination. Watch a match from either screen or the published **Leaderboard**.
 - **History** lets you step through a finished game, watch at up to 8× speed or copy a replay link. Restart an ordinary game to try the same opening again.
@@ -41,7 +41,7 @@ npm run benchmark-bot -- bots/my-bot.js
 npm run arena -- --bots Default,Adaptive --games 50
 ```
 
-The [Bot Guide](docs/BOT_GUIDE.md) covers the SDK and [daily tournament submissions](docs/BOT_GUIDE.md#submitting-your-bot). For built-in opponents, see the [AI developer guide](docs/ai/DEVELOPER_GUIDE.md) and [self-play training notes](docs/ml-bot/).
+The [Bot Guide](docs/BOT_GUIDE.md) covers the SDK. For built-in opponents, see the [AI developer guide](docs/ai/DEVELOPER_GUIDE.md) and [self-play training notes](docs/ml-bot/).
 
 ## Contributing
 

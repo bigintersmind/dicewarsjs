@@ -1,6 +1,6 @@
 # Built-in opponents
 
-For a community bot, start with the [Bot Guide](../BOT_GUIDE.md). It covers the public `BotState` interface, example strategies and submissions. This guide covers changing the game itself.
+To write a bot of your own, start with the [Bot Guide](../BOT_GUIDE.md). It covers the public `BotState` interface and example strategies. This guide covers changing the game itself.
 
 ## Choosing an example
 

@@ -10,7 +10,6 @@ import { cliArgs, integerArg, ROOT, cliError, printTable, displayPath } from './
 
 const data = path.join(ROOT, 'public', 'data');
 const replayDir = path.join(data, 'replays');
-const communityDir = path.join(ROOT, 'community-bots');
 const leaderboardPath = path.join(data, 'leaderboard.json');
 const historyPath = path.join(data, 'tournament-history.json');
 const maxReplays = 10;
@@ -28,21 +27,15 @@ function readJson(file, fallback) {
 // Read and check the previous results before replacing any published data.
 const history = readJson(historyPath, []);
 const last = readJson(leaderboardPath, { bots: [] });
-const registry = readJson(path.join(communityDir, 'registry.json'), []);
-if (!Array.isArray(history) || !Array.isArray(last?.bots) || !Array.isArray(registry)) {
-  cliError('Invalid tournament history, leaderboard or community registry.');
+if (!Array.isArray(history) || !Array.isArray(last?.bots)) {
+  cliError('Invalid tournament history or leaderboard.');
 }
 const previous = {
   tournamentCount: last.tournamentCount ?? 0,
   totalGamesPlayed: last.totalGamesPlayed ?? 0,
   ratings: Object.fromEntries(last.bots.map(bot => [bot.name, bot.elo])),
 };
-const { bots, authorByName } = buildTournamentField({
-  registry,
-  communityDir,
-  onWarn: console.warn,
-  onLoad: name => console.log(`  Loaded community bot: ${name}`),
-});
+const bots = buildTournamentField();
 const names = bots.map(bot => bot.name);
 console.log(`Running tournament: ${gameCount} games with ${bots.length} bots`);
 
@@ -86,7 +79,6 @@ const replays = recordings.map(({ metadata }, i) => ({
 const { leaderboard, entry, excluded } = tournamentReport({
   result,
   previous,
-  authorByName,
   replays,
   updatedAt: today.toISOString(),
 });

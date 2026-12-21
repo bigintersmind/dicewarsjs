@@ -8,7 +8,6 @@ import {
   isValidAttack,
 } from '../../src/engine/index.js';
 import { getAIImplementation } from '../../src/ai/aiConfig.js';
-import { loadCommunityBot, getCommunityBotList } from '../../src/arena/communityBots.js';
 import * as journal from '../../src/game/matchJournal.js';
 import * as replayFormat from '../../src/arena/replayFormat.js';
 
@@ -27,10 +26,6 @@ vi.mock('../../src/engine/index.js', async original => {
 vi.mock('../../src/ai/aiConfig.js', async original => ({
   ...(await original()),
   getAIImplementation: vi.fn(),
-}));
-vi.mock('../../src/arena/communityBots.js', () => ({
-  getCommunityBotList: vi.fn(),
-  loadCommunityBot: vi.fn(),
 }));
 
 // 1 and 3 form a group, next to 2. Capturing 2 opens a route to 4.
@@ -338,33 +333,17 @@ describe('game setup', () => {
 });
 
 describe('bot loading', () => {
-  it('runs a community bot on a sanitized board and uses its registry name', async () => {
-    const community = vi.fn(() => null);
-    getCommunityBotList.mockReturnValue([{ id: 'tester/connector', name: 'Connector' }]);
-    loadCommunityBot.mockReturnValue(community);
-    await play({ spectator: true, aiAssignments: ['community:tester/connector', 'ai_default'] });
-    expect(loadCommunityBot).toHaveBeenCalledWith('tester/connector');
-    expect(state().playerNames).toEqual(['Connector', 'Balanced AI']);
-    const [board] = community.mock.calls[0];
-    expect(board.myPlayer).toBe(0);
-    expect(board).not.toHaveProperty('rngState');
-  });
-
-  it.each([
-    ['community:broken/bot', 'community bot "broken/bot"'],
-    ['ai_conqueror', '"Conqueror"'],
-  ])('names and plays the fallback when %s cannot load', async (id, label) => {
+  it('names and plays the fallback when a bot cannot load', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    if (id.startsWith('community:')) loadCommunityBot.mockImplementationOnce(fail);
-    else getAIImplementation.mockRejectedValueOnce(failure);
+    getAIImplementation.mockRejectedValueOnce(failure);
     nextPosition({ first: 1 });
-    await play({ playerCount: 3, aiAssignments: [null, id, 'ai_blitz'] });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining(id), failure);
+    await play({ playerCount: 3, aiAssignments: [null, 'ai_conqueror', 'ai_blitz'] });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('ai_conqueror'), failure);
     expect(getAIImplementation).toHaveBeenCalledWith('ai_default');
     expect(state()).toMatchObject({
       screen: 'playing',
       playerNames: ['You', 'Balanced AI', 'Blitz'],
-      aiLoadWarnings: [`Player 2: ${label} could not load. Using Balanced AI instead.`],
+      aiLoadWarnings: ['Player 2: "Conqueror" could not load. Using Balanced AI instead.'],
     });
     expect(bot).toHaveBeenCalledOnce();
   });

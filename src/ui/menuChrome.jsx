@@ -26,12 +26,12 @@ export function MenuScreen({ title, subtitle, children }) {
         </div>
         {children}
         <a
-          className="hub-submit"
-          href={`${REPO_URL}/blob/master/docs/BOT_GUIDE.md#submitting-your-bot`}
+          className="hub-guide"
+          href={`${REPO_URL}/blob/master/docs/BOT_GUIDE.md`}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Submit a bot on GitHub
+          Write your own bot
           <TableIcon name="external" />
         </a>
       </div>

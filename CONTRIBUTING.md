@@ -19,11 +19,9 @@ npm run test:benchmark
 
 See [testing](docs/TESTING.md) for targeted runs and manual checks, and [continuous integration](docs/CI_CD.md) for smoke tests and deployment.
 
-## Submit a bot to the online arena
+## Share a bot
 
-Follow the [submission guide](community-bots/README.md#submit-your-bot) to register
-your bot and run the same validation as CI. The [Bot Guide](docs/BOT_GUIDE.md)
-explains the input, legal moves and how to benchmark against the built-in bots.
+The [Bot Guide](docs/BOT_GUIDE.md) explains the input, legal moves and how to benchmark against the built-in bots. The game and the daily tournament run the built-in bots only. To share a bot, open a pull request that adds it to [bots/](bots/) as an example.
 
 ## Getting Help
 

@@ -35,8 +35,8 @@ select the light theme and go through the whole loop.
    Choose New map and verify the starting position describes the new board.
    AI vs AI should identify the opening color and offer Watch.
    To check the fallback notice, go offline in DevTools after the home
-   screen loads, choose a previously unused persona or community bot under
-   Custom, apply and choose Preview map. The bot should fall back to the
+   screen loads, choose a previously unused persona under Custom, apply and
+   choose Preview map. The bot should fall back to the
    default and the preview should tell you which seat changed.
 4. **An AI turn** should mark the current seat, name the bot and show each
    attack in the dock below the board. The map changes when the dice settle.
@@ -104,7 +104,7 @@ Repeat on Daily Conquest, which omits New map.
    choose Watch, then go back. The same entry should be open and focused.
 3. **Replays.** Try step forward, play, pause, speed, the position slider,
    Restart and the player list. Jump to the end and step backward. Check
-   a ten-player match. Open a copied link in a new tab and return home.
+   a seven-player Notable match. Open a copied link in a new tab and return home.
    A truncated link should show an error and leave setup usable.
 4. **Touch and Settings.** Check the edges of each hit area and the last
    preference in the scrollable panel. Include home at 668×468 and a game

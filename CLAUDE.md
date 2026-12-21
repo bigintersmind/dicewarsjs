@@ -18,7 +18,7 @@ npm run lint            # ESLint 10 includes JSX support (lint:fix applies fixes
 npm run format:check    # prettier --check . as CI runs it (format writes)
 ```
 
-Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean win%/ELO with 95% CIs), `new-bot`, `validate-bot`, `benchmark-bot`, `validate-community-bots`, `tournament` (built-in plus community bots; persists ELO and the leaderboard). ML scripts are under [ML bot pipeline](#ml-bot-pipeline).
+Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean win%/ELO with 95% CIs), `new-bot`, `validate-bot`, `benchmark-bot`, `tournament` (the playable field; persists ELO and the leaderboard). ML scripts are under [ML bot pipeline](#ml-bot-pipeline).
 
 **Before calling a task done**, `npm test`, `npm run lint` and `npm run build` pass, and `npm run test:coverage` stays above the thresholds in `vite.config.js`. New behavior comes with tests. The default suite includes a 36-game checkpoint smoke test. Run `CURVE_ACCEPTANCE=1 npx vitest run tests/scripts/strengthCurveE2E.test.js` for the full 810-game strength regression check.
 
@@ -33,11 +33,11 @@ Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean wi
 - `src/store/GameStore.js`: observable store (shallow-merge `setState`, error-isolated subscribers) shared by controller, renderer and UI. Use `useGameStore(store, s => [s.first, s.second])` for a fixed tuple of related state values. Selectors read only the store.
 - `src/renderer/`: PixiJS (`GameRenderer`, `HexGridRenderer`, `DiceRenderer`, `BattleAnimation`, `themes.js`). `src/ui/`: Preact screens and HUD, routed by `App.jsx`. `src/audio/SoundManager.js`: Web Audio, lazy `AudioContext`.
 - `src/game/` + `server/daily-leaderboard/`: Daily Conquest (`docs/DAILY_CONQUEST.md`). The leaderboard is a Cloudflare Worker + D1, off unless `VITE_DAILY_LEADERBOARD_URL` is set.
-- `bots/`: sample bots. [`community-bots/registry.json`](community-bots/registry.json) holds all community bot metadata. See [submissions](community-bots/README.md). `ml/`: Python trainers.
+- `bots/`: sample bots, which `npm run new-bot` copies. Nothing loads the folder by itself: the game and the daily tournament run only the bots in `src/ai/`, and the suite names the four templates it plays. `ml/`: Python trainers.
 
 ## Bots
 
-Hand-written bots in `src/ai/` use the legacy game-object interface: they attack by setting `game.area_from` and `game.area_to`, and return 0 to end the turn. The policy bots (`ai_bc`, `ai_ppo` and the personas built by `makePolicyBot.js`), arena bots and community bots use the interface in `docs/BOT_GUIDE.md`: `(state) => { from, to } | null`. Randomness comes only from `game.random()` / `state.random()`, a seeded per-decision stream; `Math.random` breaks same-seed reproducibility (#151).
+Hand-written bots in `src/ai/` use the legacy game-object interface: they attack by setting `game.area_from` and `game.area_to`, and return 0 to end the turn. The policy bots (`ai_bc`, `ai_ppo` and the personas built by `makePolicyBot.js`) and arena bots use the interface in `docs/BOT_GUIDE.md`: `(state) => { from, to } | null`. Randomness comes only from `game.random()` / `state.random()`, a seeded per-decision stream; `Math.random` breaks same-seed reproducibility (#151).
 
 Two registries hide bots independently, and the sets differ on purpose: `hidden` in `src/ai/aiConfig.js` keeps a bot out of the game-setup picker, and `hidden` in `src/arena/competitiveRoster.js` keeps it off the competitive surfaces (arena, tournament, leaderboard).
 

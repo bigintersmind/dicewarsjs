@@ -1,75 +1,5 @@
 [
   {
-    "date": "2026-09-26",
-    "gamesPlayed": 100,
-    "failedGames": 0,
-    "botCount": 10,
-    "champion": "Conqueror",
-    "standings": [
-      {
-        "name": "Conqueror",
-        "elo": 1379,
-        "wins": 41,
-        "errors": 0
-      },
-      {
-        "name": "Lookahead",
-        "elo": 1273,
-        "wins": 5,
-        "errors": 0
-      },
-      {
-        "name": "Blitz",
-        "elo": 1269,
-        "wins": 28,
-        "errors": 0
-      },
-      {
-        "name": "Strategist",
-        "elo": 1248,
-        "wins": 4,
-        "errors": 0
-      },
-      {
-        "name": "Survivor",
-        "elo": 1228,
-        "wins": 17,
-        "errors": 0
-      },
-      {
-        "name": "Adaptive",
-        "elo": 1139,
-        "wins": 1,
-        "errors": 0
-      },
-      {
-        "name": "Connector (bigintersmind)",
-        "elo": 1133,
-        "wins": 2,
-        "errors": 0
-      },
-      {
-        "name": "Giant Slayer (bigintersmind)",
-        "elo": 1114,
-        "wins": 0,
-        "errors": 0
-      },
-      {
-        "name": "Berserker (bigintersmind)",
-        "elo": 1065,
-        "wins": 0,
-        "errors": 0
-      },
-      {
-        "name": "Default",
-        "elo": 1057,
-        "wins": 0,
-        "errors": 0
-      }
-    ],
-    "flagged": []
-  },
-  {
     "date": "2026-09-27",
     "gamesPlayed": 100,
     "failedGames": 0,
@@ -6294,6 +6224,58 @@
         "name": "Berserker (bigintersmind)",
         "elo": 1006,
         "wins": 0,
+        "errors": 0
+      }
+    ],
+    "flagged": []
+  },
+  {
+    "date": "2026-12-21",
+    "gamesPlayed": 100,
+    "failedGames": 0,
+    "botCount": 7,
+    "champion": "Conqueror",
+    "standings": [
+      {
+        "name": "Conqueror",
+        "elo": 1374,
+        "wins": 29,
+        "errors": 0
+      },
+      {
+        "name": "Survivor",
+        "elo": 1359,
+        "wins": 25,
+        "errors": 0
+      },
+      {
+        "name": "Blitz",
+        "elo": 1294,
+        "wins": 30,
+        "errors": 0
+      },
+      {
+        "name": "Lookahead",
+        "elo": 1290,
+        "wins": 8,
+        "errors": 0
+      },
+      {
+        "name": "Strategist",
+        "elo": 1223,
+        "wins": 4,
+        "errors": 0
+      },
+      {
+        "name": "Adaptive",
+        "elo": 1142,
+        "wins": 1,
+        "errors": 0
+      },
+      {
+        "name": "Default",
+        "elo": 1044,
+        "wins": 1,
         "errors": 0
       }
     ],

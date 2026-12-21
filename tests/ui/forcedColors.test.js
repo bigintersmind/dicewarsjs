@@ -165,6 +165,30 @@ describe('Selected and current states under forced colours (#247)', () => {
     );
   });
 
+  it('opts a Highlight fill out of forced colours and sets its text and shadow', () => {
+    // Left to adjust, Chromium paints a Canvas backplate behind the label, and HighlightText on
+    // Canvas is unreadable (white on white in its light palette). Opting out brings the author's
+    // border and shadow colours back, so the rule replaces those too.
+    const fills = SHEETS.flatMap(sheet =>
+      forcedRules(sheet)
+        .filter(({ body }) => /(?:^|;)\s*background(?:-color)?\s*:\s*Highlight\b/.test(body))
+        .map(({ selectors, body }) => ({ sheet, selectors, body }))
+    );
+    expect(fills.length).toBeGreaterThanOrEqual(6);
+    const required = [
+      ['forced-color-adjust: none', /forced-color-adjust:\s*none/],
+      ['color: HighlightText', /(?:^|;)\s*color:\s*HighlightText/],
+      ['border-color: Highlight', /border-color:\s*Highlight\b/],
+      ['box-shadow: none', /box-shadow:\s*none/],
+    ];
+    const missing = fills.flatMap(({ sheet, selectors, body }) =>
+      required
+        .filter(([, pattern]) => !pattern.test(body))
+        .map(([declaration]) => `${sheet} ${selectors.join(', ')} lacks ${declaration}`)
+    );
+    expect(missing).toEqual([]);
+  });
+
   it('only uses system colours, never colour literals, in forced-colors blocks', () => {
     for (const sheet of SHEETS) {
       for (const { body } of forcedRules(sheet)) {

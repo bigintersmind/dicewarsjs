@@ -42,13 +42,13 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ML_DIR="$REPO_ROOT/ml"
 ENCODE_JS="$REPO_ROOT/src/arena/encodeObservation.js"
 
-# --- reward-persona preset (bite F + G; docs/ml-bot/PERSONAS.md §8 step 3) -------------------------
+# --- reward-persona preset (bite F + G; docs/ml-bot/PERSONAS.md §4, RUNBOOK.md §8f) ---------------
 # Each persona is the SAME warm-started run differing ONLY in the reward OBJECTIVE (mode / discount /
 # optional speed bonus / dense territory|elim coef). Every OTHER hyperparameter (TIMESTEPS/LR/ENT_COEF/N_ENVS/R) is shared, set
 # once for the batch, so the Conqueror control is matched on everything but the reward axis
 # (PERSONAS §3: vary reward XOR opponent field, never both). A persona only sets DEFAULTS (`:=`), so
 # an explicit env override always wins, and an UNSET persona is a pure no-op — byte-identical to the
-# BEAT-run launcher. Persona runs warm-start from ppo-long's repacked actor (PERSONAS §8 step 3), not
+# BEAT-run launcher. Persona runs warm-start from ppo-long's repacked actor (RUNBOOK.md §8), not
 # the BC net; preflight HALTs loudly if that actor isn't on this box. This block must precede the
 # RUN_NAME default below so a persona can name its own run.
 PERSONA="${PERSONA:-}"

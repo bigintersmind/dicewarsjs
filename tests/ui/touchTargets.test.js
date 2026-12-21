@@ -35,7 +35,7 @@ describe('Tabletop touch targets', () => {
     ['results', '.dw-share-btn', 44],
     ['results', '.dw-daily-name', 44],
     ['hubs', '.dw-tab', 40],
-    ['hubs', '.hub-submit', 44],
+    ['hubs', '.hub-guide', 44],
     ['competition', '.bot-entry', 44],
     ['competition', '.bot-choices button', 40],
     ['leaderboard', '.dw-lb-scroll th button', 44],

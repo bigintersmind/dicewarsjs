@@ -2,7 +2,7 @@ import { DEFAULT_RATING } from '../../src/arena/elo.js';
 
 // Derive both published views from the same ranked survivors. Excluded bots
 // remain visible in the diagnostics but cannot seed tomorrow's ratings.
-export function tournamentReport({ result, previous, authorByName, replays, updatedAt }) {
+export function tournamentReport({ result, previous, replays, updatedAt }) {
   if (!Array.isArray(result.flagged)) {
     throw new Error('Missing result.flagged. Refusing to publish unchecked ratings.');
   }
@@ -20,7 +20,6 @@ export function tournamentReport({ result, previous, authorByName, replays, upda
     .filter(bot => !excluded.has(bot.name))
     .map(bot => ({
       name: bot.name,
-      author: authorByName.get(bot.name) ?? 'built-in',
       elo: Math.round(bot.elo),
       previousElo: Math.round(previous.ratings[bot.name] ?? DEFAULT_RATING),
       wins: bot.wins,

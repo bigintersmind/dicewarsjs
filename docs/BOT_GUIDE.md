@@ -39,7 +39,7 @@ npm run benchmark-bot -- bots/my-bot.js  # win rate, ELO, placement
 npm run arena                        # free-for-all with the seven competitive bots
 ```
 
-The in-game **Arena** and **Tournament** screens let you watch the built-in bots compete. To see your own bot ranked against them, submit it via GitHub (see [Submitting your bot](#submitting-your-bot)). It then competes in the daily online tournament.
+The in-game **Arena** and **Tournament** screens let you watch the built-in bots compete. They and the daily online tournament run the built-in bots only, so use `benchmark-bot` to rank your own bot against them.
 
 ## BotState reference
 
@@ -155,13 +155,6 @@ See the [`bots/`](../bots/) directory for complete examples at different complex
 - **cautious-bot.js**: only attacks with dice advantage
 - **strategic-bot.js**: evaluates position and adapts by game phase
 
-## Submitting your bot
+## Sharing your bot
 
-Follow the [community submission guide](../community-bots/README.md#submit-your-bot)
-to add your script and registry entry, run validation and open a pull request.
-After review and merge, active bots compete in the [daily tournament](https://dicewars.cc/).
-To play against one, choose **Custom**, select it from **Community** for one
-or more seats, then choose **Apply**. The game and tournament use the same `BotState`.
-
-To discuss an idea first, open a [Bot Submission issue](https://github.com/bigintersmind/dicewarsjs/issues/new?template=bot_submission.md).
-For a standalone example, open a pull request under [bots/](../bots/).
+The game and the daily tournament run the built-in bots only. To share a bot, open a pull request that adds it to [bots/](../bots/) as an example.

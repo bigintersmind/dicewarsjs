@@ -63,8 +63,9 @@ it('loads the competition UI on demand and keeps navigation and focus when switc
   await waitForTitle('Leaderboard');
   expect(controller.goToOnlineLeaderboard).toHaveBeenCalledOnce();
   expect(rail()).toBe(nav);
-  const guide = host.querySelector('a.hub-submit');
-  expect(guide.href).toBe(`${REPO_URL}/blob/master/docs/BOT_GUIDE.md#submitting-your-bot`);
+  const guide = host.querySelector('a.hub-guide');
+  expect(guide.textContent).toBe('Write your own bot');
+  expect(guide.href).toBe(`${REPO_URL}/blob/master/docs/BOT_GUIDE.md`);
   expect(guide.rel).toContain('noopener');
 
   click(button('Battle'));

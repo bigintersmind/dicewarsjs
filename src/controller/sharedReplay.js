@@ -34,8 +34,8 @@ export function prepareReplay(recording) {
   }
   const { playerCount, seed, mapWidth, mapHeight, maxAreas, dicePerArea, handicap } = config;
   const { bots, turnCount, winner, timestamp } = metadata;
-  // Only accept board sizes produced by setup or the arena. The ten-seat
-  // online matches can have more players than the new-game picker offers.
+  // Only accept board sizes produced by setup or the arena. Older online
+  // matches seated ten bots, more than the new-game picker offers.
   const preset = Object.values(MAP_SIZE_PRESETS).find(
     size => size.mapWidth === mapWidth && size.mapHeight === mapHeight && size.maxAreas === maxAreas
   );

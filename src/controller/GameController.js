@@ -13,8 +13,6 @@ import {
 } from '../engine/index.js';
 import { getAIById, getAIImplementation } from '../ai/aiConfig.js';
 import { createReplayFromState } from '../arena/replayFormat.js';
-import { getCommunityBotList, loadCommunityBot } from '../arena/communityBots.js';
-import { adaptModernBot } from '../arena/modernBotAdapter.js';
 import {
   EMPTY_SELECTION,
   ABANDONED_MATCH_STATE,
@@ -34,7 +32,6 @@ import {
 } from '../store/dailyRecords.js';
 import { leaderboardError, normalizeName, submitDailyResult } from '../game/dailyLeaderboard.js';
 
-const COMMUNITY_PREFIX = 'community:';
 const TURN_FAILURE_MESSAGE = 'An error occurred. Returning to title screen.';
 const INVALID_LUCK_MESSAGE = "That luck setting isn't available. Pick another and try again.";
 
@@ -43,28 +40,21 @@ export { MAX_GAME_TURNS };
 /** Label the seat with the bot that actually loaded, including fallbacks. */
 async function loadSeat(aiId, seat) {
   if (!aiId) return { fn: null, name: HUMAN_PLAYER_NAME };
-  const community = aiId.startsWith(COMMUNITY_PREFIX);
-  const id = community ? aiId.slice(COMMUNITY_PREFIX.length) : aiId;
-  const strategy = community ? null : getAIById(id);
+  const strategy = getAIById(aiId);
   try {
-    if (community) {
-      const fn = adaptModernBot(loadCommunityBot(id), aiId);
-      return { fn, name: getCommunityBotList().find(bot => bot.id === id)?.name ?? id };
-    }
-    if (strategy.id !== id) {
+    if (strategy.id !== aiId) {
       console.warn(
-        `[GameController] Unknown AI id "${id}" for player ${seat}, substituting ai_default.`
+        `[GameController] Unknown AI id "${aiId}" for player ${seat}, substituting ai_default.`
       );
     }
-    return { fn: await getAIImplementation(id), name: strategy.name };
+    return { fn: await getAIImplementation(aiId), name: strategy.name };
   } catch (err) {
     console.error(
       `Failed to load AI "${aiId}" for player ${seat}, falling back to ai_default:`,
       err
     );
-    const chosen = community ? `community bot "${id}"` : `"${strategy.name}"`;
     const { name } = getAIById('ai_default');
-    const warning = `Player ${seat + 1}: ${chosen} could not load. Using ${name} instead.`;
+    const warning = `Player ${seat + 1}: "${strategy.name}" could not load. Using ${name} instead.`;
     try {
       return { fn: await getAIImplementation('ai_default'), name, warning };
     } catch (cause) {

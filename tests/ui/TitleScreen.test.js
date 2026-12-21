@@ -31,7 +31,6 @@ const hint = label => {
 };
 const dialog = () => host.querySelector('dialog[aria-label="Custom game"][open]');
 const lineup = () => all('select').map(select => select.value);
-const community = 'community:bigintersmind/connector';
 
 function assign(slot, bot) {
   const select = all('select')[slot - 1]; // Seat zero is the human.
@@ -181,7 +180,7 @@ it('groups visible bots after luck and before Apply, with the first seat reserve
     all('[aria-label="Your luck"], select, dialog .home-primary').map(el => el.tagName)
   ).toEqual(['DIV', 'SELECT', 'SELECT', 'BUTTON']);
   const groups = [...host.querySelector('select').querySelectorAll('optgroup')];
-  expect(groups.map(g => g.label)).toEqual(['Self-Play', 'General', 'Community']);
+  expect(groups.map(g => g.label)).toEqual(['Self-Play', 'General']);
   const ids = g => [...g.children].map(opt => opt.value);
   expect(ids(groups[0])).toEqual(['ai_conqueror', 'ai_blitz', 'ai_survivor']);
   expect(ids(groups[1])).toEqual([
@@ -192,14 +191,12 @@ it('groups visible bots after luck and before Apply, with the first seat reserve
     'ai_defensive',
     'ai_example',
   ]);
-  expect(ids(groups[2])).toContain(community);
-  expect(ids(groups[2]).every(id => id.startsWith('community:'))).toBe(true);
 });
 
-it('preserves community bots, duplicates and luck on both routes, then resets to fair dice on a preset', () => {
+it('preserves a picker-only bot, duplicates and luck on both routes, then resets to fair dice on a preset', () => {
   const { start } = mount({ playerCount: 4 });
   choose('Custom');
-  assign(1, community);
+  assign(1, 'ai_defensive');
   assign(2, 'ai_strategist');
   assign(3, 'ai_strategist');
   for (const level of LUCK_LEVELS) {
@@ -217,7 +214,7 @@ it('preserves community bots, duplicates and luck on both routes, then resets to
       spectator,
       difficulty: 'custom',
       luck: 2,
-      aiAssignments: [null, community, 'ai_strategist', 'ai_strategist'],
+      aiAssignments: [null, 'ai_defensive', 'ai_strategist', 'ai_strategist'],
     });
   }
   choose('Easy');

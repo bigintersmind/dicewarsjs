@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { getAIStrategiesByCategory } from '../ai/aiConfig.js';
-import { getCommunityBotList } from '../arena/communityBots.js';
 import { LUCK_LEVELS } from '../utils/config.js';
 import { PLAYER_COLOR_NAMES, COLORBLIND_PLAYER_COLOR_NAMES } from '../renderer/constants.js';
 import { SeatBadge } from './tabletopIcons.jsx';
@@ -10,11 +9,7 @@ const { selfPlay, general } = getAIStrategiesByCategory();
 const BOT_GROUPS = [
   { label: 'Self-Play', bots: selfPlay },
   { label: 'General', bots: general },
-  {
-    label: 'Community',
-    bots: getCommunityBotList().map(bot => ({ ...bot, id: `community:${bot.id}` })),
-  },
-].filter(group => group.bots.length > 0);
+];
 
 /** Work on a draft so closing the sheet restores the exact previous setup. */
 export function CustomGameDialog({ playerCount, assignments, luck, colorBlind, onApply, onClose }) {

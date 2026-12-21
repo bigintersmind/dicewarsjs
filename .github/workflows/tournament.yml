@@ -6,7 +6,6 @@ on:
   push:
     branches: [master]
     paths:
-      - 'community-bots/**'
       - 'src/arena/**'
       - 'src/engine/**'
   workflow_dispatch: {} # Manual trigger

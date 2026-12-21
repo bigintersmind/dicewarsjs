@@ -12,7 +12,6 @@ export default [
       '!src/ai/unpackPolicyWeights.js',
       // Bot files are bare function bodies with top-level returns.
       'bots/',
-      'community-bots/',
     ],
   },
   {

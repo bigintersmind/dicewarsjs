@@ -8,7 +8,7 @@ How to produce a row:
 ```bash
 npm run arena:sweep      # multi-seed mean win%/ELO with 95% CIs
 # or, for the full field:
-npm run tournament       # built-in + community bots, persisted ELO/leaderboard
+npm run tournament       # the playable built-in bots, persisted ELO/leaderboard
 ```
 
 Record: date, the candidate bot, opponents/field, number of seeds/games, the

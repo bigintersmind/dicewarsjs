@@ -19,7 +19,6 @@ function publish(flagged) {
   return tournamentReport({
     result: { bots, flagged, totalGames: 100, failedGames: 2 },
     previous: { tournamentCount: 4, totalGamesPlayed: 400, ratings: { Healthy: 1280 } },
-    authorByName: new Map([['Newcomer', 'alice']]),
     replays: [game],
     updatedAt: '2026-07-08T12:00:00Z',
   });
@@ -36,7 +35,6 @@ it('excludes the flagged leader from both outputs and keeps the same error recor
     bots: [
       {
         name: 'Healthy',
-        author: 'built-in',
         elo: 1350,
         previousElo: 1280,
         winRate: 0.333,
@@ -44,7 +42,7 @@ it('excludes the flagged leader from both outputs and keeps the same error recor
         invalidMoves: 1,
         maxMovesHit: 3,
       },
-      { name: 'Newcomer', author: 'alice', previousElo: DEFAULT_RATING },
+      { name: 'Newcomer', previousElo: DEFAULT_RATING },
     ],
   });
   expect(entry).toEqual({

@@ -176,7 +176,7 @@ describe('ReplayViewer', () => {
       expect(row.querySelector('path').getAttribute('d')).toBeTruthy();
     });
 
-    // Community bots use a die rather than a built-in competitor's symbol.
+    // A bot outside the roster uses a die rather than a built-in competitor's symbol.
     expect(rows[7].querySelector('.tt-badge rect')).toBeTruthy();
 
     const escape = () => new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ENCODING_VERSION } from '../../src/arena/encodeObservation.js';
 import { buildObsFrame, serializeObsFrame, parseObsFrame } from '../../scripts/lib/obs-frame.mjs';
 import { observation } from './ppo-env-fixture.js';
@@ -5,6 +6,26 @@ import { observation } from './ppo-env-fixture.js';
 const { botState, encoded, maxAreas } = observation();
 const meta = { terminal: 1, winner: 3, won: 1, truncated: 1, placement: 0.75 };
 const frame = buildObsFrame({ encoded, botState, maxAreas, ...meta });
+
+// ml/tests/test_ppo_wire.py checks the Python parser against these committed frames,
+// so a layout change on the JS side alone must fail here. Regenerate them with
+// ml/tests/fixtures/gen_obs_frame_fixture.mjs when the Python parser changes too.
+const fixtures = new URL('../../ml/tests/fixtures/', import.meta.url);
+it.each([
+  ['base', ''],
+  ['shaped', '_shaped'],
+])('matches the %s Python wire fixture byte for byte', (_kind, suffix) => {
+  const stem = `obs_frame_v${ENCODING_VERSION}${suffix}`;
+  const json = JSON.parse(readFileSync(new URL(`${stem}.json`, fixtures), 'utf8'));
+  const bin = readFileSync(new URL(`${stem}.bin`, fixtures));
+  expect(serializeObsFrame(json).toString('hex')).toBe(bin.toString('hex'));
+  expect(parseObsFrame(bin, { shaped: !!json.shaped })).toEqual({
+    shaped: false,
+    deltaTerritory: 0,
+    elimsByLearner: 0,
+    ...json,
+  });
+});
 
 it('round-trips a real board byte-for-byte with f32 features and exact integer indices', () => {
   const bytes = serializeObsFrame(frame);

@@ -10,8 +10,8 @@
 import { runMatch } from '../../src/arena/matchRunner.js';
 import { BUILT_IN_BOTS } from '../../src/arena/builtInBots.js';
 
-/** The three stochastic bots plus a cheap deterministic seat. */
-const FIELD_NAMES = ['Example', 'Default', 'Adaptive', 'Defensive'];
+/** The three stochastic bots plus the deterministic Defensive and Strategist. */
+const FIELD_NAMES = ['Example', 'Default', 'Adaptive', 'Defensive', 'Strategist'];
 
 function fieldBots() {
   return FIELD_NAMES.map(name => {
@@ -22,7 +22,8 @@ function fieldBots() {
 }
 
 describe('same-seed match determinism (issue #151)', () => {
-  it.each([11, 42, 1337])(
+  // Seed 19 reaches Defensive's equal-dice tie-break, which the other three seeds never do.
+  it.each([11, 42, 1337, 19])(
     'repeated runMatch calls with seed %i produce byte-identical results',
     seed => {
       const run = () => runMatch({ bots: fieldBots(), seed, maxTurns: 300 });

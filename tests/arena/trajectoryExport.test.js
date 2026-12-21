@@ -120,21 +120,20 @@ it('identifies malformed records, incompatible schemas and corrupt terminal labe
   ]) {
     expect(() => roundTrip({ ...sample, ...patch })).toThrow(reason);
   }
+  // Each message names the rule its own field broke.
   const invalid = [
-    ['seed', '1'],
-    ['playerCount', 1],
-    ['playerCount', 2.5],
-    ['handicap', { playerId: 0, level: 1 }],
-    ['mapWidth', 0],
-    ['mapHeight', null],
-    ['maxAreas', -1],
-    ['maxAreas', 10.5],
-    ['dicePerArea', 0],
+    ['seed', '1', 'config.seed must be a finite number'],
+    ['playerCount', 1, 'config.playerCount must be an integer >= 2'],
+    ['playerCount', 2.5, 'config.playerCount must be an integer >= 2'],
+    ['handicap', { playerId: 0, level: 1 }, 'handicapped games are not valid training data'],
+    ['mapWidth', 0, 'config.mapWidth must be a positive integer'],
+    ['mapHeight', null, 'config.mapHeight must be a positive integer'],
+    ['maxAreas', -1, 'config.maxAreas must be an integer >= 2'],
+    ['maxAreas', 10.5, 'config.maxAreas must be an integer >= 2'],
+    ['dicePerArea', 0, 'config.dicePerArea must be a positive number'],
   ];
-  for (const [key, value] of invalid) {
-    expect(() => roundTrip({ ...sample, config: { ...config, [key]: value } })).toThrow(
-      new RegExp(key)
-    );
+  for (const [key, value, message] of invalid) {
+    expect(() => roundTrip({ ...sample, config: { ...config, [key]: value } })).toThrow(message);
   }
   for (const placements of [null, [0, 1], [0, 1, 1], [0, 1, 3], [0, -1, 2]]) {
     expect(() => roundTrip({ ...sample, metadata: { ...metadata, placements } })).toThrow(

@@ -50,10 +50,14 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   
 
 - `pip install -e '.[rl,dev]'` **re-resolves torch from PyPI** and may replace your CUDA build — see
   `ml/README.md` for the `constraints.txt` pin if `torch.cuda.is_available()` flips to `False`.
-- Use Node 22 inside WSL. The trainer starts one Node server per environment. Check
-  `bash -lc 'node --version'` in the launch context. A scheduled task can pick up an old
-  system binary even if your interactive shell uses nvm. For a manual nvm launch, run
-  `. "$HOME/.nvm/nvm.sh" && nvm use 22` first. The supervisor inherits its PATH.
+- Use Node 22 inside WSL. The trainer starts one Node server per environment. nvm loads
+  from `.bashrc` only in an interactive shell, so a scheduled `wsl -e` or a `bash -lc`
+  launch can pick up an old system `node`. That Node cannot parse the env server, and the
+  run crash-loops at step 0. Check `bash -lc 'node --version'` in the launch context. In a
+  manual launch or a supervisor script, run `. "$HOME/.nvm/nvm.sh" && nvm use 22` first.
+  The trainer inherits the launcher's PATH. `ppo-train.cmd` (§4b) launches through
+  `bash -lc` without loading nvm, so check it before the first scheduled run and add the
+  same command there if needed.
 - Pass a current-encoding checkpoint explicitly, even for a scratch run. The historical
   default points to v2. For a v3 BC warm start, set `CHECKPOINT=checkpoints/v3-base/bc_model.pt`
   relative to `ml/` and use a fresh `RUN_NAME`. See [migrate_encoding.py](../../ml/dicewars_bc/migrate_encoding.py)
@@ -347,6 +351,7 @@ Run this supervisor under Task Scheduler (§4b). Set `N_ENVS` in the supervisor.
 
 ```bash
 cd /home/ilay/dicewarsjs && source ml/.venv/bin/activate || exit 1
+. "$HOME/.nvm/nvm.sh" && nvm use 22 >/dev/null || exit 1  # Node 22 for the env servers (§1)
 export N_ENVS="${N_ENVS:?Set the per-arm worker count from the capacity probe}"
 for spec in "conqueror ppo-v3-conq-ctl" "blitz ppo-v3-blitz" "survivor ppo-v3-survivor"; do
   set -- $spec

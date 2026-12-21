@@ -139,7 +139,7 @@ def build_parser() -> argparse.ArgumentParser:
         "that is > 0. A win at turns >= T_ref earns no speed bonus; calibrate from the Conqueror "
         "control's mean turns-to-win.",
     )
-    # Either dense coefficient enables the extended wire header (PERSONAS.md §8).
+    # Either dense coefficient enables the extended wire header (PERSONAS.md §2).
     p.add_argument(
         "--territory-reward-coef",
         type=float,

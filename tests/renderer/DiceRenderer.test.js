@@ -91,6 +91,22 @@ describe('DiceRenderer', () => {
     expect(untouched).not.toHaveBeenCalled();
   });
 
+  // 4 dice beat 3: the captured land keeps 3 dice under its new owner.
+  it.each(['dice', 'stacks', 'angled', 'face-on', 'number'])(
+    'repaints a captured %s stack whose count stays the same',
+    mode => {
+      const [first, second] = mount(mode);
+      expect(first.texture).toBe(second.texture);
+      const captured = structuredClone(state);
+      captured.areas[1].owner = 1;
+      renderer.drawAll(captured, geometry);
+      expect(first.texture).not.toBe(second.texture);
+      captured.areas[2].owner = 1;
+      renderer.drawAll(captured, geometry);
+      expect(first.texture).toBe(second.texture);
+    }
+  );
+
   it('waits for matching geometry before publishing anchors on a map and style change', () => {
     const layout = vi.fn();
     renderer = new DiceRenderer(new Container(), layout);

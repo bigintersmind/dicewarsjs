@@ -20,6 +20,17 @@ function stateKey(selector) {
       .replace(/ ([>+~])/g, ' $1 ');
 }
 
+const isPanel = (body, selector) =>
+  [...pick(body, 'background'), ...pick(body, 'background-image')].some(v =>
+    /url\(|var\(--panel\)/.test(v)
+  ) || ['.hub-shell', '.tt-dock'].includes(selector);
+const isButton = body =>
+  pick(body, 'border').some(v => /^(?:0|none)$/.test(v)) &&
+  pick(body, 'background').some(v => !/^(?:transparent|none)$/.test(v));
+const isIcon = (body, selector) =>
+  pick(body, 'color').length > 0 &&
+  /(?:\.tt-icon|(?:^|\s)svg)(?::[\w-]+(?:\([^)]*\))?)*$/.test(selector);
+
 const sheets = sheetNames().map(sheet => {
   const author = [];
   const forced = [];
@@ -57,31 +68,21 @@ it.each(sheets)(
     for (const { selectors, body, line } of author) {
       const later = selector =>
         forced.filter(rule => rule.line > line && rule.selectors.includes(selector));
-      const fills = pick(body, 'background');
-      const panel = [...fills, ...pick(body, 'background-image')].some(v =>
-        /url\(|var\(--panel\)/.test(v)
-      );
-      const button =
-        pick(body, 'border').some(v => /^(?:0|none)$/.test(v)) &&
-        fills.some(v => !/^(?:transparent|none)$/.test(v));
       for (const selector of selectors) {
         const where = `${sheet}.css:${line} ${selector}`;
         const override = prop => later(selector).flatMap(rule => pick(rule.body, prop));
         const state = stateKey(selector);
         if (state && !shared.some(key => state.endsWith(key)) && !later(state).some(highlight))
           missing.push(`${where} needs a Highlight state`);
-        if (panel || ['.hub-shell', '.tt-dock'].includes(selector)) {
+        if (isPanel(body, selector)) {
           if (!override('background').includes('Canvas'))
             missing.push(`${where} needs a Canvas background`);
         }
-        if (button) {
+        if (isButton(body)) {
           if (!override('border').some(v => /\bsolid\b/.test(v) && SYSTEM_COLOR.test(v)))
             missing.push(`${where} needs a visible border`);
         }
-        if (
-          pick(body, 'color').length &&
-          /(?:\.tt-icon|(?:^|\s)svg)(?::[\w-]+(?:\([^)]*\))?)*$/.test(selector)
-        ) {
+        if (isIcon(body, selector)) {
           if (!override('color').some(v => v === 'inherit' || SYSTEM_COLOR.test(v)))
             missing.push(`${where} needs a system icon color`);
         }
@@ -90,6 +91,45 @@ it.each(sheets)(
     expect(missing).toEqual([]);
   }
 );
+
+// The checks above only see what these detectors match. If a rename (say of --panel)
+// blinds one, the checks pass with nothing to check, so pin a few known matches.
+it('still finds the known states, panels, buttons and icons', () => {
+  const found = sheets.flatMap(([sheet, author]) =>
+    author.flatMap(({ selectors, body }) =>
+      selectors.flatMap(selector =>
+        [
+          stateKey(selector) && `state ${sheet} ${stateKey(selector)}`,
+          isPanel(body, selector) && `panel ${sheet} ${selector}`,
+          isButton(body) && `button ${sheet} ${selector}`,
+          isIcon(body, selector) && `icon ${sheet} ${selector}`,
+        ].filter(Boolean)
+      )
+    )
+  );
+  expect(found).toEqual(
+    expect.arrayContaining([
+      "state home .home-choices button[aria-pressed='true']",
+      "state dialogs .dw-set-opt[aria-pressed='true']",
+      "state competition .bot-entry[aria-pressed='true']",
+      "state replay .replay-speed [aria-pressed='true']",
+      'state hubs .dw-tab[aria-current]',
+      'state tabletop .tt-player[aria-current]',
+      'panel tabletop #pixi-canvas.dw-in-play',
+      'panel tabletop .tt-card',
+      'panel tabletop .tt-sidebar',
+      'panel tabletop .tt-dock',
+      'panel hubs .hub-shell',
+      'panel home .home-sheet',
+      'panel mapPreview .preview-card',
+      'button dialogs .dw-set-opt',
+      'button tabletop .tt-button.tt-gold',
+      'icon tabletop .tt-status > .tt-icon',
+      'icon replay .replay-summary > .tt-icon',
+      'icon results .dw-report svg',
+    ])
+  );
+});
 
 it('keeps the rules art accent on system colours', () => {
   const [, , forced] = sheets.find(([sheet]) => sheet === 'dialogs');

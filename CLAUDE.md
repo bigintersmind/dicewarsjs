@@ -37,7 +37,7 @@ Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean wi
 
 ## Bots
 
-Built-in bots in `src/ai/` use the legacy game-object interface: they attack by setting `game.area_from` and `game.area_to`, and return 0 to end the turn. Arena and community bots use the interface in `docs/BOT_GUIDE.md`: `(state) => { from, to } | null`. Randomness comes only from `game.random()` / `state.random()`, a seeded per-decision stream; `Math.random` breaks same-seed reproducibility (#151).
+Hand-written bots in `src/ai/` use the legacy game-object interface: they attack by setting `game.area_from` and `game.area_to`, and return 0 to end the turn. The policy bots (`ai_bc`, `ai_ppo` and the personas built by `makePolicyBot.js`), arena bots and community bots use the interface in `docs/BOT_GUIDE.md`: `(state) => { from, to } | null`. Randomness comes only from `game.random()` / `state.random()`, a seeded per-decision stream; `Math.random` breaks same-seed reproducibility (#151).
 
 Two registries hide bots independently, and the sets differ on purpose: `hidden` in `src/ai/aiConfig.js` keeps a bot out of the game-setup picker, and `hidden` in `src/arena/competitiveRoster.js` keeps it off the competitive surfaces (arena, tournament, leaderboard).
 

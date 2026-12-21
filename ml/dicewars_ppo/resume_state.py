@@ -454,7 +454,7 @@ def save_resume_checkpoint(model: Any, state_dir: str | Path, step: int, *, keep
     rng_path = state_dir / f"{tag}.rng.pt"
 
     # 1) model zip (policy + optimizer + num_timesteps), durable FIRST. (SB3 .save would append
-    #    .zip; we pass it explicitly so _fsync_path opens the exact file.)
+    #    .zip; we pass it explicitly so fsync_file opens the exact file.)
     model.save(zip_path)
     fsync_file(zip_path)
     # 2) RNG sidecar, durable SECOND (torch.save: numpy/python RNG state is not JSON-able).

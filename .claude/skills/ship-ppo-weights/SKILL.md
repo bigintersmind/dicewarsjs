@@ -16,8 +16,9 @@ The hidden PPO seat holds the frozen v2 reference (D-35). For a playable bot, fo
    (95% confidence interval entirely above zero). For `TIE` or `BEHIND`, record
    the result and stop. Leave the tracked files intact.
 3. **Replace the baseline only when the task calls for changing the reference.**
-   Record the change to D-35 in `docs/ml-bot/DECISIONS.md`. With the training
-   environment active, export the same checkpoint again from `ml/` in packed form.
+   Append a new decision to `docs/ml-bot/DECISIONS.md` that records the change and
+   refers to D-35. With the training environment active, export the same checkpoint
+   again from `ml/` in packed form.
 
    ```bash
    python -m dicewars_bc.export_weights --ckpt runs/ppo-v3-warm/ppo.pt \

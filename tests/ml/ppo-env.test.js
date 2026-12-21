@@ -53,31 +53,34 @@ it('books a loss before the first learner decision without making a move', () =>
   expect(ep.seatBeat).toEqual([null, 0, 0, 0, 0, 0, 0]);
 });
 
-// The complete game's placement order is an independent check on early losses,
-// including simultaneous eliminations on either side of the learner's seat.
+// The complete game's placement order is an independent check on early losses.
+// The last column lists the other seats eliminated on the same turn as the learner:
+// runMatch ranks those above the learner only when their seat id is higher, so the
+// cases cover co-eliminated seats above the learner's seat, below it and on both sides.
 it.each([
-  [2, 777, 'ordinary loss'],
-  [0, 23, 'co-elimination'],
-  [3, 37, 'co-elimination'],
-  [1, 20, 'co-elimination'],
-  [0, 60, 'runner-up'],
+  [2, 777, 'ordinary loss', []],
+  [0, 23, 'co-elimination', [4]],
+  [3, 37, 'co-elimination', [4]],
+  [1, 20, 'co-elimination', [4]],
+  [4, 54, 'co-elimination', [3, 5]],
+  [6, 6, 'co-elimination', [1, 4, 5]],
+  [0, 60, 'runner-up', []],
 ])(
   'seat %i, seed %i (%s) stops at the exact elimination turn',
-  async (learnerSeat, seed, scenario) => {
-    let deathTurn,
-      losses,
-      priorLosses = 0;
+  async (learnerSeat, seed, scenario, coEliminated) => {
+    let deathTurn, casualties, previous;
     const config = { seed, learnerSeat };
     const full = episode({
       ...config,
       onTurn(turn, state) {
         if (deathTurn !== undefined) return;
-        const total = state.players.filter(p => p.eliminated).length;
         if (state.players[learnerSeat].eliminated) {
           deathTurn = turn;
-          losses = total - priorLosses;
+          casualties = state.players
+            .filter(p => p.eliminated && p.id !== learnerSeat && !previous?.[p.id].eliminated)
+            .map(p => p.id);
         }
-        priorLosses = total;
+        previous = state.players;
       },
     });
     await tick();
@@ -101,7 +104,8 @@ it.each([
       placement: 1 - rank / 6,
     });
     expect(early.finalState.players[learnerSeat].eliminated).toBe(true);
-    if (scenario === 'co-elimination') expect(losses).toBeGreaterThan(1);
+    // Fails loudly if engine RNG moves a seed off its co-elimination turn.
+    expect(casualties).toEqual(coEliminated);
     if (scenario === 'ordinary loss') {
       expect(full.winner).not.toBeNull();
       expect(early.turnCount).toBeLessThan(full.turnCount);

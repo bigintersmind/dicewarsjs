@@ -5,6 +5,9 @@ import { ai_example } from '../../src/ai/ai_example.js';
 import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
 import { getValidMoves, applyAction } from '../../src/engine/StateManager.js';
 import { createGame } from '../../src/engine/GameRunner.js';
+import { findLargestConnectedGroup } from '../../src/engine/TurnManager.js';
+import { STOCK_MAX } from '../../src/engine/constants.js';
+import { createBotState } from '../../src/arena/botState.js';
 import {
   STOP,
   trajectoryFromReplay,
@@ -238,6 +241,41 @@ it('uses the same attack consequences in training and inference, including an is
   // The only neighbor of 3 is the attacker.
   expect(edges[1][4]).toBe(0);
   expect(edges[1][6]).toBe(0);
+});
+
+it('derives group, stock and capture-income columns from the board for a later seat', () => {
+  // The engine's group count is the oracle. Each seat gets its own stock, and the
+  // last seat acts, so a column read from the wrong seat or count shows up.
+  let split = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const game = createGame({ seed, playerCount: 2 + seed });
+    const state = { ...game, players: game.players.map(p => ({ ...p, stock: 1 + 3 * p.id })) };
+    const me = state.players.length - 1;
+    const { nodes, players, board, edges, edgeIndex } = encodeObservationForInference(
+      createBotState(state, me)
+    );
+    const land = state.areas.filter(area => area.size);
+    const group = (areas, id) => findLargestConnectedGroup(areas, id) / land.length;
+    for (const p of state.players) {
+      expect(players[p.id][4]).toBe(group(state.areas, p.id)); // connectedFrac
+      expect(players[p.id][5]).toBe(p.stock / STOCK_MAX);
+      if (findLargestConnectedGroup(state.areas, p.id) < p.territoryCount) split++;
+    }
+    expect(board[5]).toBe(state.players[me].stock / STOCK_MAX); // myStockNorm
+    for (const { id, owner } of land) {
+      const flipped = state.areas.slice();
+      flipped[id] = { ...flipped[id], owner: owner === me ? -1 : me };
+      const loss = group(state.areas, owner) - group(flipped, owner);
+      const gain = owner === me ? 0 : group(flipped, me) - group(state.areas, me);
+      expect(nodes[id][9]).toBe(group(state.areas, owner)); // ownerIncomeFrac
+      // cutValueNorm and myGainIfCapturedNorm
+      expect(nodes[id].slice(11)).toEqual([expect.closeTo(loss, 12), expect.closeTo(gain, 12)]);
+    }
+    for (const [k, [, to]] of edgeIndex.slice(0, -1).entries()) {
+      expect(edges[k].slice(8)).toEqual(nodes[to].slice(11)); // the defender's loss and my gain
+    }
+  }
+  expect(split).toBeGreaterThan(0);
 });
 
 describe('teacherSeatsOf', () => {

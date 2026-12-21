@@ -82,6 +82,20 @@ it('advances by series wins, then Elo, and crowns the bracket winner even with f
   expect(result.champion).toBe('E');
 });
 
+it('breaks tied series and tied points by Elo, not by seed order', () => {
+  // Bots that never attack draw at the turn cap, and land then dice still rank them for Elo.
+  // On this seed the second seed finishes ahead, so seed order and Elo disagree.
+  const passive = Array.from('PQ', name => ({ name, fn: () => null }));
+  const config = { bots: passive, baseSeed: 3, maxTurns: 2 };
+  const { standings } = runRoundRobin({ ...config, gamesPerPairing: 1 });
+  expect(standings.map(row => [row.name, row.points])).toEqual([
+    ['Q', 1],
+    ['P', 1],
+  ]);
+  expect(standings[0].elo).toBeGreaterThan(standings[1].elo);
+  expect(runSingleElimination({ ...config, gamesPerRound: 1 }).champion).toBe('Q');
+});
+
 it.each([runRoundRobin, runSingleElimination])(
   '%s rejects unfair setups and flags a bot that never plays',
   run => {

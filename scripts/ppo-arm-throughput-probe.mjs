@@ -110,11 +110,11 @@ function report(cfg, cores, baselineArm, contendedArms, contention, verdict) {
   );
   if (contention.aggregateSpeedup < 1) {
     // Separate from the go/no-go: even when each arm clears its per-arm floor, an aggregate below a
-    // single arm means the box thrashes — the wave would finish SOONER run serially. This is exactly
-    // the §8a "3 concurrent ≈ the time of one" premise failing, worth surfacing explicitly.
+    // single arm means the box thrashes — the wave would finish SOONER run serially. Surface it
+    // explicitly (RUNBOOK §8e).
     console.log(
       `  ⚠ concurrency is NET-NEGATIVE (aggregate < a single arm): the wave would finish SOONER run ` +
-        `serially than ${cfg.arms}-way concurrent — §8a's "≈ time of one" fails at this footprint.`
+        `serially than ${cfg.arms}-way concurrent at this footprint (RUNBOOK §8e).`
     );
   }
   console.log(

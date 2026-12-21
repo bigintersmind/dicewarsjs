@@ -83,7 +83,7 @@
 /**
  * @typedef {AttackAction|EndTurnAction} Action
  *
- * Note: Player elimination is handled implicitly by recalcPlayerStats
+ * Note: Player elimination is handled implicitly by updatePlayers (StateManager.js)
  * after territory ownership changes, not via an explicit action.
  */
 

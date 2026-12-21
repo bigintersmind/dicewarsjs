@@ -101,13 +101,17 @@ export function deserializeTrajectory(line) {
       `Invalid trajectory data: config.playerCount must be an integer >= 2, got ${playerCount}`
     );
   }
-  for (const field of ['mapWidth', 'mapHeight', 'maxAreas', 'dicePerArea']) {
+  const expected = {
+    mapWidth: 'a positive integer',
+    mapHeight: 'a positive integer',
+    maxAreas: 'an integer >= 2',
+    dicePerArea: 'a positive number',
+  };
+  for (const [field, rule] of Object.entries(expected)) {
     const value = config[field];
     const valid = field === 'dicePerArea' ? Number.isFinite(value) : Number.isInteger(value);
     if (!valid || value <= 0 || (field === 'maxAreas' && value < 2)) {
-      throw new Error(
-        `Invalid trajectory data: config.${field} must be a positive number, got ${value}`
-      );
+      throw new Error(`Invalid trajectory data: config.${field} must be ${rule}, got ${value}`);
     }
   }
   if (handicap != null) {

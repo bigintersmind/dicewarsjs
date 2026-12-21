@@ -210,6 +210,38 @@ it('tallies extra references within the same rotations and warns about lost game
   expect(pointLine({ ...row, failedGames: 2 })).toContain('2/10 games failed');
 });
 
+it('credits each win to the seat that won it and signs every paired delta', async () => {
+  // Hand every game to one named seat, so each tally and each delta has a known value.
+  const winsFor = winner => ({
+    matchFn: ({ bots }) => ({
+      winnerName: winner,
+      botStats: bots.map(({ name }) => ({ name, placement: name === winner ? 1 : 4 })),
+    }),
+  });
+  const ahead = await grade(winsFor('CP-5'));
+  expect(ahead.row).toMatchObject({
+    winPct: 100,
+    avgPlacement: 1,
+    perRunWin: { candidate: [100, 100], Lookahead: [0, 0], PPO: [0, 0], Default: [0, 0] },
+    perRunPlacement: [1, 1],
+    deltaVsLook: { mean: 100, ci: 0 },
+    verdictVsLook: 'BEAT',
+    deltaVsPPO: { mean: 100, ci: 0 },
+    verdictVsPPO: 'BEAT',
+    extraRefs: { Default: { delta: { mean: 100 }, verdict: 'BEAT' } },
+  });
+  const behind = await grade(winsFor('Lookahead'));
+  expect(behind.row).toMatchObject({
+    winPct: 0,
+    avgPlacement: 4,
+    perRunWin: { candidate: [0, 0], Lookahead: [100, 100], PPO: [0, 0], Default: [0, 0] },
+    deltaVsLook: { mean: -100, ci: 0 },
+    verdictVsLook: 'BEHIND',
+    deltaVsPPO: { mean: 0, ci: 0 },
+    verdictVsPPO: 'TIE',
+  });
+});
+
 it('allows SHA drift but rejects changes to samples, seat order, encoding or references', () => {
   const settings = {
     knobs,

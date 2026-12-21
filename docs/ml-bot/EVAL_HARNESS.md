@@ -11,7 +11,8 @@ per-run samples and conflicting policy paths. The design notes below record the 
 > re-synced after this PR's own `onTurn` JSDoc expansion shifted them.)
 >
 > **Scope honesty (the load-bearing caveat):** the five persona bots
-> (Conqueror/Blitz/Expansionist/Predator/Survivor) **do not exist in the repo yet** — `BUILT_IN_BOTS`
+> (Conqueror/Blitz/Expansionist/Predator/Survivor) **do not exist in the repo yet** (as of the
+> 2026-06-28 draft; Conqueror, Blitz and Survivor have shipped since) — `BUILT_IN_BOTS`
 > has exactly one generic `PPO` bot (`src/arena/builtInBots.js:44`). So this splits into two phases:
 >
 > - **Phase 1 — ✅ BUILT (2026-06-28):** the harness + its tests, validated on _existing built-ins_.

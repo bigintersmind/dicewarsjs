@@ -86,7 +86,7 @@ function growTerritories({ adjacency, cellCount }, cells, maxAreas, rng) {
       expand(cell, edge);
     }
 
-    // Absorb the last ring. Only its unclaimed neighbors can seed the next area.
+    // Absorb the last ring. Its unclaimed neighbors join the seeds left by earlier areas.
     for (const cell of edge) {
       cells[cell] = id;
       seeds.delete(cell);

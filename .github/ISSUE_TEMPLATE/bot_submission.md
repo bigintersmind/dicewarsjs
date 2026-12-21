@@ -6,7 +6,7 @@ labels: bot-submission
 assignees: ''
 ---
 
-> Use this issue to discuss a bot before submitting it. For daily tournament entry, [register your bot and open a pull request](../../community-bots/README.md#submit-your-bot).
+> Use this issue to discuss a bot before submitting it. For daily tournament entry, [register your bot and open a pull request](https://github.com/bigintersmind/dicewarsjs/blob/master/community-bots/README.md#submit-your-bot).
 
 ## Bot Name
 

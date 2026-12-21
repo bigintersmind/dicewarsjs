@@ -110,7 +110,7 @@ HEADER_STRUCT = struct.Struct("<11if")
 HEADER_BYTES = HEADER_STRUCT.size  # 48
 assert HEADER_BYTES == 48, "header layout drifted from obs-frame.mjs"
 
-# Shaped-header variant ("bite G", docs/ml-bot/PERSONAS.md §2/§8): the base header plus two
+# Shaped-header variant ("bite G", docs/ml-bot/PERSONAS.md §2): the base header plus two
 # RAW per-step reward measurements the env-server emits ONLY under `--reward-shaping` —
 # `deltaTerritory` (f32, net learner-territory change since the prior decision) then
 # `elimsByLearner` (i32, learner-attributed eliminations since the prior decision). Off by

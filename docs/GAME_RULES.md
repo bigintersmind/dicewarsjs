@@ -9,7 +9,7 @@ The [**How to play** card](../src/ui/RulesModal.jsx) summarizes these rules. Ope
 - The board is a hexagonal grid divided into **territories** (default: up to 32)
 - **Map size** is chosen on the title screen before each game: Small (20×24, up to 20 territories), Medium (28×32, up to 32, the default), or Large (36×40, up to 48). This is a per-game choice and resets to Medium on reload.
 - Each territory is assigned to a random player
-- Every territory starts with **1 die**. The rest are handed out one at a time, round-robin between the players, each landing on a random territory of that player's that is not already full. A player's dice are therefore spread unevenly, but every player gets the same number of them. The budget is `dicePerArea` (default **3**) per territory, and no territory can exceed 8 (`distributeDice` in `src/engine/MapGenerator.js`).
+- Every territory starts with **1 die**. The rest are handed out one at a time, round-robin between the players, each landing on a random territory of that player's that is not already full. A player's dice are therefore spread unevenly, but every player gets the same number of them, give or take one, unless their territories fill up. The budget is `dicePerArea` (default **3**) per territory, and no territory can exceed 8 (`distribute` in `src/engine/MapGenerator.js`).
 - There are **7 players** by default (configurable from 2-8)
 - Turn order is randomized at the start of each game
 
@@ -49,7 +49,7 @@ The game ends when only one player has territories remaining. That player wins.
 
 The engine itself never stops short of total conquest, so each surface caps a game that will not end. There are two caps, with two different jobs:
 
-- **In the browser**, a game that reaches **300 completed player-turns** with no winner ends in a **draw** (`MAX_GAME_TURNS` in `src/controller/GameController.js`). The scoreboard shows it as a draw, not a win.
+- **In the browser**, a game that reaches **300 completed player-turns** with no winner ends in a **draw** (`MAX_GAME_TURNS` in `src/engine/constants.js`, shared with Daily verification). The scoreboard shows it as a draw, not a win.
 - **Headless** (the arena, the tournament, `GameRunner`), a match is truncated at **500 turns** and recorded as a stalemate (`maxTurns`, default `DEFAULT_MAX_TURNS`). Both are configurable by their callers.
 
 ## Luck handicap (advantage dice)

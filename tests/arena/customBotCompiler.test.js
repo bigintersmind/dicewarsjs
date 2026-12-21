@@ -1,4 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { compileCustomBot } from '../../src/arena/customBotCompiler.js';
+import { runMatch } from '../../src/arena/matchRunner.js';
+import { adaptLegacyBot } from '../../src/arena/legacyBotAdapter.js';
+import { ai_default } from '../../src/ai/ai_default.js';
+import { ai_example } from '../../src/ai/ai_example.js';
+
+// The templates `npm run new-bot` copies. That command writes a contributor's own bot into the
+// same folder, so the list is fixed and an unfinished bot there stays out of the suite.
+const sampleDir = new URL('../../bots/', import.meta.url);
+const sampleBots = ['random', 'greedy', 'cautious', 'strategic'].map(name => `${name}-bot.js`);
 
 describe('compileCustomBot', () => {
   it('compiles valid bot source that returns a move', () => {
@@ -72,5 +82,19 @@ describe('compileCustomBot', () => {
   it('sets botName on the compiled function', () => {
     const { fn } = compileCustomBot('return null;', 'Named Bot');
     expect(fn.botName).toBe('Named Bot');
+  });
+
+  // README.md and docs/BOT_GUIDE.md point new bot authors to these examples.
+  it.each(sampleBots)('plays the sample bot %s through a seeded match', file => {
+    const { fn } = compileCustomBot(readFileSync(new URL(file, sampleDir), 'utf8'), file);
+    const field = [ai_default, ai_example].map(ai => ({ name: ai.name, fn: adaptLegacyBot(ai) }));
+    const { botStats } = runMatch({
+      bots: [{ name: file, fn }, ...field],
+      seed: 42,
+      maxTurns: 60,
+      recordHistory: false,
+    });
+    expect(botStats[0]).toMatchObject({ errors: 0, invalidMoves: 0 });
+    expect(botStats[0].attacksMade).toBeGreaterThan(0);
   });
 });

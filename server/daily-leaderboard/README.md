@@ -150,7 +150,7 @@ before or alongside Pages when changing shared rules, scores or submissions.
 An older verifier may reject legitimate games. The shared dependencies include
 
 - `src/engine/` and `src/utils/config.js`
-- `src/ai/ai_default.js` and `src/ai/randomAttack.js`
+- `src/ai/ai_default.js`, `src/ai/randomAttack.js` and `src/ai/playerCount.js`
 - `src/game/dailyChallenge.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
 - `src/arena/replayFormat.js`
 

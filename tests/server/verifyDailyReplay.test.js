@@ -1,5 +1,6 @@
 import {
   verifyDailyReplay,
+  BOARD_FIELDS,
   MAX_GAME_TURNS,
   MAX_REPLAY_ACTIONS,
 } from '../../src/game/verifyDailyReplay.js';
@@ -127,11 +128,12 @@ it('checks human action shape and delegates illegal attacks to the engine', () =
   }
 });
 
-it('rejects another seed, different dimensions, a handicap, unknown versions and invalid board dates', () => {
+it('rejects any other board field, a handicap, unknown versions and invalid board dates', () => {
   const { replay } = win;
+  // The Worker's duplicate key reads these fields from the replay, so each must match.
   for (const [override, error] of [
-    [{ seed: daily.createDailyChallenge('2026-09-13').seed }, /seed/],
-    [{ maxAreas: 48 }, /maxAreas/],
+    [{ seed: daily.createDailyChallenge('2026-09-13').seed }, /seed is/],
+    ...BOARD_FIELDS.map(field => [{ [field]: replay.config[field] + 1 }, `board: ${field} is`]),
     [{ handicap: { playerId: 0, level: 2 } }, /fair dice/],
   ]) {
     const config = { ...replay.config, ...override };

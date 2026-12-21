@@ -103,8 +103,8 @@ describe('touching the board', () => {
     const { touch, activate } = setup();
     touch('pointerdown');
     touch('pointerdown', { id: 2, target: document.body });
-    touch('pointerup', { id: 2, target: document.body });
     touch('pointerup');
+    touch('pointerup', { id: 2, target: document.body });
     expect(activate).not.toHaveBeenCalled();
     touch('pointerdown');
     touch('pointerup');

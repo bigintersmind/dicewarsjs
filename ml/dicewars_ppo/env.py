@@ -345,7 +345,7 @@ class DiceWarsEnv(gym.Env):
                 raise ValueError(
                     f"terminal frame is both truncated and won (won={frame.won}, "
                     f"truncated={frame.truncated}) — a maxTurns stalemate cap cannot be a win; "
-                    "summarizeOutcome regression or wire corruption?"
+                    "runSelfPlayEpisode (scripts/lib/ppo-env.mjs) regression or wire corruption?"
                 )
             reward = terminal_reward(
                 won=frame.won,

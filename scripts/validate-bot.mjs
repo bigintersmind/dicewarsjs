@@ -39,6 +39,11 @@ try {
   );
 } catch (err) {
   fail(`${err instanceof SyntaxError ? 'Syntax check' : stage}: ${err.message}`);
+  // A failed bot import is worded for the browser. Its cause says what broke.
+  for (let { cause } = err; cause; { cause } = cause) {
+    const reason = cause.message ?? String(cause);
+    if (!err.message.includes(reason)) console.log(`         Cause: ${reason}`);
+  }
   console.log(`\nResult: ${colors.red}FAIL${colors.reset} (1 error)`);
   process.exitCode = 1;
 }

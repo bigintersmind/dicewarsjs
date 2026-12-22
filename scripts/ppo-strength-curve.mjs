@@ -268,7 +268,7 @@ async function walkOnce() {
       if (activeSlump) loudRegressionAlert(activeSlump);
     }
   }
-  return { rows, indexCount: index.rows.length, gradedNow, notSynced, eligibleSteps };
+  return { rows, indexRows: index.rows, gradedNow, notSynced, eligibleSteps };
 }
 
 function printSummary({ rows, eligibleSteps }) {
@@ -281,13 +281,10 @@ function printSummary({ rows, eligibleSteps }) {
   return analysis.best;
 }
 
-async function runTestRetest(best) {
-  const { rows } = parseIndex(readFileSync(indexPath, 'utf8'));
-  const indexRow = rows.find(r => r.step === best.step);
-  if (!indexRow) {
-    console.error('[curve] --test-retest: best step missing from index');
-    return;
-  }
+// Exits nonzero unless the retest ran and matched. Every kept row is still in the
+// index, so the best step always has an artifact path here.
+async function runTestRetest(best, { rows, indexRows }) {
+  const indexRow = indexRows.find(r => r.step === best.step);
   console.log(
     `[curve] test-retest: re-grading ${indexRow.id} at identical settings ` +
       `(same seeds — post-#151 every built-in is seed-pure, so this is a harness-determinism ` +
@@ -295,28 +292,47 @@ async function runTestRetest(best) {
   );
   const res = await grade(indexRow);
   if (res.kind !== 'row' || res.row.status !== 'ok') {
-    console.error(`[curve] test-retest failed: ${JSON.stringify(res.kind)}`);
-    return;
+    const reason = res.row?.error ?? res.error ?? res.missing?.join(', ');
+    die(`test-retest did not run: ${res.row?.status ?? res.kind}${reason ? ` (${reason})` : ''}`);
   }
   const first = best.delta;
   const retest = res.row.deltaVsLook;
   const spread = Math.abs(retest.mean - first.mean);
-  console.log(`[curve] test-retest: first Δlook ${first.mean}, retest ${retest.mean}`);
-  console.log(
-    spread === 0
-      ? `[curve] test-retest spread: 0.00 pp — byte-identical ✓ (harness determinism holds, [D-34])`
-      : `[curve] test-retest spread: ${spread.toFixed(2)} pp — NONZERO: reintroduced entropy, ` +
-          `or the first grade ran at a different commit (see the gitSha drift note, if any)`
-  );
+  const { gitSha: firstGitSha = 'unknown' } = rows.find(r => r.step === best.step);
   const meta = readMeta();
   meta.testRetest = {
     step: indexRow.step,
     first,
     retest,
     spreadPp: Number(spread.toFixed(2)),
+    firstGitSha,
+    gitSha,
     at: new Date().toISOString(),
   };
   writeMeta(meta);
+  console.log(`[curve] test-retest: first Δlook ${first.mean}, retest ${retest.mean}`);
+  if (spread === 0) {
+    console.log(
+      `[curve] test-retest spread: 0.00 pp — byte-identical ✓ (harness determinism holds, [D-34])`
+    );
+    return;
+  }
+  const nonzero = `test-retest spread: ${spread.toFixed(2)} pp — NONZERO`;
+  // Code changes between two commits can move a grade. Within one they cannot.
+  // Git may abbreviate the same commit to a longer prefix as the repo grows.
+  const sameCommit = firstGitSha.startsWith(gitSha) || gitSha.startsWith(firstGitSha);
+  if (![firstGitSha, gitSha].includes('unknown') && !sameCommit) {
+    console.log(
+      `[curve] ${nonzero}, but the first grade ran at ${firstGitSha} and this one at ${gitSha}, ` +
+        `so it is not evidence of reintroduced entropy. To check determinism, grade to a new ` +
+        `--out at one commit.`
+    );
+    return;
+  }
+  die(
+    `${nonzero}: reintroduced entropy, or uncommitted changes since the first grade ` +
+      `(first at ${firstGitSha}, retest at ${gitSha}).`
+  );
 }
 
 console.log(
@@ -331,13 +347,13 @@ ensureMetaCompatible();
 
 if (!watch) {
   const result = await walkOnce();
-  const { rows, indexCount, gradedNow, notSynced } = result;
-  if (!indexCount) die('index.jsonl has no parseable rows');
+  const { rows, indexRows, gradedNow, notSynced } = result;
+  if (!indexRows.length) die('index.jsonl has no parseable rows');
   // A short or resumed walk can fail without reaching the three-point threshold.
   if (!rows.some(row => row.status === 'ok')) {
     const failed = rows.length;
     die(
-      `0 usable (ok) points of ${indexCount} index rows` +
+      `0 usable (ok) points of ${indexRows.length} index rows` +
         `${failed ? ` (${failed} recorded as failed)` : ''}` +
         `${notSynced ? ` (${notSynced} awaiting artifact sync)` : ''} — ` +
         `nothing gradeable; a broken/unsynced stream must not exit 0.`
@@ -345,7 +361,7 @@ if (!watch) {
   }
   if (gradedNow === 0) console.log('[curve] up to date — no new checkpoints to grade');
   const best = printSummary(result);
-  if (testRetest) await runTestRetest(best);
+  if (testRetest) await runTestRetest(best, result);
 } else {
   console.log(`[curve] watch mode: polling every ${pollSec}s (Ctrl-C for final summary)\n`);
   let latest;

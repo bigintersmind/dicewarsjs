@@ -350,6 +350,33 @@ describe('bot loading', () => {
     expect(bot).toHaveBeenCalledOnce();
   });
 
+  it('stops a retry at the preview when a bot was replaced, on the same board', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await play({ aiAssignments: [null, 'ai_conqueror'] });
+    const { seed } = state().gameState.config;
+    store.setState({ screen: 'gameOver' });
+    getAIImplementation.mockRejectedValueOnce(failure);
+    await controller.retryGame();
+    expect(state()).toMatchObject({
+      screen: 'mapPreview',
+      playerNames: ['You', 'Balanced AI'],
+      aiLoadWarnings: ['Player 2: "Conqueror" could not load. Using Balanced AI instead.'],
+      gameState: { config: { seed } },
+      awaitingInput: null,
+    });
+    controller.acceptMap();
+    expect(state()).toMatchObject({ screen: 'playing', awaitingInput: 'selectFrom' });
+
+    // Once the bot loads again, a retry goes straight into play.
+    store.setState({ screen: 'gameOver' });
+    await controller.retryGame();
+    expect(state()).toMatchObject({
+      screen: 'playing',
+      playerNames: ['You', 'Conqueror'],
+      aiLoadWarnings: [],
+    });
+  });
+
   it('loads the whole lineup together and keeps failures in seat order', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const slow = Promise.withResolvers();

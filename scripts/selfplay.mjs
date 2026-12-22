@@ -9,10 +9,8 @@ import {
   DEFAULT_FIELD,
   expandFieldTokens,
   resolveSeats,
-  runFileShard,
   aggregateStats,
   chunkSeeds,
-  rangeToSeeds,
 } from './lib/selfplay-core.mjs';
 import {
   cliArgs,
@@ -23,6 +21,7 @@ import {
   displayPath,
   cliError,
 } from './lib/cli-args.mjs';
+import { makeScratchDir } from './lib/scratch-dir.mjs';
 import { DEFAULT_MAX_TURNS } from '../src/arena/matchRunner.js';
 
 const WORKER_URL = new URL('./lib/selfplay-worker.mjs', import.meta.url);
@@ -90,18 +89,9 @@ let scratch;
 try {
   // Publish only a usable run. A failed shard or merge cannot truncate an
   // earlier corpus or collide with a neighbouring run's files.
-  if (outPath) {
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    scratch = fs.mkdtempSync(path.join(path.dirname(outPath), '.selfplay-'));
-  }
-  const output = scratch ? path.join(scratch, 'result') : null;
-  const { summaries, aborted } =
-    workers === 1
-      ? runFileShard(
-          { bots, seeds: rangeToSeeds(seedStart, seedCount), maxTurns, outPath: output },
-          p => progress(p.done)
-        )
-      : await runPool(output);
+  if (outPath) scratch = makeScratchDir(path.dirname(outPath), '.selfplay-');
+  const output = scratch ? path.join(scratch.dir, 'result') : null;
+  const { summaries, aborted } = await runPool(output);
   process.stdout.write('\n\n');
   const stats = aggregateStats(summaries, botNames);
   report(stats, (Date.now() - startTime) / 1000);
@@ -120,11 +110,12 @@ try {
   if (err.workerStack) console.error(err.workerStack);
   process.exitCode = 1;
 } finally {
-  if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
+  scratch?.remove();
 }
 
 // Each worker owns a contiguous seed range. Promise.all preserves shard
-// order even if the last worker finishes first.
+// order even if the last worker finishes first. One worker still gets its own
+// thread, because games are synchronous and would block signals on this one.
 async function runPool(output) {
   const shards = chunkSeeds(seedStart, seedCount, workers);
   const parts = shards.map((_, i) => (output ? `${output}.part${i}` : null));

@@ -35,8 +35,9 @@ CREATE INDEX IF NOT EXISTS idx_results_board ON results (date, won, turns, creat
 -- race can't slip two in.
 --
 -- replay_hash is over the replay's verified IDENTITY — the date, the board
--- fields and the actions — not the raw body, so a retry hashes the same however
--- the client ordered its keys and whatever wall-clock `metadata` it carried.
+-- fields and each action's type and territories — not the raw body, so a retry
+-- hashes the same however the client ordered its keys, at any level, and whatever
+-- wall-clock `metadata` or extra fields it carried.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_results_replay ON results (date, ip_hash, replay_hash);
 
 -- Accepted submissions per address per board. Bumped in the SAME batch as the

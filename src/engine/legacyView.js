@@ -1,5 +1,16 @@
 import { playerSlotCount } from '../ai/playerCount.js';
 
+// The engine and BotState name the same counts differently. Read either, but a
+// seat with neither is a renamed field. As a zero it would tell every bot that
+// this player owns nothing.
+function count(player, engineName, botName) {
+  const value = player[engineName] ?? player[botName];
+  if (!Number.isFinite(value)) {
+    throw new TypeError(`legacyView: player ${player.id} has no ${engineName} or ${botName}`);
+  }
+  return value;
+}
+
 // Both game and arena bots expect a mutable, ID-indexed adjacency matrix and
 // at least eight player slots. The arena omits water cells and exact area sizes.
 export function legacyView(areas, players, jun, ban, random) {
@@ -19,12 +30,13 @@ export function legacyView(areas, players, jun, ban, random) {
   const player = new Array(slots);
   for (let i = 0; i < slots; i++) {
     const p = players[i];
+    // Slots past the last seat are padding and really are empty.
     player[i] = {
-      area_c: p?.territoryCount ?? p?.territories ?? 0,
-      dice_c: p?.diceCount ?? p?.totalDice ?? 0,
-      area_tc: p?.largestGroup ?? p?.connectedTerritories ?? 0,
+      area_c: p ? count(p, 'territoryCount', 'territories') : 0,
+      dice_c: p ? count(p, 'diceCount', 'totalDice') : 0,
+      area_tc: p ? count(p, 'largestGroup', 'connectedTerritories') : 0,
       dice_jun: 0,
-      stock: p?.stock ?? p?.reinforcements ?? 0,
+      stock: p ? count(p, 'stock', 'reinforcements') : 0,
     };
   }
   while (jun.length < slots) jun.push(jun.length);

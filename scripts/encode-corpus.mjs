@@ -18,6 +18,7 @@ import {
   teacherSeatsOf,
 } from '../src/arena/encodeObservation.js';
 import { cliArgs, integerArg, colors, cliError, ROOT, displayPath } from './lib/cli-args.mjs';
+import { makeScratchDir } from './lib/scratch-dir.mjs';
 
 const args = cliArgs(['in', 'teacher', 'limit', 'out'], { switches: ['help'] });
 if (args.help) {
@@ -55,8 +56,7 @@ let gamesWithTeacher = 0;
 let steps = 0;
 let totalEdges = 0;
 const startTime = Date.now();
-fs.mkdirSync(outDir, { recursive: true });
-const stage = fs.mkdtempSync(path.join(outDir, '.encode-'));
+const { dir: stage, remove: removeStage } = makeScratchDir(outDir, '.encode-');
 
 function flush() {
   for (const [name, data] of Object.entries(batch)) {
@@ -132,7 +132,7 @@ try {
   console.error(`${colors.red}${err.message}${colors.reset}`);
   process.exitCode = 1;
 } finally {
-  fs.rmSync(stage, { recursive: true, force: true });
+  removeStage();
 }
 
 // A bad input must leave an earlier run intact. Once replacement begins,

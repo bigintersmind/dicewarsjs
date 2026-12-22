@@ -1,5 +1,11 @@
-import { tournamentReport } from '../../scripts/lib/online-tournament.mjs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { tournamentReport, tournamentSeed } from '../../scripts/lib/online-tournament.mjs';
+import { runScript, scratchDir } from '../helpers/script.js';
 import { DEFAULT_RATING } from '../../src/arena/elo.js';
+
+const scratch = scratchDir();
 
 const bots = ['Broken', 'Healthy', 'Newcomer'].map((name, i) => ({
   name,
@@ -67,3 +73,43 @@ it('requires an explicit flag check and never crowns an excluded bot', () => {
   expect(all.entry).toMatchObject({ champion: null, standings: [] });
   expect(all.entry.flagged).toHaveLength(3);
 });
+
+it('gives every day and every run of a day its own games', () => {
+  const day = date => ({ date });
+  const seed = (at, ...dates) => tournamentSeed(at, dates.map(day));
+  const first = seed('2026-12-21T23:59:59.000Z');
+  expect(first).toBe(20_808_000);
+  expect(seed('2026-12-21T00:00:00.000Z', '2026-12-19', '2026-12-20')).toBe(first);
+  // Game i plays seed + i. The daily run has 100 games.
+  expect(seed('2026-12-22T06:00:00.000Z', '2026-12-21') - first).toBe(1000);
+  expect(seed('2027-01-01T06:00:00.000Z') - seed('2026-12-31T06:00:00.000Z')).toBe(1000);
+  const again = seed('2026-12-21T12:00:00.000Z', '2026-12-20', '2026-12-21');
+  const third = seed('2026-12-21T12:00:00.000Z', '2026-12-21', '2026-12-21');
+  expect([again, third]).toEqual([120_808_000, 220_808_000]);
+});
+
+it('plays new games when it runs twice in a day', () => {
+  // The script writes to public/data beside its own installation, so run a copy.
+  const root = join(scratch, 'install');
+  mkdirSync(join(root, 'public/data'), { recursive: true });
+  for (const path of ['scripts', 'src']) cpSync(path, join(root, path), { recursive: true });
+  writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+  // Pin the day. A drawn game records no replay, and these two are decisive.
+  const clock = join(root, 'clock.mjs');
+  writeFileSync(
+    clock,
+    `const now = Date.parse('2026-12-21T06:00:00Z');
+     globalThis.Date = class extends Date {
+       constructor(...args) { super(...(args.length ? args : [now])); }
+     };`
+  );
+  const env = { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(clock)}` };
+  const read = name => JSON.parse(readFileSync(join(root, 'public/data', name), 'utf8'));
+  const seeds = [1, 2].map(run => {
+    runScript('run-online-tournament', ['--games', '1'], 0, { cwd: root, env });
+    expect(read('leaderboard.json')).toMatchObject({ tournamentCount: run, totalGamesPlayed: run });
+    return read('replays/replay-1.json').config.seed;
+  });
+  expect(read('tournament-history.json').map(e => e.date)).toEqual(['2026-12-21', '2026-12-21']);
+  expect(seeds).toEqual([20_808_000, 120_808_000]);
+}, 30_000);

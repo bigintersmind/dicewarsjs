@@ -30,7 +30,13 @@ export const SUPPORTED_REPLAY_VERSIONS = Object.freeze([1, 2]);
  */
 
 // Battle results are reproduced from the seed. Keep only replay inputs.
-function compactHistory(history) {
+function compactHistory({ history, config }) {
+  // With history off the list is empty, which would replay as an unplayed board.
+  if (config.recordHistory === false) {
+    throw new Error(
+      'Cannot create replay: the match was played with recordHistory: false. Record it with recordTrajectory: true.'
+    );
+  }
   return history.map(({ type, from, to }) =>
     type === 'ATTACK' ? { type, from, to } : { type: 'END_TURN' }
   );
@@ -41,14 +47,14 @@ export function createReplay({ finalState, config, winner, turnCount, trajectory
   if (!finalState) throw new Error('Cannot create replay: match result has no finalState');
   const { seed, playerCount } = config;
   return createReplayFromActions(
-    trajectory?.actions ?? compactHistory(finalState.history),
+    trajectory?.actions ?? compactHistory(finalState),
     { ...finalState.config, seed, playerCount },
     { bots, winner, turnCount }
   );
 }
 
 export function createReplayFromState(state, metadata = {}) {
-  return createReplayFromActions(compactHistory(state.history), state.config, {
+  return createReplayFromActions(compactHistory(state), state.config, {
     bots: metadata.bots,
     winner: metadata.winner ?? state.winner,
     turnCount: metadata.turnCount ?? state.turnNumber,

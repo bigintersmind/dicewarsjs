@@ -148,7 +148,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
    * @param {number} [config.seed]
    * @param {Object | null} [challenge] - Daily recipe with its practice flag.
    * @param {Object} [options]
-   * @param {boolean} [options.skipPreview]
+   * @param {boolean} [options.skipPreview] - Ignored if a bot had to be replaced.
    */
   async function startNewGame(config, challenge = null, { skipPreview = false } = {}) {
     liveBoardNeedsRedraw = false;
@@ -234,8 +234,9 @@ export function createGameController(store, renderer, soundManager, preferencesM
       return leaveMatch('Failed to start game. Please try again.');
     }
 
+    // Only the preview shows load warnings, so a retry with a replaced bot stops there.
     // Keep the first turn outside the catch for setup failures.
-    if (skipPreview) acceptMap();
+    if (skipPreview && !store.getState().aiLoadWarnings.length) acceptMap();
   }
 
   // Check storage on every attempt. Another tab may already have scored this board.

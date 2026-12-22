@@ -16,6 +16,7 @@ file (defining its functions without auto-running it), stub the heavy/external b
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -439,3 +440,76 @@ def test_cmd_forwards_persona_into_wsl():
         "RESERVE_BASELINES",
     ):
         assert re.search(rf"{var}/u", cmd_text), f"ppo-train.cmd must forward {var} via WSLENV"
+
+
+# --- Node floor -----------------------------------------------------------------------------------
+# `bash -lc` (ppo-train.cmd) does not load nvm, so a scheduled run can find an old system Node.
+# These use fake `node` and nvm scripts, so they say nothing about the real nvm on the box.
+
+
+def _fake_node(directory: Path, version: str) -> Path:
+    directory.mkdir(parents=True)
+    node = directory / "node"
+    node.write_text(f"#!/bin/sh\necho {version}\n")
+    node.chmod(0o755)
+    return directory
+
+
+def _ensure_node(tmp_path, system: str, nvm: str | None = None):
+    """Run ``ensure_node`` with ``system`` on PATH and, if given, ``nvm``'s Node 22 installed."""
+    nvm_dir = tmp_path / "nvm"
+    nvm_dir.mkdir()
+    if nvm is not None:
+        installed = _fake_node(tmp_path / "nvm-node", nvm)
+        # Like the real one, this trips over strict mode: an unset variable and a failing command.
+        (nvm_dir / "nvm.sh").write_text(
+            'echo "$NVM_UNSET_VARIABLE" >/dev/null\nfalse\n'
+            f'nvm() {{ [ "$*" = "use 22" ] && PATH="{installed}:$PATH"; }}\n'
+        )
+    path = _fake_node(tmp_path / "system-node", system)
+    return _resolve(
+        tmp_path,
+        {"PATH": f"{path}:$PATH", "NVM_DIR": str(nvm_dir)},
+        build_argv=False,
+        # The child sees the PATH the trainer would inherit.
+        snippet='ensure_node\necho "child=$(bash -c "node --version") options=$-"',
+    )
+
+
+@pytest.mark.parametrize("version", ["v22.13.0", "v22.22.3"])
+def test_supported_node_is_kept_without_loading_nvm(tmp_path, version):
+    rc, out = _ensure_node(tmp_path, version, nvm="v22.99.0")
+    assert rc == 0
+    assert f"child={version}" in out
+
+
+@pytest.mark.parametrize("version", ["v18.19.1", "v22.12.0", "v24.1.0"])
+def test_unsupported_node_is_replaced_from_nvm(tmp_path, version):
+    rc, out = _ensure_node(tmp_path, version, nvm="v22.22.3")
+    assert rc == 0, out
+    assert "child=v22.22.3" in out
+    options = out.rsplit("options=", 1)[1]
+    assert "e" in options and "u" in options  # strict mode is back on for the rest of the launch
+
+
+@pytest.mark.parametrize("nvm", [None, "v22.12.0"])
+def test_launch_halts_when_no_supported_node_is_available(tmp_path, nvm):
+    rc, out = _ensure_node(tmp_path, "v18.19.1", nvm=nvm)
+    assert rc == 1
+    assert "ALERT" in out and "Node 22.13" in out
+    assert (nvm or "v18.19.1") in out  # names the version it found
+    assert "child=" not in out
+
+
+def test_preflight_checks_node_before_anything_heavier(tmp_path):
+    path = _fake_node(tmp_path / "system-node", "v18.19.1")
+    env = {"PATH": f"{path}:$PATH", "NVM_DIR": str(tmp_path)}
+    rc, out = _resolve(tmp_path, env, build_argv=False, snippet="preflight")
+    assert rc == 1
+    assert "v18.19.1" in out
+
+
+def test_node_floor_matches_package_json():
+    engines = json.loads((ML_DIR.parent / "package.json").read_text())["engines"]["node"]
+    major, minor = _exit_code("NODE_MAJOR"), _exit_code("NODE_MIN_MINOR")
+    assert engines == f">={major}.{minor} <{major + 1}"

@@ -1,5 +1,6 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runScript, scratchDir } from '../helpers/script.js';
 
 const tmp = scratchDir();
@@ -38,6 +39,27 @@ it.each([
   const file = join(tmp, 'probe.js');
   writeFileSync(file, source);
   expect(runScript('validate-bot', [file], exit).stdout).toMatch(expected);
+});
+
+it('names the real reason when a built-in opponent cannot load', () => {
+  const file = join(tmp, 'idle.js');
+  writeFileSync(file, 'return null;');
+  const loader = `export async function load(url, context, next) {
+    if (url.endsWith('/blitzPolicyWeights.js')) throw new Error('truncated weights');
+    return next(url, context);
+  }`;
+  const hook = join(tmp, 'hook.mjs');
+  const loaderUrl = `data:text/javascript,${encodeURIComponent(loader)}`;
+  writeFileSync(
+    hook,
+    `import { register } from 'node:module'; register(${JSON.stringify(loaderUrl)});`
+  );
+  const env = { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(hook)}` };
+  const { stdout } = runScript('validate-bot', ['--test', file], 1, { env });
+  expect(stdout).toMatch(/\[FAIL\] Test match: Couldn’t load Blitz.*\n\s+Cause: truncated weights/);
+  // A compile error already quotes its cause.
+  writeFileSync(file, 'throw new Error("boom")');
+  expect(runScript('validate-bot', [file], 1).stdout).not.toContain('Cause:');
 });
 
 it('distinguishes a custom bot from its built-in namesake and reports illegal moves', () => {

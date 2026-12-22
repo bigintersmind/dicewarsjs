@@ -49,7 +49,7 @@ The board header shows the round and, in a daily game, the date and practice sta
 
 The end-of-match report shows your turns, attacks won, most land held, and your best reinforcement total. Its chart samples your land at the start, after each of your turns, and at the finish. Peaks count every attack, so a brief mid-turn high can exceed the chart's samples. The chart has a text equivalent for screen readers.
 
-**Try again** after an ordinary match restores the original setup, starting board, dice and turn order and goes straight into play. If you used **New map**, it retries the board you accepted.
+**Try again** after an ordinary match restores the original setup, starting board, dice and turn order and goes straight into play. If you used **New map**, it retries the board you accepted. If a bot cannot load and Balanced AI takes its seat, the map preview opens first to say so.
 
 ## Implementation contract
 

@@ -15,6 +15,7 @@ const noMoves = 'No attacks available. Press E to end your turn and reinforce.';
 const chooseTarget =
   'Select a neighboring enemy to preview an attack. Use the arrow keys or Tab to move.';
 const bare = 'Attack: rolled 7 vs 3. Success.';
+const watched = 'Blitz attacks Conqueror on territory 3: rolled 7 vs 3. Success.';
 
 function mount(overrides = {}) {
   const store = createGameStore({
@@ -40,13 +41,13 @@ it('keeps an atomic live region and clears it between identical game-over lines'
   expect(line()).toBe(yourTurn);
   update({ noValidMoves: true });
   expect(line()).toBe(`Your turn. You have 2 territories. ${noMoves}`);
-  update({ battleResult: result() });
+  update({ battleResult: result(0, 1) });
   expect(line()).toBe(bare);
   // Changing screens with the same result must never re-announce the battle.
   const won = { screen: 'gameOver', gameState: makeGameState({ winner: 0 }) };
   update(won);
   expect(line()).toBe('Game over. You win!');
-  update({ screen: 'title', gameState: null, battleResult: result() });
+  update({ screen: 'title', gameState: null, battleResult: result(0, 1) });
   expect(line()).toBe('');
   update({ ...won, gameState: makeGameState({ winner: 0 }), battleResult: null });
   expect(line()).toBe('Game over. You win!');
@@ -215,18 +216,17 @@ it('reports a human loss using the remaining dice on the source', () => {
   expect(line()).toBe('Attack: rolled 3 vs 7. Failed. Territory 1 is down to 1 die.');
 });
 
-it.each([
-  [result(1, 2), 3],
-  [result(), 2],
-  [result(0, 1), 99],
-])('leaves the rolls bare for unrelated or incomplete attacks %j', (battleResult, selectedTo) => {
-  mount({ selectedFrom: 1, selectedTo, battleResult });
-  expect(line()).toBe(bare);
-});
+it.each([result(0, 1), result(1, 0)])(
+  'leaves the rolls bare when the target is missing %j',
+  battleResult => {
+    mount({ selectedFrom: 1, selectedTo: 99, battleResult });
+    expect(line()).toBe(bare);
+  }
+);
 
 it.each([
   [0, 'Blitz attacks your territory 1: rolled 7 vs 3. Success. Territory 1 lost.'],
-  [null, bare],
+  [null, 'Blitz attacks You on territory 1: rolled 7 vs 3. Success.'],
 ])(
   'keeps the immediate battle line after clearing the AI selection (human %s)',
   (humanPlayerIndex, expected) => {
@@ -248,14 +248,20 @@ function played(board, currentPlayerIndex = board.currentPlayerIndex) {
   return { ...board, currentPlayerIndex, history: [...board.history, { type }] };
 }
 
-function botRoll(gameState, selectedTo, atk, def) {
+function botRoll(gameState, selectedTo, atk, def, defender = 0) {
   return {
     gameState,
     selectedFrom: 2,
     selectedTo,
     animationPhase: 'battle',
-    battleResult: result(1, 0, atk, def),
+    battleResult: result(1, defender, atk, def),
   };
+}
+
+// Seat 2 loses its last territory in this attack.
+function lastStand(board) {
+  const loser = { id: 2, territoryCount: 0, eliminated: true };
+  return { ...played(board), players: [...board.players, loser] };
 }
 
 it('speaks every bot roll when a new roll or the next turn shares the settle render', () => {
@@ -296,15 +302,80 @@ it('speaks an elimination alongside the game-over announcement', () => {
 
 it('makes identical spectated rolls produce distinct live-region text', () => {
   const first = played(botTurn());
-  const update = mount({ ...botRoll(first, 1), humanPlayerIndex: null });
+  const update = mount({ ...botRoll(first, 3, 7, 3, 2), humanPlayerIndex: null });
+  expect(line()).toBe('Rolling dice.');
   const second = played(first);
-  update(settle, botRoll(second, 1));
-  expect(line()).toBe(bare);
-  update(settle, botRoll(played(second), 1));
-  expect(line()).not.toBe(bare);
-  expect(line().trim()).toBe(bare);
+  update(settle, botRoll(second, 3, 7, 3, 2));
+  expect(line()).toBe(watched);
+  update(settle, botRoll(played(second), 3, 7, 3, 2));
+  expect(line()).not.toBe(watched);
+  expect(line().trim()).toBe(watched);
   update(settle);
-  expect(line()).toBe(bare);
+  expect(line()).toBe(watched);
+});
+
+it('names both seats and any elimination to a spectator, telling repeated bots apart', () => {
+  const start = botTurn();
+  const update = mount({ gameState: start, humanPlayerIndex: null, playerNames: duplicates });
+  const board = lastStand(start);
+  update(botRoll(board, 3, 9, 2, 2));
+  update(settle, { gameState: played(board, 0) });
+  expect(line()).toBe(
+    'Balanced AI, player 2, attacks Balanced AI, player 3, on territory 3: rolled 9 vs 2. Success. Balanced AI, player 3, was eliminated.'
+  );
+});
+
+describe('bot battles the human is not part of', () => {
+  const held = 'Blitz attacks your territory 1: rolled 3 vs 7. Failed. Territory 1 holds.';
+
+  it('stay silent from the roll to the next turn', () => {
+    const start = botTurn();
+    const update = mount({ gameState: start });
+    const first = played(start);
+    update(botRoll(first, 3, 7, 3, 2));
+    expect(line()).toBe('Blitz is thinking.');
+    const second = played(first);
+    update(settle, botRoll(second, 3, 7, 3, 2));
+    expect(line()).toBe('Blitz is thinking.');
+    update(settle, { gameState: played(second, 2) });
+    expect(line()).toBe('Conqueror is thinking.');
+  });
+
+  it('do not swallow the attack on the human before them, or an identical one after', () => {
+    const spoken = [];
+    const observer = new MutationObserver(() => {});
+    const start = botTurn();
+    const update = mount({ gameState: start });
+    observer.observe(region(), { childList: true, characterData: true, subtree: true });
+    const step = (...patches) => {
+      update(...patches);
+      if (observer.takeRecords().length) spoken.push(line());
+    };
+    let board = start;
+    const next = () => (board = played(board));
+    step(botRoll(next(), 1, 3, 7)); // The human defends,
+    step(settle, botRoll(next(), 3, 7, 3, 2)); // two bots fight,
+    step(settle, botRoll(next(), 1, 3, 7)); // and the first attack repeats exactly,
+    step(settle, botRoll(next(), 1, 3, 7)); // twice in a row.
+    step(settle, botRoll(next(), 3, 7, 3, 2));
+    step(settle);
+    expect(spoken).toEqual(['Rolling dice.', held, 'Rolling dice.', held, `${held}\u00A0`]);
+    observer.disconnect();
+  });
+
+  it.each([
+    ['an attack on the human', board => botRoll(played(board), 1, 3, 7), ''],
+    ['the next turn', board => ({ gameState: played(board, 2) }), ' Conqueror is thinking.'],
+    ['the human turn', board => ({ gameState: played(board, 0) }), ''],
+  ])('still report an elimination, once the roll settles into %s', (_, after, prompt) => {
+    const start = botTurn();
+    const update = mount({ gameState: start });
+    const board = lastStand(start);
+    update(botRoll(board, 3, 9, 2, 2));
+    expect(line()).toBe('Blitz is thinking.'); // Not before the dice land.
+    update(settle, after(board));
+    expect(line()).toBe(`Conqueror was eliminated.${prompt}`);
+  });
 });
 
 it('discards pending results across games, even with equal histories', () => {

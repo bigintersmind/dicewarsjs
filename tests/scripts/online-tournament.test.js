@@ -1,5 +1,11 @@
-import { tournamentReport } from '../../scripts/lib/online-tournament.mjs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { tournamentReport, tournamentSeed } from '../../scripts/lib/online-tournament.mjs';
+import { runScript, scratchDir } from '../helpers/script.js';
 import { DEFAULT_RATING } from '../../src/arena/elo.js';
+
+const scratch = scratchDir();
 
 const bots = ['Broken', 'Healthy', 'Newcomer'].map((name, i) => ({
   name,
@@ -67,3 +73,40 @@ it('requires an explicit flag check and never crowns an excluded bot', () => {
   expect(all.entry).toMatchObject({ champion: null, standings: [] });
   expect(all.entry.flagged).toHaveLength(3);
 });
+
+it('seeds the first run of a UTC day from the date and later runs from separate ranges', () => {
+  const at = '2026-12-21T23:59:59.000Z';
+  const day = date => ({ date });
+  const seed = (...dates) => tournamentSeed(at, dates.map(day));
+  expect(seed()).toBe(20261221);
+  expect(seed('2026-12-19', '2026-12-20')).toBe(20261221);
+  const second = seed('2026-12-20', '2026-12-21');
+  const third = seed('2026-12-20', '2026-12-21', '2026-12-21');
+  expect([second, third]).toEqual([120261221, 220261221]);
+});
+
+it('plays new games when it runs twice in a day', () => {
+  // The script writes to public/data beside its own installation, so run a copy.
+  const root = join(scratch, 'install');
+  mkdirSync(join(root, 'public/data'), { recursive: true });
+  for (const path of ['scripts', 'src']) cpSync(path, join(root, path), { recursive: true });
+  writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+  // Pin the day. A drawn game records no replay, and these two are decisive.
+  const clock = join(root, 'clock.mjs');
+  writeFileSync(
+    clock,
+    `const now = Date.parse('2026-12-21T06:00:00Z');
+     globalThis.Date = class extends Date {
+       constructor(...args) { super(...(args.length ? args : [now])); }
+     };`
+  );
+  const env = { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(clock)}` };
+  const read = name => JSON.parse(readFileSync(join(root, 'public/data', name), 'utf8'));
+  const seeds = [1, 2].map(run => {
+    runScript('run-online-tournament', ['--games', '1'], 0, { cwd: root, env });
+    expect(read('leaderboard.json')).toMatchObject({ tournamentCount: run, totalGamesPlayed: run });
+    return read('replays/replay-1.json').config.seed;
+  });
+  expect(read('tournament-history.json').map(e => e.date)).toEqual(['2026-12-21', '2026-12-21']);
+  expect(seeds).toEqual([20261221, 120261221]);
+}, 30_000);

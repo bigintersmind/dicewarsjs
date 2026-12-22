@@ -5,7 +5,7 @@ import path from 'node:path';
 import { runArena } from '../src/arena/arenaRunner.js';
 import { createReplay } from '../src/arena/replayFormat.js';
 import { buildTournamentField } from './lib/tournament-field.mjs';
-import { tournamentReport } from './lib/online-tournament.mjs';
+import { tournamentReport, tournamentSeed } from './lib/online-tournament.mjs';
 import { cliArgs, integerArg, ROOT, cliError, printTable, displayPath } from './lib/cli-args.mjs';
 
 const data = path.join(ROOT, 'public', 'data');
@@ -39,13 +39,12 @@ const bots = buildTournamentField();
 const names = bots.map(bot => bot.name);
 console.log(`Running tournament: ${gameCount} games with ${bots.length} bots`);
 
-const today = new Date();
-const dateSeed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+const updatedAt = new Date().toISOString();
 const recordings = [];
 const result = runArena({
   bots,
   gameCount,
-  baseSeed: dateSeed,
+  baseSeed: tournamentSeed(updatedAt, history),
   initialRatings: previous.ratings,
   retainMatches: false,
   recordHistory: false,
@@ -80,7 +79,7 @@ const { leaderboard, entry, excluded } = tournamentReport({
   result,
   previous,
   replays,
-  updatedAt: today.toISOString(),
+  updatedAt,
 });
 if (excluded.size)
   console.warn(

@@ -1,5 +1,19 @@
 import { DEFAULT_RATING } from '../../src/arena/elo.js';
 
+const utcDay = isoTime => isoTime.slice(0, 10);
+
+/**
+ * Seed a run from its UTC date, e.g. 20261221. A push or a manual dispatch can
+ * run the tournament again on the same day, so put the number of earlier runs in
+ * front of the date (120261221, 220261221). Adding the count to the date instead
+ * would replay all but a few of the same games, because game i uses seed + i.
+ */
+export function tournamentSeed(updatedAt, history) {
+  const day = utcDay(updatedAt);
+  const earlierRuns = history.filter(entry => entry.date === day).length;
+  return earlierRuns * 100_000_000 + Number(day.replaceAll('-', ''));
+}
+
 // Derive both published views from the same ranked survivors. Excluded bots
 // remain visible in the diagnostics but cannot seed tomorrow's ratings.
 export function tournamentReport({ result, previous, replays, updatedAt }) {
@@ -41,7 +55,7 @@ export function tournamentReport({ result, previous, replays, updatedAt }) {
       replays,
     },
     entry: {
-      date: updatedAt.slice(0, 10),
+      date: utcDay(updatedAt),
       gamesPlayed: result.totalGames,
       failedGames: result.failedGames,
       botCount: result.bots.length,

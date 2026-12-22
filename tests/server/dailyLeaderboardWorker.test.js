@@ -159,6 +159,25 @@ describe('results and ranking', () => {
     });
   });
 
+  it('lists the fifty fastest wins while the totals count every result', async () => {
+    for (let turns = 51; turns > 0; turns--) {
+      await insertResult(db.DB, {
+        date: BOARD,
+        name: `P${turns}`,
+        won: true,
+        drew: false,
+        turns,
+        attacks: 1,
+        captures: 1,
+        ipHash: `ip-${turns}`,
+        replayHash: `replay-${turns}`,
+      });
+    }
+    const { entries, totals } = await board();
+    expect(totals).toEqual({ finished: 51, won: 51 });
+    expect(entries.map(entry => entry.turns)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  });
+
   it('retains turn-cap draws separately from eliminations and leaves them unranked', async () => {
     await insertResult(db.DB, {
       date: BOARD,

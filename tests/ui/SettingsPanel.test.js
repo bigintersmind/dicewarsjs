@@ -4,7 +4,6 @@ import { act } from 'preact/test-utils';
 import { SettingsPanel } from '../../src/ui/SettingsPanel.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
-import { REPO_URL } from '../../src/ui/menuChrome.jsx';
 import { click, press, uiHost } from './fixtures.js';
 
 const host = uiHost();
@@ -39,14 +38,10 @@ it('links the trigger to the named panel while open and reflects external change
     'Settings'
   );
   expect(panel.classList.contains('tt-popup-anim')).toBe(true);
-  const link = panel.querySelector('a');
-  expect(link.href).toBe(REPO_URL);
-  expect(link.target).toBe('_blank');
-  expect(link.rel).toContain('noopener');
   click(button);
   expect(button.hasAttribute('aria-controls')).toBe(false);
   expect(store.getState().settingsOpen).toBe(false);
-  expect(host.querySelector('a')).toBeNull();
+  expect(host.querySelector('.dw-set-panel')).toBeNull();
 
   act(() => store.setState({ settingsOpen: true, preferences: { reducedMotion: 'on' } }));
   expect(button.getAttribute('aria-expanded')).toBe('true');

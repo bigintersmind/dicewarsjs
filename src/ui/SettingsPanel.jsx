@@ -3,7 +3,6 @@ import { TableIcon } from './tabletopIcons.jsx';
 import { StackIcon } from './StackIcon.jsx';
 import { useGameStore } from './hooks/useGameStore.js';
 import { DEFAULTS as PREF_DEFAULTS, DICE_STYLES } from '../store/PreferencesManager.js';
-import { REPO_URL } from './menuChrome.jsx';
 import './dialogs.css';
 
 // How to play refers to these Settings rows by name.
@@ -129,12 +128,6 @@ export function SettingsPanel({ store, preferencesManager }) {
               onSelect={value => preferencesManager.set(key, value)}
             />
           ))}
-
-          <div className="dw-set-footer">
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-              Source on GitHub
-            </a>
-          </div>
         </section>
       )}
     </div>

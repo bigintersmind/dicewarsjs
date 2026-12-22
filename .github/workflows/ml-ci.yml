@@ -46,15 +46,11 @@ jobs:
       - name: Install CPU PyTorch
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-      - name: Install package + ONNX + dev extras
-        run: pip install -e '.[onnx,dev]'
-
-      # gymnasium is pure-Python (no torch) and activates the hermetic DiceWarsEnv
-      # unit tests (tests/test_ppo_env_unit.py) in CI without the full `[rl]` stack
-      # (stable-baselines3 / sb3-contrib pull heavy deps). The live env-server smoke
-      # (tests/test_ppo_env.py) still skips here since `node` isn't installed.
-      - name: Install gymnasium (PPO env unit tests)
-        run: pip install 'gymnasium>=0.29'
+      # Without the `rl` extra every test of the PPO driver, policy, callbacks and resume
+      # skips. All of them run on the CPU. The live env-server tests
+      # (tests/test_ppo_env.py) use the runner's preinstalled Node.
+      - name: Install package + ONNX + RL + dev extras
+        run: pip install -e '.[onnx,rl,dev]'
 
       - name: Lint (ruff)
         run: ruff check .

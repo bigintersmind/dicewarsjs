@@ -102,6 +102,24 @@ def test_workers_share_the_league_and_use_disjoint_seed_ranges(tmp_path):
         assert server["pfsp_epsilon"] == 0.2 and server["pfsp_k"] == 1.5
 
 
+def test_workers_train_on_the_requested_persona_reward(tmp_path):
+    # train.py adds these flags. The checkpoint records them from args, not from the env,
+    # so a worker on another objective would still be labelled as the requested persona.
+    args = _args(tmp_path)
+    vars(args).update(
+        reward_mode="placement", terminal_speed_bonus=0.5, speed_ref=200,
+        territory_reward_coef=0.02, elim_bounty=0.1, shaping_clip=0.75,
+    )
+    env = tc._make_env_thunk(CFG, args, 0)()
+    assert (env._reward_mode, env._speed_bonus, env._speed_ref) == ("placement", 0.5, 200)
+    assert (env._territory_coef, env._elim_bounty, env._shaping_clip) == (0.02, 0.1, 0.75)
+    assert env._server_kwargs["reward_shaping"] is True
+
+    # The tracer has no such flags and keeps the sparse win.
+    plain = tc._make_env_thunk(CFG, _args(tmp_path), 0)()
+    assert (plain._reward_mode, plain._speed_bonus, plain._shaped) == ("win", 0, False)
+
+
 @pytest.mark.parametrize("scratch,lr,entropy,expected", [
     (False, None, None, (1e-4, 0)),
     (True, None, None, (1e-3, 0.01)),

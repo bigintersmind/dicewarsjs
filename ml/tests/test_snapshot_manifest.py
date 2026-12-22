@@ -1,4 +1,4 @@
-"""Exercise snapshot recovery in the lean CI tier without torch or SB3."""
+"""Exercise snapshot recovery without torch or SB3."""
 
 import pytest
 

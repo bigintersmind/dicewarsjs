@@ -1,4 +1,4 @@
-"""Tracer-specific defaults and actor export. Shared flags are tested in the lean tier."""
+"""Tracer-specific defaults and actor export. Shared flags are in test_train_common_args.py."""
 
 import pytest
 from _fixtures import write_actor

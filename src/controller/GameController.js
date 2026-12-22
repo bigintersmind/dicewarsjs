@@ -599,6 +599,12 @@ export function createGameController(store, renderer, soundManager, preferencesM
     return true;
   }
 
+  /** Refuse a press on the board without touching the selection. */
+  function rejectPress(rejectedPress) {
+    store.setState({ rejectedPress });
+    soundManager?.play('fail');
+  }
+
   /**
    * Choose a source, preview a target or confirm the current preview.
    * @param {number} areaId - Territory under the pointer, or 0 for water.
@@ -622,7 +628,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
     if (area.owner === s.humanPlayerIndex) {
       // Both source and target legality come from the engine, even without hints.
       const moves = getValidMoves(state);
-      if (!moves.some(move => move.from === areaId)) return;
+      if (!moves.some(move => move.from === areaId)) {
+        rejectPress({ areaId, reason: area.dice > 1 ? 'noEnemyNeighbor' : 'oneDie' });
+        return;
+      }
       store.setState({ ...EMPTY_SELECTION, selectedFrom: areaId, awaitingInput: 'selectTo' });
       renderer?.hexGrid?.clearSelectionHighlights();
       renderer?.hexGrid?.setHighlight('from', areaId);
@@ -634,7 +643,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
         return;
       }
       const preview = getAttackPreview(state, s.selectedFrom, areaId);
-      if (!preview) return;
+      if (!preview) {
+        rejectPress({ areaId, reason: 'notANeighbor', from: s.selectedFrom });
+        return;
+      }
       previewBoards.set(preview, state);
       store.setState({ selectedTo: areaId, attackPreview: preview });
       renderer?.hexGrid?.setHighlight('to', areaId);

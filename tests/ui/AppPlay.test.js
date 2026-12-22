@@ -274,6 +274,9 @@ it('keeps a single live region across the game and releases board focus at game 
   act(() => store.setState({ screen: 'playing', gameState: makeGameState(), ...selectFrom }));
   expect(find('[role="status"]')).toBe(region);
   expect(region.textContent).toContain('Your turn');
+  act(() => store.setState({ rejectedPress: { areaId: 3, reason: 'oneDie' } }));
+  expect(region.textContent).toBe('Territory 3 cannot attack: only 1 die.');
+  expect([...host.querySelectorAll('[role="status"]')]).toEqual([region]);
   area(1).focus();
   expect(store.getState().focusedAreaId).toBe(1);
   act(() =>

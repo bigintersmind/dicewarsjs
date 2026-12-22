@@ -18,6 +18,7 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  * @property {AnimationPhase} animationPhase
  * @property {number | null} reinforcingPlayer - The ending seat while the engine is already on the next turn.
  * @property {AwaitingInput} awaitingInput
+ * @property {{ areaId: number, reason: 'oneDie' | 'noEnemyNeighbor' | 'notANeighbor', from?: number } | null} rejectedPress - A new object for each refused press, so a repeat is spoken again.
  * @property {number | null} humanPlayerIndex
  * @property {number[] | null} candidateAreas - Null hides hints. An empty list means no legal choices.
  * @property {number | null} focusedAreaId - Mirrors DOM focus on a territory button.
@@ -55,6 +56,7 @@ export const ABANDONED_MATCH_STATE = Object.freeze({
   awaitingInput: null,
   animationPhase: 'idle',
   battleResult: null,
+  rejectedPress: null,
   candidateAreas: null,
   focusedAreaId: null,
   noValidMoves: false,

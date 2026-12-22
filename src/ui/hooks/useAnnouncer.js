@@ -20,6 +20,12 @@ function describePreview(preview, rollOnReselect) {
   );
 }
 
+function describeRejection({ areaId, reason, from }) {
+  if (reason === 'notANeighbor')
+    return `Territory ${from} cannot attack territory ${areaId}: not a neighbor.`;
+  return `Territory ${areaId} cannot attack: ${reason === 'oneDie' ? 'only 1 die' : 'no enemy neighbor'}.`;
+}
+
 const NO_ATTACKS = 'No attacks available. Press E to end your turn and reinforce.';
 
 /** Territory focus is spoken by BoardFocus. Only turns and rolls belong here. */
@@ -48,11 +54,16 @@ export function useAnnouncer(store) {
     s.gameOverReason,
     s.noValidMoves,
   ]);
+  const [rejectedPress] = useGameStore(store, s => [s.rejectedPress]);
 
   const onGameScreen = screen === 'playing' || screen === 'gameOver';
   // A bot sets and clears selectedFrom as it rolls. Letting that trigger the turn
   // prompt would overwrite its battle result with “is thinking”.
   const promptSource = awaitingInput === 'selectTo' ? selectedFrom : null;
+
+  // A string already in the region is not spoken again, so a repeated battle
+  // line or refused press gets a trailing no-break space.
+  const fresh = line => (line === announcement ? `${line}\u00A0` : line);
 
   function turnPrompt() {
     // Clear on leaving, so a second game can announce identical words.
@@ -116,9 +127,6 @@ export function useAnnouncer(store) {
     pendingRoll.current = null;
     const settled =
       pending && onGameScreen && sameMatch(pending.board, gameState) ? pending.line : null;
-    // Two bot rolls can end on the same words. A string already in the region
-    // is not spoken again, so a repeat gets a trailing no-break space.
-    const fresh = line => (line === announcement ? `${line}\u00A0` : line);
 
     if (!battleResult) {
       if (!settled) return;
@@ -161,6 +169,10 @@ export function useAnnouncer(store) {
     }
     // A screen change by itself must never replay an old battle.
   }, [battleResult]);
+
+  useEffect(() => {
+    if (rejectedPress) setAnnouncement(fresh(describeRejection(rejectedPress)));
+  }, [rejectedPress]);
 
   return announcement;
 }

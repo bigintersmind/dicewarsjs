@@ -121,6 +121,31 @@ it('describes preview odds, the roll preference, group inspection and retargetin
   expect(line()).toBe(`Territory 1 selected, 3 dice. ${chooseTarget}`);
 });
 
+it.each([
+  [{ areaId: 3, reason: 'oneDie' }, 'Territory 3 cannot attack: only 1 die.'],
+  [{ areaId: 7, reason: 'noEnemyNeighbor' }, 'Territory 7 cannot attack: no enemy neighbor.'],
+  [
+    { areaId: 4, reason: 'notANeighbor', from: 1 },
+    'Territory 1 cannot attack territory 4: not a neighbor.',
+  ],
+])('explains a refused press each time it is repeated %j', (rejectedPress, expected) => {
+  const update = mount({ awaitingInput: 'selectFrom' });
+  let previous = line();
+  for (let press = 0; press < 3; press++) {
+    update({ rejectedPress: { ...rejectedPress } });
+    expect(line()).not.toBe(previous); // The region ignores identical text.
+    expect(line().replace(/\u00A0$/, '')).toBe(expected);
+    previous = line();
+  }
+  // Unrelated writes leave the reason alone. The next selection replaces it.
+  update({ focusedAreaId: 1 });
+  expect(line()).toBe(previous);
+  update({ awaitingInput: 'selectTo', selectedFrom: 1 });
+  expect(line()).toBe(`Territory 1 selected, 3 dice. ${chooseTarget}`);
+  update({ awaitingInput: 'selectFrom', selectedFrom: null });
+  expect(line()).toBe(yourTurn);
+});
+
 it('identifies shuffled and repeated bot seats only during play, and clears on spectate', () => {
   const update = mount({ screen: 'mapPreview', gameState: makeGameState({ turnOrder: [1, 0] }) });
   expect(line()).toBe('');

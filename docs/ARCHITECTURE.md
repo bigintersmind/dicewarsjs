@@ -63,6 +63,7 @@ to save the editable scene as well.
 ```
 Territory click or keyboard activation → GameController.handleTerritoryClick()
   → getValidMoves validates a source, then a target
+  → a refused press plays a sound and publishes rejectedPress for the screen-reader announcer
   → getAttackPreview computes odds and supply changes without rolling
   → GameStore publishes attackPreview to the HUD and the map
   → compare another target, clear (or press the source again), or confirm the preview

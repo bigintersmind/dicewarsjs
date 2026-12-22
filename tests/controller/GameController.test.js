@@ -308,7 +308,12 @@ describe('game setup', () => {
   it.each(['start', 'reroll'])('clears a failed %s and reports the map error', async route => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     await start();
-    store.setState({ rulesOpen: true, quitConfirmOpen: true });
+    store.setState({
+      rulesOpen: true,
+      quitConfirmOpen: true,
+      focusedAreaId: 3,
+      battleResult: { before: {} },
+    });
     createGame.mockImplementationOnce(fail);
     if (route === 'start') await start();
     else await controller.rejectMap();
@@ -320,6 +325,8 @@ describe('game setup', () => {
       error: expect.stringMatching(/failed/i),
       rulesOpen: false,
       quitConfirmOpen: false,
+      focusedAreaId: null,
+      battleResult: null,
     });
   });
 

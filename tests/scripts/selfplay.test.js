@@ -1,7 +1,8 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { runScript, scratchDir } from '../helpers/script.js';
+import { interruptScript, runScript, scratchDir } from '../helpers/script.js';
 import { deserializeTrajectory } from '../../src/arena/trajectoryExport.js';
 import {
   aggregateStats,
@@ -155,6 +156,68 @@ it('leaves no files after a throughput run or a failed publish', () => {
   expect(runScript('selfplay', cli, 1).stderr).toContain('Self-play run failed');
   expect(readdirSync(tmp)).toEqual(before);
 });
+
+it.each([
+  // 40 seats never fit on the map, so every game fails.
+  ['no game is clean', ['--bots', '40xDefault', '--seed-count', '2'], /No clean games/],
+  // 31 seats fit on some maps. A run that aborts must not publish those games.
+  [
+    'the run aborts after some clean games',
+    ['--bots', '31xDefault', '--seed-count', '9', '--max-turns', '3'],
+    /Run aborted/,
+  ],
+])('exits 1 without touching the previous corpus when %s', (_, field, reason) => {
+  const dir = join(tmp, 'unusable');
+  mkdirSync(dir, { recursive: true });
+  const output = join(dir, 'run.jsonl');
+  writeFileSync(output, 'previous');
+  const cli = [...field, '--seed-start', '1', '--workers', '1', '--out', output];
+  const { stdout, stderr } = runScript('selfplay', cli, 1);
+  expect(stderr).toMatch(reason);
+  expect(stdout).toMatch(reason.source.startsWith('No') ? /Clean: 0 / : /Clean: [1-9]/);
+  expect(readFileSync(output, 'utf8')).toBe('previous');
+  expect(readdirSync(dir)).toEqual(['run.jsonl']);
+});
+
+it.each([
+  ['SIGINT', '1'],
+  ['SIGTERM', '2'],
+])(
+  'removes only its own staging directory on %s with %s worker(s)',
+  async (signal, workers) => {
+    const dir = join(tmp, signal);
+    mkdirSync(join(dir, '.selfplay-other'), { recursive: true });
+    const cli = ['--seed-count', '100000', '--workers', workers, '--out', join(dir, 'run.jsonl')];
+    const exit = await interruptScript('selfplay', cli, { dir, prefix: '.selfplay-', signal });
+    expect(exit).toEqual({ code: null, signal, stderr: '' });
+    expect(readdirSync(dir)).toEqual(['.selfplay-other']);
+  },
+  30_000
+);
+
+it('lets the main thread stop a busy worker without crashing Node', () => {
+  // In a child process, because the failure this guards against is an abort.
+  const workerData = {
+    workerId: 0,
+    baseSeats: ['Lookahead', 'Strategist', 'Default'],
+    seeds: Array.from({ length: 100_000 }, (_, i) => i),
+    maxTurns: 500,
+    outPath: null,
+  };
+  const url = new URL('../../scripts/lib/selfplay-worker.mjs', import.meta.url);
+  const source = `import { Worker } from 'node:worker_threads';
+    const worker = new Worker(new URL(${JSON.stringify(url.href)}), {
+      workerData: ${JSON.stringify(workerData)},
+    });
+    worker.once('message', async () => { await worker.terminate(); console.log('stopped'); });`;
+  const script = join(tmp, 'stop-worker.mjs');
+  writeFileSync(script, source);
+  const { status, stdout } = spawnSync(process.execPath, [script], {
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  expect({ status, stdout }).toEqual({ status: 0, stdout: 'stopped\n' });
+}, 30_000);
 
 it('returns worker identity and stack when a field fails to load', async () => {
   const worker = new Worker(new URL('../../scripts/lib/selfplay-worker.mjs', import.meta.url), {

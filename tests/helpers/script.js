@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,4 +23,27 @@ export function runScript(name, args = [], expected = 0, options = {}) {
     );
   }
   return result;
+}
+
+/** Signal a script once its staging directory appears in `dir`. Resolves with its exit. */
+export async function interruptScript(name, args, { dir, prefix, signal }) {
+  const staged = () => readdirSync(dir).filter(file => file.startsWith(prefix));
+  const before = staged().length;
+  const child = spawn(process.execPath, [`scripts/${name}.mjs`, ...args], {
+    cwd: new URL('../../', import.meta.url),
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let stderr = '';
+  child.stderr.on('data', chunk => (stderr += chunk));
+  const exit = new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, by) => resolve({ code, signal: by, stderr }));
+  });
+  try {
+    await vi.waitFor(() => expect(staged().length).toBe(before + 1), 15_000);
+    child.kill(signal);
+    return await exit;
+  } finally {
+    child.kill('SIGKILL');
+  }
 }

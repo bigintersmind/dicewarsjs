@@ -1,9 +1,9 @@
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateShard, resolveSeats } from '../../scripts/lib/selfplay-core.mjs';
 import { deserializeTrajectory, trajectoryFromReplay } from '../../src/arena/trajectoryExport.js';
 import { encodeStep } from '../../src/arena/encodeObservation.js';
-import { scratchDir, runScript } from '../helpers/script.js';
+import { interruptScript, scratchDir, runScript } from '../helpers/script.js';
 
 const tmp = scratchDir();
 const file = join(tmp, 'games.jsonl');
@@ -84,3 +84,22 @@ it('rejects invalid input without truncating a previous export or leaving unfini
   expect(runScript('encode-corpus', cli, 1).stderr).toMatch(/Line 2.*dimension mismatch/);
   expect(files()).toEqual(before);
 });
+
+it.each(['SIGINT', 'SIGTERM'])(
+  'removes only its own staging directory on %s',
+  async signal => {
+    const dir = join(tmp, signal);
+    mkdirSync(join(dir, '.encode-other'), { recursive: true });
+    // Long enough that the run cannot finish before the signal arrives.
+    writeFileSync(file, play(names)[0].repeat(20_000));
+    const cliArgs = ['--in', file, '--out', dir];
+    const exit = await interruptScript('encode-corpus', cliArgs, {
+      dir,
+      prefix: '.encode-',
+      signal,
+    });
+    expect(exit).toEqual({ code: null, signal, stderr: '' });
+    expect(readdirSync(dir)).toEqual(['.encode-other']);
+  },
+  30_000
+);

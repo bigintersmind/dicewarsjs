@@ -25,9 +25,11 @@ export function classifyGate({ lo, hi }) {
   return 'TIE';
 }
 
+const signed = n => `${n >= 0 ? '+' : ''}${n.toFixed(1)}`;
+
 /** Human-readable one-liner for a gate verdict. */
 export function verdictLine(verdict, delta) {
-  const d = `${delta.mean >= 0 ? '+' : ''}${delta.mean.toFixed(1)} ± ${delta.ci.toFixed(1)} pp`;
+  const d = `${signed(delta.mean)} ± ${delta.ci.toFixed(1)} pp`;
   switch (verdict) {
     case 'BEAT':
       return `✅ BEAT — candidate is significantly ahead of the bar (Δwin% ${d}, CI above 0). Gate PASSES.`;
@@ -36,6 +38,31 @@ export function verdictLine(verdict, delta) {
     default:
       return `~ TIE — no significant win% edge (Δwin% ${d}, CI spans 0). Gate is OPEN.`;
   }
+}
+
+/** The table and verdict the CLI prints. A positive delta favors the candidate. */
+export function gateReport({ sweep, candidateName, barName, counter }) {
+  const candidate = sweep.perRun[candidateName];
+  const bar = sweep.perRun[barName];
+  const cw = meanCi(candidate.winPct);
+  const bw = meanCi(bar.winPct);
+  const delta = pairedDelta(candidate.winPct, bar.winPct);
+  const stopPct =
+    counter.decisions > 0 ? ((counter.stops / counter.decisions) * 100).toFixed(1) : '—';
+  return {
+    rows: [
+      ['Metric', 'Value'],
+      [`${candidateName} win% (95% CI)`, `${cw.mean.toFixed(1)} ± ${cw.ci.toFixed(1)}`],
+      [`${barName} win% (95% CI)`, `${bw.mean.toFixed(1)} ± ${bw.ci.toFixed(1)}`],
+      [
+        'Paired Δ win% (cand − bar)',
+        `${signed(delta.mean)} ± ${delta.ci.toFixed(1)}  [${delta.lo.toFixed(1)}, ${delta.hi.toFixed(1)}]`,
+      ],
+      [`${candidateName} STOP%`, stopPct],
+      [`${candidateName} attack-win%`, (meanCi(candidate.attackWinRate).mean * 100).toFixed(1)],
+    ],
+    verdict: verdictLine(classifyGate(delta), delta),
+  };
 }
 
 // Keep the frozen PPO seat in the reference field and exclude playable personas.

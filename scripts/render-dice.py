@@ -211,13 +211,15 @@ def logo_studio(*, icon=False):
     five = Matrix.Identity(3)
     four = rotation("Z", 90) @ rotation("X", 90)
     three = rotation("Z", -90) @ rotation("X", -90)
-    place(die, gold, plum, five, center=(390, 786), distance=9.86, angles=(28, 23, -11))
-    place(violet, purple, ivory, four, center=(832, 340), distance=13.12, angles=(29, 28, -16))
-    place(red, coral, ivory, three, center=(1029, 869), distance=15.05, angles=(25, 22, 6))
+    # Keep the site icon at its original position relative to the studio lights.
+    violet_center = (832, 340) if icon else (885, 764)
+    place(die, gold, plum, five, center=(470, 786), distance=9.86, angles=(28, 23, -11))
+    place(violet, purple, ivory, four, center=violet_center, distance=13.12, angles=(29, 28, -16))
+    place(red, coral, ivory, three, center=(710, 387), distance=15.05, angles=(25, 22, 6))
     if icon:
         die.hide_render = red.hide_render = True
         # Fit a square around the projected die with 2% padding per side.
-        # Shift the lens to preserve the logo's perspective and lighting.
+        # Shift the lens to preserve the die's perspective and lighting.
         bpy.context.view_layer.update()
         points = (violet.matrix_world @ v.co for v in violet.data.vertices)
         xs, ys = zip(*((p.x / -p.z, p.y / -p.z) for p in points))

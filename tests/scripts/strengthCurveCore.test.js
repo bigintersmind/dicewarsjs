@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { runScript, scratchDir } from '../helpers/script.js';
 import { pairedDelta } from '../../scripts/lib/ppo-gate-core.mjs';
 import {
@@ -297,4 +298,63 @@ it('retains previous grades when the pulled index is unreadable, then honors a r
   writeFileSync(index, '');
   expect(runScript('ppo-strength-curve', cli, 1).stderr).toMatch(/dropping 1/);
   expect(readFileSync(output, 'utf8')).toBe('');
+});
+
+// Each run plays two full seat rotations.
+describe('--test-retest', { timeout: 30_000 }, () => {
+  const dir = join(evalDir, 'retest');
+  const output = join(dir, 'strength.jsonl');
+  const cli = ['--eval-dir', dir, '--runs', '2', '--games', '1', '--test-retest'];
+  const ppo = {
+    weights: resolve('src/ai/ppoPolicyWeights.js'),
+    fixture: resolve('tests/fixtures/bc/ppoForwardCases.json'),
+  };
+  const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+  const retest = () => JSON.parse(readFileSync(join(dir, 'strength.meta.json'))).testRetest;
+
+  beforeAll(() => mkdirSync(dir));
+
+  // A stored grade no real policy can match, so the retest always disagrees with it.
+  function gradedAt(gitSha, files = {}) {
+    writeFileSync(join(dir, 'index.jsonl'), JSON.stringify({ ...checkpoint(1), ...ppo, ...files }));
+    writeRowsAtomic(output, [{ ...point(1, 500), gitSha }]);
+  }
+
+  it('passes when the retest reproduces the grade and records both commits', () => {
+    gradedAt(head);
+    writeFileSync(output, '');
+    expect(runScript('ppo-strength-curve', cli).stdout).toMatch(/spread: 0\.00 pp/);
+    expect(retest()).toMatchObject({ step: 1, spreadPp: 0, firstGitSha: head, gitSha: head });
+  });
+
+  it.each([
+    ['the same commit', head],
+    ['an unrecorded commit', undefined],
+  ])('fails on a nonzero spread against a grade from %s, after recording it', (_, gitSha) => {
+    gradedAt(gitSha);
+    expect(runScript('ppo-strength-curve', cli, 1).stderr).toMatch(/NONZERO: reintroduced/);
+    expect(retest().spreadPp).toBeGreaterThan(0);
+  });
+
+  it('reports a nonzero spread without failing when the first grade ran at another commit', () => {
+    gradedAt('0000000');
+    const { stdout } = runScript('ppo-strength-curve', cli);
+    expect(stdout).toMatch(/NONZERO, but the first grade ran at 0000000/);
+    expect(retest()).toMatchObject({ firstGitSha: '0000000', gitSha: head });
+  });
+
+  it.each([
+    ['is not synced', () => 'absent.mjs', /did not run: not-synced \(.*absent\.mjs/],
+    [
+      'cannot be loaded',
+      () => {
+        writeFileSync(join(dir, 'torn.mjs'), 'export const');
+        return 'torn.mjs';
+      },
+      /did not run: parity-failed/,
+    ],
+  ])('fails when the best checkpoint %s', (_, file, reason) => {
+    gradedAt(head, { weights: file() });
+    expect(runScript('ppo-strength-curve', cli, 1).stderr).toMatch(reason);
+  });
 });

@@ -333,7 +333,9 @@ Implemented as designed above; the deltas, all additive or operational:
   hatch used for the single-checkpoint mini acceptance run.
 - **`--test-retest`** implements the test-retest calibration as a flag: re-grades the current
   argmax once at identical settings, prints the spread, and records it under `testRetest` in
-  `strength.meta.json`.
+  `strength.meta.json`. It exits 1 if the re-grade fails or the spread is nonzero. A nonzero
+  spread is reported without failing only when the row records a different `gitSha` from the
+  retest, because code changes between commits can move a grade.
 - **Failure threshold** operationalized as: abort once >50% of _graded rows_ (min 3) are
   `parity-failed`/`sweep-failed`. The `encodingVersion` run-global abort peeks the exported
   module directly so a fixture-config throw can't misclassify a systemic mismatch as one bad

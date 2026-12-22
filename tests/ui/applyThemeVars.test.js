@@ -16,19 +16,38 @@ it('seeds the dark palette, page background and browser chrome before JS loads',
   expect(indexHtml).toContain(`<meta name="theme-color" content="${THEMES.dark.bodyBg}"`);
 });
 
-it('switches the entire palette and native widgets, falling back to dark for an unknown theme', () => {
+describe('applyThemeVars', () => {
+  // The CSS keyword each theme gives native widgets.
+  const COLOR_SCHEMES = { dark: 'dark', light: 'light' };
   const meta = document.createElement('meta');
   meta.name = 'theme-color';
-  document.head.appendChild(meta);
-  for (const name of ['dark', 'light', 'unknown']) {
-    const theme = THEMES[name] ?? THEMES.dark;
-    applyThemeVars(name);
+  beforeAll(() => document.head.appendChild(meta));
+  afterAll(() => meta.remove());
+
+  function expectApplied(name) {
+    const theme = THEMES[name];
     const { style } = document.documentElement;
-    for (const [cssVar, key] of Object.entries(VAR_MAP)) {
-      expect(theme[key]).toBeTruthy();
-      expect(style.getPropertyValue(cssVar)).toBe(theme[key]);
-    }
-    expect(style.getPropertyValue('color-scheme')).toBe(name === 'light' ? 'light' : 'dark');
+    const wrong = Object.entries(VAR_MAP)
+      .filter(([cssVar, key]) => !theme[key] || style.getPropertyValue(cssVar) !== theme[key])
+      .map(([cssVar, key]) => `${name} theme: ${cssVar} (${key})`);
+    expect(wrong).toEqual([]);
+    // A new theme needs its own entry here.
+    expect(Object.keys(COLOR_SCHEMES)).toContain(name);
+    expect(style.getPropertyValue('color-scheme')).toBe(COLOR_SCHEMES[name]);
     expect(meta.content).toBe(theme.bodyBg);
   }
+
+  it.each(Object.keys(THEMES))(
+    'switches the entire palette and native widgets to the %s theme',
+    name => {
+      applyThemeVars(name);
+      expectApplied(name);
+    }
+  );
+
+  it('falls back to dark for an unknown theme', () => {
+    applyThemeVars('light');
+    applyThemeVars('unknown');
+    expectApplied('dark');
+  });
 });

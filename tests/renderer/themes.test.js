@@ -24,6 +24,16 @@ function tableVars(name) {
   return vars;
 }
 
+// The attributes GameHUD (.dw-table) and TitleScreen (.dw-home) set for each theme.
+const ROOT_ATTRIBUTES = { dark: [], light: ['[data-light]'] };
+
+function rootAttributes(name) {
+  if (!Object.hasOwn(ROOT_ATTRIBUTES, name)) {
+    throw new Error(`Add the "${name}" theme to ROOT_ATTRIBUTES in themes.test.js`);
+  }
+  return ROOT_ATTRIBUTES[name];
+}
+
 // Follow the cascade of the base table and its theme and palette overrides.
 function seatTint(attributes) {
   let tint = null;
@@ -46,6 +56,14 @@ function seatTint(attributes) {
   if (tint === null) throw new Error('seatTint: tabletop.css declares no --seat-tint on .dw-table');
   return tint;
 }
+
+// getTheme falls back to dark, so dark is the reference.
+it.each(Object.keys(THEMES).filter(name => name !== 'dark'))(
+  'gives the %s theme exactly the keys dark has',
+  name => {
+    expect(Object.keys(THEMES[name]).sort()).toEqual(Object.keys(THEMES.dark).sort());
+  }
+);
 
 it.each(Object.keys(THEMES))('distinguishes %s board hints from seats and selection', name => {
   const { candidateAttacker, candidateTarget, highlightColor } = THEMES[name];
@@ -117,7 +135,7 @@ describe('Tabletop contrast', () => {
       // --seat-tint the stylesheet sets for this theme and palette.
       const seatInk = declaredOnce('tabletop', '.tt-player[data-target] .tt-name', 'color');
       for (const palette of [PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS]) {
-        const attributes = name === 'light' ? ['[data-light]'] : [];
+        const attributes = [...rootAttributes(name)];
         if (palette === COLORBLIND_PLAYER_COLORS_CSS) attributes.push('[data-wong]');
         const vars = { ...tableVars(name), '--seat-tint': seatTint(attributes) };
         for (const seat of palette) {
@@ -162,7 +180,9 @@ describe('fixed-colour pairs in the stylesheets (#250)', () => {
   const CHIP = ".home-choices button[aria-pressed='true']";
   it.each(Object.keys(THEMES))('keeps the selected home chip legible in the %s theme', name => {
     const vars = { ...tableVars(name), ...customProperties('home', '.dw-home') };
-    if (name === 'light') Object.assign(vars, customProperties('home', '.dw-home[data-light]'));
+    for (const attribute of rootAttributes(name)) {
+      Object.assign(vars, customProperties('home', `.dw-home${attribute}`));
+    }
     const ink = resolveColor(declaredOnce('home', CHIP, 'color'), vars);
     const fill = resolveColor(declaredOnce('home', CHIP, 'background'), vars);
     expect(fill.a).toBe(1);

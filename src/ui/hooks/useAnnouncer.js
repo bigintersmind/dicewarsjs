@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { formatWinChance } from '../../game/attackPreview.js';
 import { useGameStore } from './useGameStore.js';
-import { spokenName, diceCount } from '../spokenName.js';
+import { spokenName, diceCount, territoryCount } from '../spokenName.js';
 
 /** Speak the same rounded odds and turn-end income as the preview panel. */
 function describePreview(preview, rollOnReselect) {
@@ -75,13 +75,12 @@ export function useAnnouncer(store) {
 
     if (supplyGroup) {
       const count = supplyGroup.ids.length;
-      const lands = count === 1 ? '1 territory' : `${count} territories`;
-      return `Largest connected group. ${lands} would earn ${diceCount(count)} at turn end. Press Escape to return to play.`;
+      return `Largest connected group. ${territoryCount(count)} would earn ${diceCount(count)} at turn end. Press Escape to return to play.`;
     }
     if (awaitingInput === 'selectFrom') {
       const count = gameState.players[humanPlayerIndex]?.territoryCount || 0;
       const prompt = noValidMoves ? NO_ATTACKS : 'Select a territory to attack from.';
-      return `Your turn. You have ${count} territories. ${prompt}`;
+      return `Your turn. You have ${territoryCount(count)}. ${prompt}`;
     }
     if (attackPreview) return describePreview(attackPreview, rollOnReselect);
     const source = gameState.areas?.[promptSource];

@@ -228,6 +228,29 @@ it('previews and switches targets via native activation, with Escape restoring t
   expect(press('Escape')).toBe(false);
 });
 
+it('deselects the source on a second activation without moving focus', () => {
+  const game = createGameController(store, null, null);
+  controller.handleTerritoryClick.mockImplementation(game.handleTerritoryClick);
+  const source = areaButton(1);
+  const activate = target => act(() => target.click());
+  source.focus();
+  activate(source);
+  expect(source.textContent).toContain('selected');
+  activate(areaButton(2));
+  expect(store.getState().attackPreview).toMatchObject({ from: 1, to: 2 });
+  activate(source);
+  expect(store.getState()).toMatchObject({
+    awaitingInput: 'selectFrom',
+    selectedFrom: null,
+    attackPreview: null,
+  });
+  expect(source.textContent).toContain('can attack from');
+  expect(source.tabIndex).toBe(0);
+  expectFocus(1);
+  expect(areaButton(1)).toBe(source);
+  expect(grid.clearFocusHighlight).not.toHaveBeenCalled();
+});
+
 it('lets the browser Tab or Shift+Tab into and out of the board', () => {
   for (const target of [document.body, areaButton(1), control()]) {
     target.focus();

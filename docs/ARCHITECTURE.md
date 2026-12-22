@@ -65,7 +65,7 @@ Territory click or keyboard activation → GameController.handleTerritoryClick()
   → getValidMoves validates a source, then a target
   → getAttackPreview computes odds and supply changes without rolling
   → GameStore publishes attackPreview to the HUD and the map
-  → compare another target, clear, or confirm the preview
+  → compare another target, clear (or press the source again), or confirm the preview
   → Roll dice and reselecting the same target (rollOnReselect defaults to on) call confirmAttack
   → confirmAttack checks the board and selection and consumes the preview
   → engine.applyAction({ type: 'ATTACK', from, to })

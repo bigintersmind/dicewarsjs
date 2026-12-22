@@ -586,6 +586,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
 
   /**
    * Escape, water and Clear dismiss the group first, then the whole attack.
+   * Pressing the selected source again also lands here, but only without a
+   * group up, since the group suspends every territory press.
    * Return true only when Escape should be consumed before the quit dialog.
    */
   function cancelSelection() {
@@ -613,6 +615,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
     const area = state.areas[areaId];
     if (!area) return;
 
+    if (s.awaitingInput === 'selectTo' && areaId === s.selectedFrom) {
+      cancelSelection();
+      return;
+    }
     if (area.owner === s.humanPlayerIndex) {
       // Both source and target legality come from the engine, even without hints.
       const moves = getValidMoves(state);

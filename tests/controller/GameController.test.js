@@ -483,6 +483,45 @@ describe('choosing an attack', () => {
     expect(applyAction).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])('deselects the source on a second press (preview open %s)', async open => {
+    await play();
+    const { gameState } = state();
+    if (open) preview();
+    else controller.handleTerritoryClick(1);
+    focus(1);
+    sound.play.mockClear();
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({
+      gameState,
+      awaitingInput: 'selectFrom',
+      selectedFrom: null,
+      selectedTo: null,
+      attackPreview: null,
+      candidateAreas: [1],
+      focusedAreaId: 1,
+    });
+    expect(renderer.hexGrid.candidates).toEqual({ ids: [1], kind: 'attacker' });
+    expect(renderer.hexGrid.focus).toBe(1);
+    expect(sound.play).not.toHaveBeenCalled(); // As quiet as Clear, Escape and water.
+    controller.confirmAttack();
+    expect(applyAction).not.toHaveBeenCalled();
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({ awaitingInput: 'selectTo', selectedFrom: 1 });
+  });
+
+  it('keeps the attack when its source is pressed behind the largest group', async () => {
+    await play();
+    const pending = preview();
+    controller.toggleLargestGroup();
+    const inspecting = state();
+    controller.handleTerritoryClick(1);
+    expect(state()).toBe(inspecting);
+    controller.cancelSelection();
+    expect(state().attackPreview).toBe(pending);
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({ selectedFrom: null, attackPreview: null });
+  });
+
   it('allows comparing targets, then spends only the last preview once', async () => {
     nextPosition({
       neighbors: [

@@ -120,6 +120,8 @@ MAX_CONSECUTIVE_FAILS="${MAX_CONSECUTIVE_FAILS:-5}"  # bound a no-progress crash
 BACKOFF_BASE_S="${BACKOFF_BASE_S:-15}"               # backoff = min(BACKOFF_BASE_S * fails, BACKOFF_MAX_S)
 BACKOFF_MAX_S="${BACKOFF_MAX_S:-120}"
 EXPECTED_ENCODING_VERSION="${EXPECTED_ENCODING_VERSION:-3}"
+NODE_MAJOR=22                                        # package.json "engines": >=22.13 <23
+NODE_MIN_MINOR=13                                    # (test_ppo_train_launcher.py pins the pair)
 
 mkdir -p "$RUN_ROOT"
 
@@ -142,6 +144,36 @@ latest_step() {
   grep -oE '"step"[[:space:]]*:[[:space:]]*[0-9]+' "$f" 2>/dev/null | grep -oE '[0-9]+' | tail -n1 || echo 0
 }
 
+node_supported() {
+  local version major minor
+  version="$(node --version 2>/dev/null)" || return 1
+  IFS=. read -r major minor _ <<<"${version#v}"
+  [ "$major" = "$NODE_MAJOR" ] && [ "$minor" -ge "$NODE_MIN_MINOR" ]
+}
+
+# A scheduled `bash -lc` launch does not read .bashrc, where nvm loads, so it can find an old system
+# Node that cannot parse the env-server and crash-loops at step 0. Keep a supported Node that is
+# already on PATH. Otherwise try nvm, then fail fast. Call this in the launcher's own shell, because
+# the trainer and its env-servers inherit PATH from it.
+ensure_node() {
+  local nvm_sh="${NVM_DIR:-${HOME:-}/.nvm}/nvm.sh"
+  if ! node_supported && [ -s "$nvm_sh" ]; then
+    # nvm is not written for strict mode. node_supported below judges the result.
+    set +euo pipefail
+    # shellcheck disable=SC1090
+    . "$nvm_sh" --no-use
+    nvm use "$NODE_MAJOR" >/dev/null 2>&1
+    set -euo pipefail
+  fi
+  if ! node_supported; then
+    alert "the env-servers need Node $NODE_MAJOR.$NODE_MIN_MINOR or a newer $NODE_MAJOR.x, but this"
+    alert "shell has $(node --version 2>/dev/null || echo 'no node') ($(command -v node || echo 'not on PATH'))."
+    alert "Install one with \`nvm install $NODE_MAJOR\` (RUNBOOK §1)."
+    exit 1
+  fi
+  log "node $(node --version) ($(command -v node))"
+}
+
 # --- preflight: fail FAST and LOUD before committing a multi-day job ------------------------------
 preflight() {
   # FROM_SCRATCH is honored only as the literal '1' (see build_train_argv), so any other non-empty
@@ -155,7 +187,7 @@ preflight() {
       exit 1
       ;;
   esac
-  command -v node >/dev/null 2>&1 || { alert "node not on PATH (the env-servers need it)"; exit 1; }
+  ensure_node
   [ -f "$ENCODE_JS" ] || { alert "missing $ENCODE_JS"; exit 1; }
   local enc
   enc="$(grep -oE 'ENCODING_VERSION[[:space:]]*=[[:space:]]*[0-9]+' "$ENCODE_JS" | grep -oE '[0-9]+' | tail -n1 || echo '?')"

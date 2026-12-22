@@ -53,11 +53,11 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   
 - Use Node 22 inside WSL. The trainer starts one Node server per environment. nvm loads
   from `.bashrc` only in an interactive shell, so a scheduled `wsl -e` or a `bash -lc`
   launch can pick up an old system `node`. That Node cannot parse the env server, and the
-  run crash-loops at step 0. Check `bash -lc 'node --version'` in the launch context. In a
-  manual launch or a supervisor script, run `. "$HOME/.nvm/nvm.sh" && nvm use 22` first.
-  The trainer inherits the launcher's PATH. `ppo-train.cmd` (§4b) launches through
-  `bash -lc` without loading nvm, so check it before the first scheduled run and add the
-  same command there if needed.
+  run crash-loops at step 0. `ppo-train.sh` checks for Node 22.13 or a newer 22.x before
+  training. If the `node` on PATH does not qualify, it loads nvm and runs `nvm use 22`, then
+  halts with an ALERT if that does not help. It logs the version and path it settled on.
+  Install one with `nvm install 22`. A launch that does not go through `ppo-train.sh` still
+  needs `. "$HOME/.nvm/nvm.sh" && nvm use 22` first.
 - Pass a current-encoding checkpoint explicitly, even for a scratch run. The historical
   default points to v2. For a v3 BC warm start, set `CHECKPOINT=checkpoints/v3-base/bc_model.pt`
   relative to `ml/` and use a fresh `RUN_NAME`. See [migrate_encoding.py](../../ml/dicewars_bc/migrate_encoding.py)

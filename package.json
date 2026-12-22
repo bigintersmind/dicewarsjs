@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "A JavaScript implementation of the Dice Wars game",
   "type": "module",
+  "engines": {
+    "node": ">=22.13 <23"
+  },
   "homepage": "https://dicewars.cc/",
   "repository": {
     "type": "git",

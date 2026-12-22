@@ -286,13 +286,14 @@ it('updates each seat name, select label and badge when the palette changes mid-
   checkPalette(COLORBLIND_PLAYER_COLOR_NAMES, COLORBLIND_PLAYER_COLORS_CSS);
 });
 
-it('keeps badge outlines visible at both ends of each panel gradient', () => {
-  expect(declaredOnce('home', '.custom-seat .tt-badge', 'border')).toBe(
-    '1px solid var(--ui-border-strong)'
-  );
-  for (const theme of Object.values(THEMES)) {
+it.each(Object.entries(THEMES))(
+  'keeps %s badge outlines visible at both ends of the panel gradient',
+  (_, theme) => {
+    expect(declaredOnce('home', '.custom-seat .tt-badge', 'border')).toBe(
+      '1px solid var(--ui-border-strong)'
+    );
     for (const panel of [theme.uiTableSurface, theme.uiTableBase]) {
       expect(contrast(theme.uiBorderStrong, panel)).toBeGreaterThan(2);
     }
   }
-});
+);

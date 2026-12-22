@@ -3,7 +3,7 @@ import { Container } from 'pixi.js';
 import { testTicker } from './fixtures.js';
 import { createBattleAnimation } from '../../src/renderer/BattleAnimation.js';
 import { stackColors } from '../../src/renderer/stackArt.js';
-import { getTheme } from '../../src/renderer/themes.js';
+import { THEMES } from '../../src/renderer/themes.js';
 import { contrast } from '../helpers/contrast.js';
 
 let app;
@@ -116,13 +116,15 @@ describe('BattleAnimation tabletop rolls', () => {
     await pending;
   });
 
-  it.each([
-    ['dark', false],
-    ['light', true],
-  ])(
-    'shows kept dice and a defended tie immediately with reduced motion in %s mode',
+  it.each(
+    Object.keys(THEMES).flatMap(name => [
+      [name, false],
+      [name, true],
+    ])
+  )(
+    'shows kept dice and a defended tie immediately with reduced motion in %s mode (color-blind: %s)',
     async (name, colorBlind) => {
-      const theme = getTheme(name);
+      const theme = THEMES[name];
       anim.setTheme(theme);
       anim.setColorBlindMode(colorBlind);
       const pending = anim.play(TIE, 7, 0, { reducedMotion: true, speed: 2 });

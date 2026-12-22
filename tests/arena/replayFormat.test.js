@@ -57,13 +57,24 @@ it.each([null, { playerId: 1, level: 2 }])(
 );
 
 it('uses the match seed and seat count, skipping private config and history flags', () => {
-  const finalState = createGame({ seed: 1, playerCount: 3, recordHistory: false });
+  const finalState = createGame({ seed: 1, playerCount: 3 });
   const config = { seed: 7, playerCount: 2, extra: true };
   const replay = createReplay({ finalState, config }, ['a', 'b']);
   expect(replay.config).toMatchObject({ seed: 7, playerCount: 2, handicap: null });
   expect(replay.config).not.toHaveProperty('extra');
   expect(replay.config).not.toHaveProperty('recordHistory');
   expect(() => createReplay({ config }, bots)).toThrow(/finalState/);
+});
+
+it('refuses to record a history-off match as an unplayed game, unless it has a trajectory', () => {
+  const finalState = createGame({ seed: 1, playerCount: 3, recordHistory: false });
+  const { config } = finalState;
+  expect(() => createReplay({ finalState, config }, bots)).toThrow(/recordTrajectory/);
+  expect(() => createReplayFromState(finalState, { bots })).toThrow(/recordHistory: false/);
+  const actions = [{ type: 'END_TURN' }];
+  const replay = createReplay({ finalState, config, trajectory: { actions } }, bots);
+  expect(replay.actions).toEqual(actions);
+  expect(replay.config).not.toHaveProperty('recordHistory');
 });
 
 it('plays a pre-handicap leaderboard recording through its final capture', () => {

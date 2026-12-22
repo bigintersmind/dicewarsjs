@@ -10,11 +10,20 @@ vi.mock('../../src/ui/BotCompetition.jsx', () => {
   throw new Error('Failed to fetch dynamically imported module: /assets/BotCompetition-a1b2.js');
 });
 
+const announcer = vi.hoisted(() => ({ failure: null }));
+vi.mock('../../src/ui/hooks/useAnnouncer.js', () => ({
+  useAnnouncer() {
+    if (announcer.failure) throw announcer.failure;
+    return '';
+  },
+}));
+
 const host = uiHost();
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
+  announcer.failure = null;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -47,6 +56,16 @@ it.each([
   act(() => render(h(ErrorBoundary, null, h(Child)), host));
   click(host.querySelector('[role=alert] button'));
   expect(reload).toHaveBeenCalledOnce();
+});
+
+it('logs a failed announcer without covering the screen with a recovery card', () => {
+  announcer.failure = new Error('announcer');
+  const store = createGameStore();
+  act(() => render(h(App, { store, controller: {} }), host));
+  expect(host.querySelector('[role=status]')).toBeNull();
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(host.textContent).toContain('Preview map');
+  expect(console.error).toHaveBeenCalledWith('[UI] Render error:', announcer.failure);
 });
 
 it('offers reload for a cached chunk failure and keeps navigation usable', async () => {

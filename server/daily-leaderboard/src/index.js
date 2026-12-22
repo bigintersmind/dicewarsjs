@@ -1,4 +1,5 @@
 import { BOARD_FIELDS, verifyDailyReplay } from '../../../src/game/verifyDailyReplay.js';
+import { ACTION_TYPES } from '../../../src/engine/constants.js';
 import { dailyDate, DAILY_DATE_PATTERN } from '../../../src/game/dailyChallenge.js';
 import { SUBMISSION_VERSION, isPlainObject } from '../../../src/game/dailySubmission.js';
 import { isBlockedName, normalizeName } from './names.js';
@@ -258,6 +259,14 @@ function safeStringify(value) {
   }
 }
 
+// Keep only what the verifier reads from an action, in a fixed order. Anything
+// else, such as key order or a stray field, would give the same game a new hash.
+function actionIdentity(action) {
+  if (!isPlainObject(action)) return null;
+  const { type, from, to } = action;
+  return type === ACTION_TYPES.ATTACK ? [type, from, to] : [type];
+}
+
 // Stable board field order excludes timestamps, result claims and bot labels.
 function replayIdentity(date, replay) {
   const config = replay && typeof replay === 'object' ? replay.config : null;
@@ -268,7 +277,7 @@ function replayIdentity(date, replay) {
   return {
     date,
     config: board,
-    actions: replay && typeof replay === 'object' ? (replay.actions ?? null) : null,
+    actions: Array.isArray(replay?.actions) ? replay.actions.map(actionIdentity) : null,
   };
 }
 

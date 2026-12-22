@@ -183,24 +183,37 @@ describe('results and ranking', () => {
     expect((await board()).entries.map(e => e.name)).toEqual(['First', 'Second']);
   });
 
-  it('recognizes retries despite changed metadata or key order but rejects a different name', async () => {
+  it('recognizes retries despite changed metadata, key order or extra fields but rejects a different name', async () => {
     const first = await post();
     expect(first.status).toBe(201);
     const result = await first.json();
-    const reordered = Object.fromEntries(Object.entries(fastWin.replay).reverse());
+    const reverse = object => Object.fromEntries(Object.entries(object).reverse());
+    const withActions = change => ({
+      ...fastWin.replay,
+      actions: fastWin.replay.actions.map(change),
+    });
+    const reordered = [
+      reverse(fastWin.replay),
+      { ...fastWin.replay, config: reverse(fastWin.replay.config) },
+      withActions(reverse),
+      // The verifier never reads these, so they cannot make a different game.
+      withActions(action => ({ ...action, note: 'x' })),
+      withActions(action => (action.type === 'END_TURN' ? { ...action, from: 1, to: 2 } : action)),
+    ];
     for (const replay of [
       fastWin.replay,
       { ...fastWin.replay, metadata: { changed: true } },
-      reordered,
+      ...reordered,
     ]) {
       const retry = await post({ name: '  Ivan ', replay });
       expect(retry.status).toBe(200);
       expect(await retry.json()).toEqual(result);
     }
     await expectError(post({ name: 'Someone' }), 400, 'duplicate');
+    await expectError(post({ name: 'Someone', replay: withActions(reverse) }), 400, 'duplicate');
     expect(rowCount()).toBe(1);
     expect(await submissions()).toBe(1);
-    expect(await attempts()).toBe(5);
+    expect(await attempts()).toBe(10);
   });
 });
 

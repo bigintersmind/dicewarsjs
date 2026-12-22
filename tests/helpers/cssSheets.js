@@ -72,6 +72,84 @@ export function selectorList(selectors) {
   return splitTopLevel(selectors, /,/).map(s => s.replace(/\s+/g, ' '));
 }
 
+const compounds = selector =>
+  splitTopLevel(selector.replace(/\s*([>+~])\s*/g, ' '), /\s/).filter(Boolean);
+
+function simpleSelectors(compound) {
+  const parts = [];
+  for (let i = 0; i < compound.length; ) {
+    const [token] = /^(?:\[[^\]]*\]|(?:::?|[#.])?(?:[\w-]+|\*))/.exec(compound.slice(i)) ?? [];
+    if (!token) throw new Error(`cssSheets: cannot parse the selector "${compound}"`);
+    let end = i + token.length;
+    if (compound[end] === '(') end = closingParen(compound, end) + 1;
+    parts.push(compound.slice(i, end).replace(/['"]/g, ''));
+    i = end;
+  }
+  return parts;
+}
+
+export function compareSpecificity(a, b) {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
+/** [ids, classes, types]. :is(), :not() and :has() count their strongest argument. */
+export function specificity(selector) {
+  const total = [0, 0, 0];
+  for (const part of compounds(selector).flatMap(simpleSelectors)) {
+    const [, name, args] = /^:(is|not|has|where)\(([\s\S]*)\)$/.exec(part) ?? [];
+    if (name === 'where' || part === '*') continue;
+    if (name) {
+      const strongest = selectorList(args).map(specificity).sort(compareSpecificity).at(-1);
+      strongest.forEach((n, i) => (total[i] += n));
+    } else if (part.startsWith('#')) total[0] += 1;
+    else if (/^(?:::|[\w-])/.test(part)) total[2] += 1;
+    else total[1] += 1;
+  }
+  return total;
+}
+
+// One selector per choice inside :is() and :where().
+function alternatives(selector) {
+  const match = /:(?:is|where)(?=\()/.exec(selector);
+  if (!match) return [selector];
+  const open = match.index + match[0].length;
+  const close = closingParen(selector, open);
+  const before = selector.slice(0, match.index);
+  return selectorList(selector.slice(open + 1, close)).flatMap(choice => {
+    if (/[^\s>+~(]$/.test(before) && /^[\w*]/.test(choice)) {
+      throw new Error(`cssSheets: a type inside :is() must start its compound: "${selector}"`);
+    }
+    return alternatives(before + choice + selector.slice(close + 1));
+  });
+}
+
+/**
+ * Whether `selector` is `general` with nothing or something added, so both apply to
+ * one element: `.dw-table .tt-dock[data-rolling]` refines `.tt-dock`. Every combinator
+ * is read as a descendant, and #app is on every screen, so neither side has to name it.
+ */
+export function refines(selector, general) {
+  const parse = text =>
+    alternatives(text).map(one =>
+      compounds(one)
+        .map(simpleSelectors)
+        .filter((parts, i, all) => i === all.length - 1 || parts.join('') !== '#app')
+    );
+  const isBox = part => part.startsWith('::');
+  const covers = (narrow, wide) => wide.every(part => narrow.includes(part));
+  return parse(selector).some(narrow =>
+    parse(general).some(wide => {
+      const [subject, base] = [narrow.at(-1), wide.at(-1)];
+      if (!covers(subject, base) || !covers(base, subject.filter(isBox))) return false;
+      let next = 0;
+      for (const ancestor of narrow.slice(0, -1)) {
+        if (next < wide.length - 1 && covers(ancestor, wide[next])) next += 1;
+      }
+      return next === wide.length - 1;
+    })
+  );
+}
+
 export function declarations(body) {
   return body
     .split(';')

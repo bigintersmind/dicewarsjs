@@ -1,4 +1,4 @@
-// Shared client for the four real-server checks. The learner replies with a
+// Shared client for the real-server checks. The learner replies with a
 // little-endian int32 action only for decision frames, never for terminals.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -29,6 +29,7 @@ export async function runServer({
   expectedCode = 0,
   onFrame,
   onLine,
+  onStderr,
 }) {
   const child = spawn(
     process.execPath,
@@ -41,8 +42,9 @@ export async function runServer({
       `--episodes=${episodes}`,
       ...args,
     ],
-    { stdio: ['ignore', 'pipe', 'inherit'] }
+    { stdio: ['ignore', 'pipe', onStderr ? 'pipe' : 'inherit'] }
   );
+  child.stderr?.setEncoding('utf8').on('data', onStderr);
   const output = readline.createInterface({ input: child.stdout });
   let socket;
   let timer;
@@ -59,7 +61,7 @@ export async function runServer({
       const frame = parseObsFrame(bytes, { shaped });
       assert.equal(frame.encodingVersion, ENCODING_VERSION);
       assert(frame.numEdges >= 1, 'STOP must exist');
-      const action = onFrame(frame, socket, bytes);
+      const action = onFrame(frame, socket, bytes, child);
       if (action === undefined) continue;
       const reply = Buffer.allocUnsafe(4);
       reply.writeInt32LE(action);

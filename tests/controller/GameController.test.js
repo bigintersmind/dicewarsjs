@@ -10,6 +10,8 @@ import {
 import { getAIImplementation } from '../../src/ai/aiConfig.js';
 import * as journal from '../../src/game/matchJournal.js';
 import * as replayFormat from '../../src/arena/replayFormat.js';
+import { MAX_MOVES_PER_TURN } from '../../src/engine/constants.js';
+import { corridor } from '../helpers/corridor.js';
 
 // Use real rules, bot adapters, battles, reinforcement, journals and replay export.
 // Only the initial position and bot decisions need to be scripted.
@@ -814,6 +816,31 @@ describe('AI decisions', () => {
       'END_TURN',
     ]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('3 consecutive invalid moves'));
+  });
+
+  it('counts invalid decisions toward the move cap, as the daily verifier does', async () => {
+    const areas = corridor(MAX_MOVES_PER_TURN).slice(1);
+    nextPosition({
+      owners: areas.map(area => area.owner),
+      dice: areas.map(area => area.dice),
+      neighbors: areas.map(area => area.neighborAreaIds),
+    });
+    // Every third decision is legal, so the streak of misses never ends the turn.
+    let calls = 0;
+    let front = 1;
+    bot.mockImplementation(game => {
+      if (game.get_pn() !== 0) return 0;
+      const legal = ++calls % 3 === 0;
+      game.area_from = legal ? front++ : 99;
+      game.area_to = legal ? front : 99;
+    });
+    await play({ spectator: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toBe(MAX_MOVES_PER_TURN);
+    const { history } = state().gameState;
+    expect(history.slice(0, -1).every(action => action.type === 'ATTACK')).toBe(true);
+    expect(history).toHaveLength(Math.floor(MAX_MOVES_PER_TURN / 3) + 1);
+    expect(history.at(-1).type).toBe('END_TURN');
   });
 
   it('publishes the next bot action in the same render that clears a roll', async () => {

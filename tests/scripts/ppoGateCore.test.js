@@ -4,6 +4,7 @@ import {
   DEFAULT_CANDIDATE_NAME,
   buildGateField,
   classifyGate,
+  gateReport,
   missingWeightsHelp,
   pairedDelta,
   runGateSweep,
@@ -26,6 +27,30 @@ it('judges the paired difference of each seed block, with a strict zero boundary
     expect(classifyGate({ lo, hi })).toBe('TIE');
   expect(() => pairedDelta([1], [])).toThrow(/length mismatch/);
   expect(() => pairedDelta([1], [2])).toThrow(/>= 2 runs/);
+});
+
+it('reports the candidate against the bar, not the bar against the candidate', () => {
+  const result = {
+    perRun: {
+      Trial: { winPct: [30, 32, 34], attackWinRate: [0.5, 0.7, 0.6] },
+      Bar: { winPct: [20, 22, 24], attackWinRate: [0.1, 0.1, 0.1] },
+    },
+  };
+  const counter = { stops: 1, decisions: 4 };
+  const report = (candidateName, barName) =>
+    gateReport({ sweep: result, candidateName, barName, counter });
+
+  const ahead = report('Trial', 'Bar');
+  expect(ahead.verdict).toMatch(/BEAT.*\+10\.0 ± 0\.0 pp.*PASSES/);
+  expect(ahead.rows).toEqual([
+    ['Metric', 'Value'],
+    ['Trial win% (95% CI)', expect.stringMatching(/^32\.0 ± /)],
+    ['Bar win% (95% CI)', expect.stringMatching(/^22\.0 ± /)],
+    ['Paired Δ win% (cand − bar)', '+10.0 ± 0.0  [10.0, 10.0]'],
+    ['Trial STOP%', '25.0'],
+    ['Trial attack-win%', '60.0'],
+  ]);
+  expect(report('Bar', 'Trial').verdict).toMatch(/BEHIND.*-10\.0 ± 0\.0 pp/);
 });
 
 it('keeps the frozen PPO baseline and seats a separate checkpoint bar immediately before the candidate', () => {

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { AI_STRATEGIES } from '../../src/ai/aiConfig.js';
 import {
   createTitleAttractMode,
+  ATTRACT_BOT_IDS,
   ATTACK_STEP_MS,
   END_TURN_STEP_MS,
   ROUND_RESTART_MS,
@@ -39,6 +41,15 @@ it('runs real bots without a handicap, copying replay history or modifying the l
   expect(after).not.toBe(before);
   expect(after.history).toBe(before.history);
   expect(store.getState()).toBe(live);
+});
+
+it('keeps neural bots, and the weights they would fetch, out of the backdrop', () => {
+  expect(ATTRACT_BOT_IDS).not.toHaveLength(0);
+  const unfit = ATTRACT_BOT_IDS.filter(id => {
+    const { category, hidden } = AI_STRATEGIES[id];
+    return category === 'self-play' || hidden;
+  });
+  expect(unfit).toEqual([]);
 });
 
 it.each([null, { initialized: false }])(

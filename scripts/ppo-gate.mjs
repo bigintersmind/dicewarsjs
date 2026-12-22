@@ -10,17 +10,14 @@ import { BUILT_IN_BOTS } from '../src/arena/builtInBots.js';
 import { makeBC } from '../src/ai/ai_bc.js';
 import { cliArgs, integerArg, printTable } from './lib/cli-args.mjs';
 import { loadExportedPolicy, siblingFixturePath } from './lib/load-bc-policy.mjs';
-import { mean, meanCi } from './lib/stats.mjs';
 import {
   DEFAULT_CANDIDATE_NAME,
   LOOKAHEAD_PIN,
   buildGateField,
-  classifyGate,
+  gateReport,
   missingWeightsHelp,
-  pairedDelta,
   runGateSweep,
   sweepPlan,
-  verdictLine,
 } from './lib/ppo-gate-core.mjs';
 
 const args = cliArgs([
@@ -147,9 +144,6 @@ try {
 }
 
 const { failedGames } = sweep;
-const candWin = sweep.perRun[candidateName].winPct;
-const barWin = sweep.perRun[barName].winPct;
-const candAtkWin = sweep.perRun[candidateName].attackWinRate;
 
 const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 console.log(`\n\nCompleted in ${elapsed}s${failedGames ? ` (${failedGames} games failed)` : ''}\n`);
@@ -160,27 +154,10 @@ reportBotErrors(
 );
 
 // --- Report ----------------------------------------------------------------------
-const cw = meanCi(candWin);
-const bw = meanCi(barWin);
-const delta = pairedDelta(candWin, barWin);
-const verdict = classifyGate(delta);
-const stopPct =
-  counter.decisions > 0 ? ((counter.stops / counter.decisions) * 100).toFixed(1) : '—';
+const report = gateReport({ sweep, candidateName, barName, counter });
+printTable(report.rows);
 
-const rows = [
-  ['Metric', 'Value'],
-  [`${candidateName} win% (95% CI)`, `${cw.mean.toFixed(1)} ± ${cw.ci.toFixed(1)}`],
-  [`${barName} win% (95% CI)`, `${bw.mean.toFixed(1)} ± ${bw.ci.toFixed(1)}`],
-  [
-    'Paired Δ win% (cand − bar)',
-    `${delta.mean >= 0 ? '+' : ''}${delta.mean.toFixed(1)} ± ${delta.ci.toFixed(1)}  [${delta.lo.toFixed(1)}, ${delta.hi.toFixed(1)}]`,
-  ],
-  [`${candidateName} STOP%`, stopPct],
-  [`${candidateName} attack-win%`, (mean(candAtkWin) * 100).toFixed(1)],
-];
-printTable(rows);
-
-console.log(`\n${verdictLine(verdict, delta)}`);
+console.log(`\n${report.verdict}`);
 console.log(
   `\nGate = BEAT only — the paired Δwin% 95% CI strictly above 0 (a conservative one-sided ` +
     `test at α≈0.025). Bar = ${barLabel}. A small true edge needs more --runs to clear the CI.`

@@ -23,7 +23,10 @@ function mount(overrides = {}) {
 }
 
 it('focuses Play and keeps warnings and actions outside the renderer slot until play starts', () => {
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
   const { store, boardRef } = mount();
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  focus.mockRestore();
   const slot = find('.dw-preview-map');
   const dock = find('.dw-preview-dock');
   expect(boardRef).toHaveBeenLastCalledWith(slot);

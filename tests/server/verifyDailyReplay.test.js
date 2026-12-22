@@ -4,11 +4,12 @@ import {
   MAX_GAME_TURNS,
   MAX_REPLAY_ACTIONS,
 } from '../../src/game/verifyDailyReplay.js';
-import { createGame } from '../../src/engine/GameRunner.js';
-import { applyAction } from '../../src/engine/StateManager.js';
-import { MAX_CONSECUTIVE_INVALID } from '../../src/engine/constants.js';
+import * as runner from '../../src/engine/GameRunner.js';
+import { applyAction, createInitialState } from '../../src/engine/StateManager.js';
+import { MAX_CONSECUTIVE_INVALID, MAX_MOVES_PER_TURN } from '../../src/engine/constants.js';
 import * as bots from '../../src/engine/AIAdapter.js';
 import * as daily from '../../src/game/dailyChallenge.js';
+import { corridor } from '../helpers/corridor.js';
 import { BOARD, playDailyGame, throughTurn } from './dailyReplayFixture.js';
 
 const ELIMINATION_BOARD = '2026-09-03';
@@ -22,7 +23,7 @@ beforeAll(async () => {
   elimination = await playDailyGame({ date: ELIMINATION_BOARD, spectateToEnd: true });
 
   // Find real human and bot moves without assuming a particular starting seat.
-  let state = createGame({ ...win.replay.config, recordHistory: false });
+  let state = runner.createGame({ ...win.replay.config, recordHistory: false });
   seats = win.replay.actions.map(action => {
     const seat = state.turnOrder[state.currentPlayerIndex];
     state = applyAction(state, action);
@@ -101,6 +102,33 @@ it('applies the controller retry limit to invalid opponent decisions', () => {
   const replay = { ...win.replay, actions: Array(4).fill(pass) };
   expect(verifyDailyReplay(BOARD, replay, { maxTurns: 4 })).toMatchObject({ ok: true, drew: true });
   expect(run).toHaveBeenCalledTimes(3 * MAX_CONSECUTIVE_INVALID);
+});
+
+it('shares one move cap between legal and invalid opponent decisions, as the controller does', () => {
+  // Seat 1 moves first along a corridor. The other three seats hold its far end.
+  const areas = corridor(MAX_MOVES_PER_TURN, { attacker: 1, defender: 0 });
+  areas.at(-1).owner = 2;
+  areas.at(-2).owner = 3;
+  const { config } = win.replay;
+  vi.spyOn(runner, 'createGame').mockReturnValue(
+    createInitialState(config, { grid: {}, areas }, [1, 2, 3, 0], config.seed)
+  );
+  // Every third decision is legal, so the streak of misses never ends the turn.
+  let calls = 0;
+  let front = 1;
+  vi.spyOn(bots, 'runAI').mockImplementation(state => {
+    if (state.currentPlayerIndex !== 0) return null;
+    return ++calls % 3 ? { from: 9999, to: 9998 } : { from: front, to: ++front };
+  });
+  const legal = Math.floor(MAX_MOVES_PER_TURN / 3);
+  const attacks = Array.from({ length: legal }, (_, i) => ({
+    type: 'ATTACK',
+    from: i + 1,
+    to: i + 2,
+  }));
+  const replay = { ...win.replay, actions: [...attacks, pass, pass, pass, pass] };
+  expect(verifyDailyReplay(BOARD, replay, { maxTurns: 4 })).toMatchObject({ ok: true, drew: true });
+  expect(calls).toBe(MAX_MOVES_PER_TURN);
 });
 
 it('rejects edited opponent attacks, early passes and extra opponent moves', () => {

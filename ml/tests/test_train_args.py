@@ -68,7 +68,7 @@ def test_missing_persona_flag_must_not_silently_disable_shaping(tmp_path):
 @pytest.fixture
 def training(tmp_path, monkeypatch):
     write_actor(tmp_path / "bc.pt")
-    job = SimpleNamespace(calls=[], workers=[])
+    job = SimpleNamespace(calls=[], workers=[], loggers=[])
 
     def workers(thunks, start_method):
         env = DummyVecEnv(thunks)
@@ -78,6 +78,7 @@ def training(tmp_path, monkeypatch):
 
     def learn(model, **kwargs):
         job.calls.append((model, kwargs))
+        job.loggers.append(getattr(model, "_logger", None))
 
     monkeypatch.setattr(tr, "SubprocVecEnv", workers)
     monkeypatch.setattr(MaskablePPO, "learn", learn)
@@ -124,6 +125,8 @@ def test_training_publishes_configured_persona_and_installs_logger(tmp_path, tra
     output = torch.load(tr.train(args), weights_only=True)
     (model, options), = training.calls
     assert model.logger.get_dir() == "runs"
+    # Installed any later, the run directory would stay empty.
+    assert training.loggers == [model.logger]
     model.logger.close()
     snap, resume, grade = options["callback"].callbacks
     assert isinstance(snap, SnapshotCallback) and snap._pool_cap == 17

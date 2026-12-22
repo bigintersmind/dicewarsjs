@@ -1,5 +1,7 @@
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { SIGNATURE_AXES } from '../../scripts/lib/behavior-core.mjs';
 import { behaviorDir, runBehavior } from '../helpers/behaviorCli.js';
 
 const dir = behaviorDir();
@@ -38,6 +40,30 @@ it('exercises real checkpoint parity and certifies same-seed determinism', () =>
   expect(report.halt).toBe(false);
   expect(report.nc2.note).toMatch(/ppo:curve/);
   expect(stderr).toMatch(/PRE-FLIGHT CLEAR/);
+});
+
+it('halts when a bot plays the two same-seed arms differently', () => {
+  // Preload the registry and swap in a bot that carries state from one arm to the next.
+  // It attacks early in the first arm and never in the second.
+  const preload = join(dir, 'leaky-bot.mjs');
+  const url = path => JSON.stringify(pathToFileURL(resolve(path)));
+  writeFileSync(
+    preload,
+    `import { BUILT_IN_BOTS } from ${url('src/arena/builtInBots.js')};
+     const bot = BUILT_IN_BOTS.find(b => b.name === 'Default');
+     const { fn } = bot;
+     let calls = 0;
+     bot.fn = state => (calls++ < 50 ? fn(state) : null);`
+  );
+  // Raise the MDE out of reach, so only the exact comparison can halt.
+  const mde = SIGNATURE_AXES.map(axis => `${axis}:1000000`).join(',');
+  const { report, stderr } = runBehavior('preflight', [...bot, ...sweep, '--mde', mde], 2, {
+    env: { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(preload)}` },
+  });
+  expect(report.nc1Sample).toMatchObject({ zeroNoise: false, insufficient: false });
+  expect(report.nc1.pass).toBe(true);
+  expect(report.reasons).toEqual([expect.stringContaining('DIVERGED')]);
+  expect(stderr).toMatch(/PRE-FLIGHT HALT/);
 });
 
 it('halts before A/A if a checkpoint has no parity fixture', () => {

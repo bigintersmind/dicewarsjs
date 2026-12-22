@@ -140,6 +140,8 @@ GameController advances to AI turn
 ```
 
 Both the arena and the game use `engine/legacyView.js` for the older bot interface.
+It throws if a seated player lacks a count the bots read. In the arena, a throw from
+the view or the bot ends the turn and counts as a bot error, as it does for any other bot.
 `ai/searchBoard.js` supplies the capture and income calculations shared by the search
 bots and observation encoder. See the [move contracts](ai/DEVELOPER_GUIDE.md#move-contracts).
 

@@ -13,12 +13,13 @@ export function adaptLegacyBot(legacyAiFn, name) {
     for (let i = 0; i < totalPlayers; i++) {
       if (i !== myPlayer) order.push(i);
     }
-    const view = legacyView(areas, players, order, 0, random);
     try {
+      const view = legacyView(areas, players, order, 0, random);
       return legacyMove(view, legacyAiFn(view));
     } catch (err) {
+      // The match runner ends the turn and counts the error, but keeps no message.
       console.warn(`Legacy bot "${botName}" threw: ${err.message}`);
-      return null;
+      throw err;
     }
   }
 

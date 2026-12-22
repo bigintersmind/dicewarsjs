@@ -1,6 +1,15 @@
 // Chromium keeps URL backgrounds but drops gradients and shadows in forced colors.
 // Check the actual CSS cascade, including states styled through descendant selectors.
-import { pick, rules, selectorList, sheetNames, splitTopLevel } from '../helpers/cssSheets.js';
+import {
+  compareSpecificity,
+  pick,
+  refines,
+  rules,
+  selectorList,
+  sheetNames,
+  specificity,
+  splitTopLevel,
+} from '../helpers/cssSheets.js';
 
 const STATE =
   /\[aria-(?:pressed|selected|checked)=['"]?true['"]?\]|\[aria-current(?:=[^\]]*)?\]|:checked/;
@@ -91,6 +100,86 @@ it.each(sheets)(
     expect(missing).toEqual([]);
   }
 );
+
+// The author properties that can undo each override, and the values that do. Forced colors
+// already replace a plain author color, except on an SVG or under forced-color-adjust: none.
+const UNDOES = {
+  background: {
+    from: ['background', 'background-color', 'background-image'],
+    value: /url\(|gradient\(|var\(--panel\)/,
+  },
+  border: { from: ['border', 'border-width', 'border-style'], value: /^(?:0|none)$/ },
+  'border-color': { from: ['border', 'border-color'], value: /./ },
+  color: { from: ['color'], value: /^(?!inherit$)/ },
+  outline: { from: ['outline', 'outline-color', 'outline-style', 'outline-width'], value: /./ },
+  'box-shadow': { from: ['box-shadow'], value: /^(?!none$)/ },
+};
+
+// The check above finds an override for the same selector. This one finds author rules
+// that reach the same element through a stronger selector, and so beat the override.
+function beatenOverrides(allSheets) {
+  const flat = index =>
+    allSheets.flatMap(entry =>
+      entry[index].flatMap(rule =>
+        rule.selectors.map(selector => ({ ...rule, sheet: entry[0], selector }))
+      )
+    );
+  const forced = flat(2);
+  // Lazy sheets load in any order, so a tie only counts as a win within one sheet.
+  const wins = (override, author) =>
+    (compareSpecificity(specificity(override.selector), specificity(author.selector)) ||
+      (override.sheet === author.sheet ? override.line - author.line : -1)) > 0;
+  const beaten = [];
+  for (const author of flat(1)) {
+    const { sheet, line, selector } = author;
+    if (author.atRules.some(a => a.startsWith('@keyframes'))) continue;
+    for (const [property, { from, value }] of Object.entries(UNDOES)) {
+      const values = from.flatMap(name => pick(author.body, name));
+      if (!values.length) continue;
+      const overrides = forced.filter(
+        rule => pick(rule.body, property).length && refines(selector, rule.selector)
+      );
+      const undone = overrides.some(rule =>
+        values.some(v => value.test(v) || pick(rule.body, property).includes('Highlight'))
+      );
+      if (undone && !overrides.some(rule => wins(rule, author)))
+        beaten.push({ sheet, line, selector, property });
+    }
+  }
+  return beaten;
+}
+
+it('lets no author rule beat an override through a stronger selector', () => {
+  expect(beatenOverrides(sheets)).toEqual([]);
+});
+
+// Each entry strengthens one author rule that an override corrects today.
+it.each([
+  ['tabletop', '.tt-dock', '.dw-table .tt-dock', 'background'],
+  ['hubs', '.hub-shell', '.hub-shell.hub-shell', 'background'],
+  ['tabletop', '.tt-button.tt-gold', '.dw-home .tt-button.tt-gold', 'border'],
+  ['tabletop', '.tt-status > .tt-icon', '.tt-dock .tt-status > .tt-icon', 'color'],
+  [
+    'replay',
+    ".replay-speed [aria-pressed='true']",
+    "#app .replay-speed [aria-pressed='true']",
+    'background',
+  ],
+])('notices when %s %s becomes %s', (sheet, selector, stronger, property) => {
+  const changed = sheets.map(([name, author, forced]) => [
+    name,
+    name !== sheet
+      ? author
+      : author.map(rule => ({
+          ...rule,
+          selectors: rule.selectors.map(s => (s === selector ? stronger : s)),
+        })),
+    forced,
+  ]);
+  expect(beatenOverrides(changed)).toContainEqual(
+    expect.objectContaining({ sheet, selector: stronger, property })
+  );
+});
 
 // The checks above only see what these detectors match. If a rename (say of --panel)
 // blinds one, the checks pass with nothing to check, so pin a few known matches.

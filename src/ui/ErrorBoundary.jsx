@@ -17,6 +17,7 @@ function needsReload(error) {
   return false;
 }
 
+// Pass `fallback` (null for nothing) where the recovery card doesn't fit.
 export class ErrorBoundary extends Component {
   state = { recovery: null };
 
@@ -30,7 +31,9 @@ export class ErrorBoundary extends Component {
 
   render() {
     const { recovery } = this.state;
-    if (!recovery) return this.props.children;
+    const { children, fallback } = this.props;
+    if (!recovery) return children;
+    if (fallback !== undefined) return fallback;
     const reload = recovery === 'reload';
     return (
       <div className="tt-message" role="alert">

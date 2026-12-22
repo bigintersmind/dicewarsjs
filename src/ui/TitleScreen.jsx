@@ -75,6 +75,8 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   const [luck, setLuck] = useState(() => initialLuck(config));
   const [customBots, setCustomBots] = useState(config.aiAssignments ?? []);
   const [editing, setEditing] = useState(false);
+  // Keys the alert, so a refused start announces the same message again.
+  const [attempt, setAttempt] = useState(0);
   const startRef = useMountFocus();
 
   function selectMode(mode) {
@@ -94,6 +96,7 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   }
 
   function preview(spectator) {
+    setAttempt(n => n + 1);
     // A stored preset can be shorter than the new player count. Derive it
     // afresh. Custom keeps the actual seats, padding new ones with Default.
     const aiAssignments =
@@ -124,7 +127,7 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
           <section className="home-options" aria-labelledby="home-heading">
             <h2 id="home-heading">New game</h2>
             {error && (
-              <p role="alert" tabIndex={0}>
+              <p key={attempt} role="alert" tabIndex={0}>
                 {error}
               </p>
             )}
@@ -196,7 +199,14 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
               <TableIcon name="next" />
             </button>
           </section>
-          {onDaily && <DailyChallengeCard onStart={onDaily} />}
+          {onDaily && (
+            <DailyChallengeCard
+              onStart={(...args) => {
+                setAttempt(n => n + 1);
+                return onDaily(...args);
+              }}
+            />
+          )}
         </div>
         <footer className="home-footer">
           <button

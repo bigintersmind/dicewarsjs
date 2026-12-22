@@ -10,3 +10,7 @@ export function spokenName(playerNames, playerId) {
 export function diceCount(dice) {
   return dice === 1 ? '1 die' : `${dice} dice`;
 }
+
+export function territoryCount(count) {
+  return count === 1 ? '1 territory' : `${count} territories`;
+}

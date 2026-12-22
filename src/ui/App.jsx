@@ -200,7 +200,8 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
       <ErrorBoundary>
         <RulesModal store={store} onClose={controller.closeRules} />
       </ErrorBoundary>
-      <ErrorBoundary>
+      {/* The announcer is invisible, so its failure is silence, not a card. */}
+      <ErrorBoundary fallback={null}>
         <ScreenReaderAnnouncer store={store} />
       </ErrorBoundary>
       {HUBS[hub] && (

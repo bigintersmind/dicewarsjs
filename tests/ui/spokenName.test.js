@@ -7,7 +7,7 @@
  * channel has.
  */
 
-import { spokenName, diceCount } from '../../src/ui/spokenName.js';
+import { spokenName, diceCount, territoryCount } from '../../src/ui/spokenName.js';
 
 describe('spokenName', () => {
   it('speaks a name unique in the lineup bare', () => {
@@ -45,4 +45,9 @@ describe('diceCount', () => {
     expect(diceCount(1)).toBe('1 die');
     expect(diceCount(4)).toBe('4 dice');
   });
+});
+
+it('counts territories with a singular', () => {
+  expect(territoryCount(1)).toBe('1 territory');
+  expect(territoryCount(4)).toBe('4 territories');
 });

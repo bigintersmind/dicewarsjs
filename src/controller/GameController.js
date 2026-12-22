@@ -92,6 +92,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
   let nextTurnTimer = null;
   let gameStartId = 0;
   let lastGameSetup = null;
+  // main.jsx has already reported why graphics failed. Read it once here, since
+  // leaving any menu clears the stored error.
+  const graphicsError =
+    store.getState().error ?? 'Cannot start game: graphics engine not available.';
 
   function clearNextTurnTimer() {
     clearTimeout(nextTurnTimer);
@@ -156,15 +160,18 @@ export function createGameController(store, renderer, soundManager, preferencesM
     clearNextTurnTimer();
     // Keep the previous lineup on its result card until the replacement loads.
     const replacingSelection = store.getState().selectedFrom != null;
-    store.setState({ error: null, aiLoadWarnings: [], ...EMPTY_SELECTION, awaitingInput: null });
-    if (replacingSelection) renderer?.hexGrid?.clearSelectionHighlights();
-
     // A failed graphics initialization leaves the title usable. Keep Preview map
-    // from transitioning to a blank, unfocusable board in that case.
-    if (!renderer?.initialized) {
-      store.setState({ error: 'Cannot start game: graphics engine not available.' });
-      return;
-    }
+    // from transitioning to a blank, unfocusable board in that case. Write its
+    // error once: clearing it first would hide a more specific message.
+    const canDraw = Boolean(renderer?.initialized);
+    store.setState({
+      error: canDraw ? null : graphicsError,
+      aiLoadWarnings: [],
+      ...EMPTY_SELECTION,
+      awaitingInput: null,
+    });
+    if (replacingSelection) renderer?.hexGrid?.clearSelectionHighlights();
+    if (!canDraw) return;
 
     // Preload on the first user gesture for browsers with autoplay restrictions.
     soundManager?.loadAll?.().catch(err => console.warn('Sound preload failed:', err));

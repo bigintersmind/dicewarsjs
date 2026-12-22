@@ -307,10 +307,32 @@ describe('game setup', () => {
     }
   );
 
+  it('keeps the specific graphics error on every start, without clearing it in between', async () => {
+    const specific = 'Your browser may not support WebGL.';
+    store.setState({ error: specific });
+    controller = createGameController(store, null, sound);
+    const errors = [];
+    const unsubscribe = store.subscribe(s => errors.push(s.error));
+    await start();
+    await start();
+    unsubscribe();
+    expect(new Set(errors)).toEqual(new Set([specific]));
+    // Home clears the banner, but the cause has not changed.
+    controller.goToTitle();
+    expect(state().error).toBeNull();
+    await start();
+    expect(state().error).toBe(specific);
+  });
+
   it.each(['start', 'reroll'])('clears a failed %s and reports the map error', async route => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     await start();
-    store.setState({ rulesOpen: true, quitConfirmOpen: true });
+    store.setState({
+      rulesOpen: true,
+      quitConfirmOpen: true,
+      focusedAreaId: 3,
+      battleResult: { before: {} },
+    });
     createGame.mockImplementationOnce(fail);
     if (route === 'start') await start();
     else await controller.rejectMap();
@@ -322,6 +344,8 @@ describe('game setup', () => {
       error: expect.stringMatching(/failed/i),
       rulesOpen: false,
       quitConfirmOpen: false,
+      focusedAreaId: null,
+      battleResult: null,
     });
   });
 

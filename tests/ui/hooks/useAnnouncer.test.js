@@ -52,6 +52,13 @@ it('keeps an atomic live region and clears it between identical game-over lines'
   expect(line()).toBe('Game over. You win!');
 });
 
+it('uses the singular for a player down to one territory', () => {
+  const gameState = makeGameState();
+  gameState.players[0].territoryCount = 1;
+  mount({ gameState, awaitingInput: 'selectFrom' });
+  expect(line()).toBe('Your turn. You have 1 territory. Select a territory to attack from.');
+});
+
 it('tracks the source when re-selected and omits an unresolved source', () => {
   const gameState = makeGameState();
   gameState.areas[3].dice = 2;

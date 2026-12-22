@@ -2,16 +2,21 @@ import { DEFAULT_RATING } from '../../src/arena/elo.js';
 
 const utcDay = isoTime => isoTime.slice(0, 10);
 
+// Game i of a run uses seed + i, so two runs share games if their seeds are closer
+// than the number of games played.
+const SEEDS_PER_DAY = 1000;
+const SEEDS_PER_RERUN = 100_000_000;
+const MS_PER_DAY = 86_400_000;
+
 /**
- * Seed a run from its UTC date, e.g. 20261221. A push or a manual dispatch can
- * run the tournament again on the same day, so put the number of earlier runs in
- * front of the date (120261221, 220261221). Adding the count to the date instead
- * would replay all but a few of the same games, because game i uses seed + i.
+ * Seed a run from its UTC day, giving each day its own block of seeds. A push or a
+ * manual dispatch can run the tournament again on the same day, so the number of
+ * earlier runs that day moves a later run to a separate range.
  */
 export function tournamentSeed(updatedAt, history) {
   const day = utcDay(updatedAt);
   const earlierRuns = history.filter(entry => entry.date === day).length;
-  return earlierRuns * 100_000_000 + Number(day.replaceAll('-', ''));
+  return earlierRuns * SEEDS_PER_RERUN + (Date.parse(day) / MS_PER_DAY) * SEEDS_PER_DAY;
 }
 
 // Derive both published views from the same ranked survivors. Excluded bots

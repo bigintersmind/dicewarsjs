@@ -74,15 +74,18 @@ it('requires an explicit flag check and never crowns an excluded bot', () => {
   expect(all.entry.flagged).toHaveLength(3);
 });
 
-it('seeds the first run of a UTC day from the date and later runs from separate ranges', () => {
-  const at = '2026-12-21T23:59:59.000Z';
+it('gives every day and every run of a day its own games', () => {
   const day = date => ({ date });
-  const seed = (...dates) => tournamentSeed(at, dates.map(day));
-  expect(seed()).toBe(20261221);
-  expect(seed('2026-12-19', '2026-12-20')).toBe(20261221);
-  const second = seed('2026-12-20', '2026-12-21');
-  const third = seed('2026-12-20', '2026-12-21', '2026-12-21');
-  expect([second, third]).toEqual([120261221, 220261221]);
+  const seed = (at, ...dates) => tournamentSeed(at, dates.map(day));
+  const first = seed('2026-12-21T23:59:59.000Z');
+  expect(first).toBe(20_808_000);
+  expect(seed('2026-12-21T00:00:00.000Z', '2026-12-19', '2026-12-20')).toBe(first);
+  // Game i plays seed + i. The daily run has 100 games.
+  expect(seed('2026-12-22T06:00:00.000Z', '2026-12-21') - first).toBe(1000);
+  expect(seed('2027-01-01T06:00:00.000Z') - seed('2026-12-31T06:00:00.000Z')).toBe(1000);
+  const again = seed('2026-12-21T12:00:00.000Z', '2026-12-20', '2026-12-21');
+  const third = seed('2026-12-21T12:00:00.000Z', '2026-12-21', '2026-12-21');
+  expect([again, third]).toEqual([120_808_000, 220_808_000]);
 });
 
 it('plays new games when it runs twice in a day', () => {
@@ -108,5 +111,5 @@ it('plays new games when it runs twice in a day', () => {
     return read('replays/replay-1.json').config.seed;
   });
   expect(read('tournament-history.json').map(e => e.date)).toEqual(['2026-12-21', '2026-12-21']);
-  expect(seeds).toEqual([20261221, 120261221]);
+  expect(seeds).toEqual([20_808_000, 120_808_000]);
 }, 30_000);

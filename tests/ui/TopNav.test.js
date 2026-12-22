@@ -28,7 +28,10 @@ function mount(screen, preferences) {
   return controller;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const hubs = ['Arena', 'Tournament', 'Leaderboard'];
 const waitForTitle = label =>
@@ -77,12 +80,15 @@ it('loads the competition UI on demand and keeps navigation and focus when switc
 
 it.each(hubs)('opens %s from the footer with the current tab focused', async label => {
   mount('title', { reducedMotion: 'on' });
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
   click(button(label));
   await waitForTitle(label);
   expect(rail().classList.contains('dw-topnav-drop')).toBe(false);
   expect(rail().querySelectorAll('[aria-current]')).toHaveLength(1);
   expect(rail().querySelector('[aria-current="page"]')).toBe(button(label));
   expect(document.activeElement).toBe(button(label));
+  // Taking focus must not scroll the new screen away from its top.
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
 });
 
 it('keeps navigation out of map preview', () => {

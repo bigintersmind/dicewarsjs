@@ -226,6 +226,32 @@ describe('BoardFocus — the board state in the name', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('keeps the old owner in the name until the roll settles', () => {
+    // The engine commits the capture before the dice animation starts.
+    const captured = makeBoard();
+    captured.areas[1] = { ...captured.areas[1], dice: 1 };
+    captured.areas[2] = { ...captured.areas[2], owner: 0, dice: 2 };
+    const { store } = renderBoard({
+      gameState: captured,
+      battleResult: { before: makeBoard() },
+      selectedFrom: 1,
+      selectedTo: 2,
+      animationPhase: 'battle',
+    });
+    expect(button(2).textContent).toBe('Territory 2, owned by Blitz, 2 dice, defending');
+    expect(button(1).textContent).toBe('Territory 1, yours, 3 dice, attacking');
+
+    act(() =>
+      store.setState({
+        battleResult: null,
+        animationPhase: 'idle',
+        selectedFrom: null,
+        selectedTo: null,
+      })
+    );
+    expect(button(2).textContent).toMatch(/^Territory 2, yours, 2 dice/);
+  });
+
   it('says nothing about the board on an AI turn', () => {
     renderBoard({
       gameState: makeBoard({ currentPlayerIndex: 1 }),

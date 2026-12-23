@@ -32,10 +32,15 @@ it.each(['rules', 'quit'])('labels %s and keeps Tab inside in both directions', 
   expect(card.getAttribute('aria-modal')).toBe('true');
   expect(card.getAttribute('tabindex')).toBe('-1');
   const heading = document.getElementById(card.getAttribute('aria-labelledby'));
-  const stops = [...card.querySelectorAll('button, [tabindex="0"]')];
+  const stops = [...card.querySelectorAll('a[href], button, [tabindex="0"]')];
   if (kind === 'rules') {
     expect(heading.textContent).toBe('How to play');
-    expect(stops).toHaveLength(3);
+    expect(stops.map(el => el.textContent).slice(2)).toEqual([
+      'GAMEDESIGN',
+      'Chris Raff’s JavaScript version',
+      'Kenney',
+      'Got it',
+    ]);
     expect(stops[1].getAttribute('role')).toBe('region');
     expect(document.activeElement).toBe(stops[1]);
   } else {

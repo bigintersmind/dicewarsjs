@@ -1,0 +1,12 @@
+The files in sound/ are edited from sound packs by Kenney (https://kenney.nl),
+released under Creative Commons Zero (CC0 1.0):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+  click.wav    chip-lay-1        Casino Audio 1.1
+  success.wav  maximize_008      Interface Sounds 1.0
+  fail.wav     minimize_008      Interface Sounds 1.0
+  myturn.wav   confirmation_001  Interface Sounds 1.0
+  over.wav     jingles_PIZZA03   85 Short music jingles
+
+Downloaded from https://opengameart.org/users/kenney. Each file was trimmed,
+mixed to mono at 32 kHz and adjusted in volume. Credit is not required.

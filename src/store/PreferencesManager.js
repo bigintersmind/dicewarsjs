@@ -13,7 +13,7 @@ export const DEFAULTS = {
   theme: 'dark',
   colorBlindMode: false,
   diceDisplayMode: DICE_STYLES.Auto,
-  animationSpeed: 1,
+  animationSpeed: 2,
   reducedMotion: 'system', // 'system' | 'on' | 'off'
   muted: false,
   boardHints: 'on', // 'on' | 'off'

@@ -60,6 +60,14 @@ const RULES_SECTIONS = [
   },
 ];
 
+function CreditLink({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
+
 export function RulesModal({ store, onClose }) {
   const [open] = useGameStore(store, s => [s.rulesOpen]);
   const scrollRef = useRef(null);
@@ -108,6 +116,15 @@ export function RulesModal({ store, onClose }) {
             </div>
           </section>
         ))}
+        <p className="dw-rules-credits">
+          Dice Wars was created by{' '}
+          <CreditLink href="https://www.gamedesign.jp/games/dicewars/">GAMEDESIGN</CreditLink>. This
+          fan remake grew out of{' '}
+          <CreditLink href="https://github.com/chrisraff/dicewarsjs">
+            Chris Raff’s JavaScript version
+          </CreditLink>
+          . Sounds by <CreditLink href="https://kenney.nl">Kenney</CreditLink>.
+        </p>
       </div>
       <button type="button" className="tt-button tt-gold" onClick={onClose}>
         Got it

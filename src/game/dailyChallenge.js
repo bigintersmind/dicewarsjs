@@ -40,7 +40,7 @@ export function createDailyChallenge(date = dailyDate()) {
     seed,
     playerCount: 4,
     mapSize: 'small',
-    difficulty: 'standard',
+    difficulty: 'hard',
     luck: 0,
     spectator: false,
     aiAssignments: [null, 'ai_default', 'ai_default', 'ai_default'],

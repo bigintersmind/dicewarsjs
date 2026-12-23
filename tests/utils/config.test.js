@@ -40,7 +40,7 @@ it('allows the persisted luck levels only for a human playing Custom', () => {
   ]);
   expect(resolveLuck('custom', undefined)).toBe(DEFAULT_LUCK);
   for (const level of [0, 1, 2]) {
-    for (const mode of ['easy', 'standard', 'hard', undefined])
+    for (const mode of ['standard', 'hard', 'epic', undefined])
       expect(resolveLuck(mode, level)).toBe(0);
     expect(luckToHandicap(level, null)).toBeNull();
     const handicap = luckToHandicap(resolveLuck('custom', level), 2);

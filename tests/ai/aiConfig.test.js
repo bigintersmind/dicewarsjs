@@ -10,7 +10,7 @@ it('allows a retry after a loader resolves without its named export', async () =
   expect(await ai.getAIImplementation(strategy.id)).toBeTypeOf('function');
 });
 
-it('lists personas first, followed by competitive heuristics and the two Easy bots', () => {
+it('lists personas first, followed by competitive heuristics and the picker-only bots', () => {
   const ids = entries => entries.map(entry => entry.id);
   const { selfPlay, general } = ai.getAIStrategiesByCategory();
   expect(ids(selfPlay)).toEqual(['ai_conqueror', 'ai_blitz', 'ai_survivor']);
@@ -19,6 +19,9 @@ it('lists personas first, followed by competitive heuristics and the two Easy bo
     ...ids(COMPETITIVE_ROSTER),
     'ai_defensive',
     'ai_example',
+    'ai_hothead',
+    'ai_brawler',
+    'ai_reckless',
   ]);
   expect(ids(ai.getAllAIStrategies().filter(b => b.hidden))).toEqual(['ai_expectimax']);
   expect(ids(BUILT_IN_ROSTER.filter(b => b.hidden && ai.AI_STRATEGIES[b.id])).sort()).toEqual([

@@ -82,7 +82,7 @@ describe('daily setup', () => {
     expect(find('time').getAttribute('datetime')).toBe(today);
     for (const detail of [
       'New board at 00:00 UTC',
-      '4 players · Small · Standard · Fair dice',
+      '4 players · Small · Hard · Fair dice',
       'same board and the same dice',
       'Win in as few turns as you can',
       'Your first finished run is the scored one',
@@ -276,7 +276,7 @@ it.each([true, false])(
       config: { playerCount: 8, mapSize: 'large', difficulty: 'hard' },
     });
     mount(MapPreview, { store });
-    expect(host.textContent).toContain('4 players · small map · standard');
+    expect(host.textContent).toContain('4 players · small map · hard');
     expect(find('h1').textContent).toBe('Daily Conquest');
     expect(host.textContent).toContain('Sep 7');
     expect(find('.preview-new')).toBeNull();

@@ -5,6 +5,7 @@ import { ai_adaptive } from '../../src/ai/ai_adaptive.js';
 import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
 import { ai_expectimax } from '../../src/ai/ai_expectimax.js';
 import { ai_strategist } from '../../src/ai/ai_strategist.js';
+import { ai_brawler, ai_hothead, ai_reckless } from '../../src/ai/riskTakers.js';
 import { createGameMock, decision } from '../mocks/gameMock.js';
 
 const bots = {
@@ -15,6 +16,9 @@ const bots = {
   ai_lookahead,
   ai_expectimax,
   ai_strategist,
+  ai_brawler,
+  ai_hothead,
+  ai_reckless,
 };
 for (const [name, bot] of Object.entries(bots)) {
   it(`${name} passes without spending RNG when only opponents can attack`, () => {
@@ -54,6 +58,35 @@ it('Basic samples weaker neighbors only, in ascending territory order', () => {
   expect(decision(game, ai_example)).toEqual([1, 3]);
   game.random = () => 0.99;
   expect(decision(game, ai_example)).toEqual([1, 4]);
+});
+
+describe('Risk-takers', () => {
+  // Seat 1 holds stacks of 3 and 5. The 3 borders a 5 and a 6, and the 5 borders a 1.
+  const game = random =>
+    Object.assign(
+      createGameMock({
+        owners: [1, 1, 2, 2, 3],
+        dice: [3, 5, 5, 6, 1],
+        paths: [
+          [3, 1, 4],
+          [2, 5],
+        ],
+      }),
+      { random: () => random }
+    );
+
+  it('Reckless picks any fight up to two dice short', () => {
+    expect(decision(game(0), ai_reckless)).toEqual([1, 3]);
+    expect(decision(game(0.99), ai_reckless)).toEqual([2, 5]);
+  });
+
+  it('Brawler picks the biggest enemy stack within reach, and skips one three dice up', () => {
+    for (const random of [0, 0.99]) expect(decision(game(random), ai_brawler)).toEqual([1, 3]);
+  });
+
+  it('Hothead leads with its own biggest stack', () => {
+    for (const random of [0, 0.99]) expect(decision(game(random), ai_hothead)).toEqual([2, 5]);
+  });
 });
 
 describe('Default', () => {

@@ -4,10 +4,11 @@ To write a bot of your own, start with the [Bot Guide](../BOT_GUIDE.md). It cove
 
 ## Choosing an example
 
-- **Basic** (`ai_example.js`) chooses a random weaker neighbor. **Defensive** protects exposed territories. Together they form Easy.
-- **Balanced** (`ai_default.js`) is the original AI. It targets a dominant seat and plays every Standard opponent, including Daily Conquest. Changes affect verification of recorded Daily games.
+- **Basic** (`ai_example.js`) chooses a random weaker neighbor. **Defensive** protects exposed territories.
+- **Hothead**, **Reckless** and **Brawler** (`riskTakers.js`) make up Standard, the default lineup. They attack up to two dice short, so they waste dice and leave openings. They differ in which fight they pick: their own biggest stack, any fight, or the biggest enemy stack.
+- **Balanced** (`ai_default.js`) is the original AI. It targets a dominant seat and plays every Hard opponent, including Daily Conquest. Changes affect verification of recorded Daily games.
 - **Adaptive** adjusts its priorities as the game progresses. **Strategist** (Claude Opus 4.8) scores attacks by expected income and risk. **Lookahead** (GPT-5.5) searches win and loss branches using exact dice odds.
-- **Conqueror**, **Blitz** and **Survivor** are the Hard lineup. They share a forward pass and use different self-play weights for balanced play, speed and placement. [Training and evaluation](../ml-bot/) also use three hidden baselines, Expectimax, BC and PPO.
+- **Conqueror**, **Blitz** and **Survivor** lead the Epic lineup. They share a forward pass and use different self-play weights for balanced play, speed and placement. [Training and evaluation](../ml-bot/) also use three hidden baselines, Expectimax, BC and PPO.
 
 ## Move contracts
 

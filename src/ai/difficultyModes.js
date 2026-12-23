@@ -6,30 +6,31 @@ import { AI_STRATEGIES } from './aiConfig.js';
 export const LINEUP_SLOTS = 8;
 
 export const DIFFICULTY_MODES = {
-  easy: {
-    id: 'easy',
-    name: 'Easy',
-    description: 'Forgiving opponents. A first game you can win',
-    lineup: [
-      null,
-      'ai_example',
-      'ai_defensive',
-      'ai_example',
-      'ai_default',
-      'ai_defensive',
-      'ai_example',
-      'ai_default',
-    ],
-  },
   standard: {
     id: 'standard',
     name: 'Standard',
-    description: 'The classic Dice Wars experience: the original game AI in every seat',
-    lineup: [null, ...Array(LINEUP_SLOTS - 1).fill('ai_default')],
+    description:
+      'Three kinds of risk-taker who pick fights they should skip. A first game you can win',
+    lineup: [
+      null,
+      'ai_hothead',
+      'ai_reckless',
+      'ai_brawler',
+      'ai_hothead',
+      'ai_reckless',
+      'ai_brawler',
+      'ai_hothead',
+    ],
   },
   hard: {
     id: 'hard',
     name: 'Hard',
+    description: 'The classic Dice Wars experience: the original game AI in every seat',
+    lineup: [null, ...Array(LINEUP_SLOTS - 1).fill('ai_default')],
+  },
+  epic: {
+    id: 'epic',
+    name: 'Epic',
     description: 'The strongest roster: the self-play personas lead the field',
     lineup: [
       null,

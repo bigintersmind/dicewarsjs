@@ -79,36 +79,36 @@ it('opens on Preview map and leaves focus on the setup while choices change', ()
   expect(onStart).not.toHaveBeenCalled();
 });
 
-it('offers one active choice per group and starts with the classic defaults', () => {
+it('offers one active choice per group and starts with the forgiving defaults', () => {
   const { start } = mount({});
   expect(all('[role="group"]').map(g => g.getAttribute('aria-label'))).toEqual([
     'Players',
     'Map size',
     'Difficulty',
   ]);
-  expect(all('[aria-pressed="true"]').map(b => b.textContent)).toEqual(['7', 'Medium', 'Standard']);
+  expect(all('[aria-pressed="true"]').map(b => b.textContent)).toEqual(['4', 'Medium', 'Standard']);
   expect(all('[aria-label="Difficulty"] button').map(b => b.textContent)).toEqual([
-    'Easy',
     'Standard',
     'Hard',
+    'Epic',
     'Custom',
   ]);
-  expect(hint('Players')).toBe('You + 6 bots');
+  expect(hint('Players')).toBe('You + 3 bots');
   expect(hint('Map size')).toBe('Up to 32 territories');
   expect(all('select, [aria-label="Your luck"]')).toEqual([]);
   expect(start()).toEqual({
-    playerCount: 7,
+    playerCount: 4,
     spectator: false,
     mapSize: 'medium',
     difficulty: 'standard',
     luck: 0,
-    aiAssignments: [null, ...Array(6).fill('ai_default')],
+    aiAssignments: lineupForMode('standard', 4),
   });
 });
 
 it.each([
-  [2, 'Easy', 'Small', 20, false],
-  [8, 'Hard', 'Large', 48, true],
+  [2, 'Standard', 'Small', 20, false],
+  [8, 'Epic', 'Large', 48, true],
 ])('previews the selected %i-player %s setup', (playerCount, mode, size, limit, spectator) => {
   const { start } = mount();
   choose(playerCount);
@@ -129,8 +129,8 @@ it.each([
 });
 
 it('keeps the other settings when a saved map size has been retired', () => {
-  const { start } = mount({ mapSize: 'obsolete', playerCount: 4, difficulty: 'easy' });
-  expect(start()).toMatchObject({ mapSize: 'medium', playerCount: 4, difficulty: 'easy' });
+  const { start } = mount({ mapSize: 'obsolete', playerCount: 4, difficulty: 'standard' });
+  expect(start()).toMatchObject({ mapSize: 'medium', playerCount: 4, difficulty: 'standard' });
 });
 
 it('joins each map thumbnail along full hexagon edges', () => {
@@ -157,18 +157,18 @@ it('restores a truncated preset and uses its next seats when opening Custom', ()
   const { start } = mount({
     playerCount: 2,
     mapSize: 'large',
-    difficulty: 'hard',
-    aiAssignments: lineupForMode('hard', 2),
+    difficulty: 'epic',
+    aiAssignments: lineupForMode('epic', 2),
   });
   expect(selected('Map size')).toBe(button('Large'));
   choose(4);
-  expect(start().aiAssignments).toEqual(lineupForMode('hard', 4));
+  expect(start().aiAssignments).toEqual(lineupForMode('epic', 4));
   choose('Custom');
   expect(lineup()).toEqual(['ai_conqueror', 'ai_blitz', 'ai_survivor']);
   assign(1, 'ai_lookahead');
   choose('Apply');
   expect(start().aiAssignments).toEqual([null, 'ai_lookahead', 'ai_blitz', 'ai_survivor']);
-  expect(DIFFICULTY_MODES.hard.lineup[1]).toBe('ai_conqueror');
+  expect(DIFFICULTY_MODES.epic.lineup[1]).toBe('ai_conqueror');
 });
 
 it('groups visible bots after luck and before Apply, with the first seat reserved for you', () => {
@@ -190,6 +190,9 @@ it('groups visible bots after luck and before Apply, with the first seat reserve
     'ai_default',
     'ai_defensive',
     'ai_example',
+    'ai_hothead',
+    'ai_brawler',
+    'ai_reckless',
   ]);
 });
 
@@ -217,11 +220,11 @@ it('preserves a picker-only bot, duplicates and luck on both routes, then resets
       aiAssignments: [null, 'ai_defensive', 'ai_strategist', 'ai_strategist'],
     });
   }
-  choose('Easy');
+  choose('Standard');
   expect(hint('Difficulty')).toBe('Fair dice');
   choose('Custom');
   expect(selected('Your luck')).toBe(button('Normal'));
-  expect(lineup()).toEqual(lineupForMode('easy', 4).slice(1));
+  expect(lineup()).toEqual(lineupForMode('standard', 4).slice(1));
 });
 
 it.each(['cancel', 'click', 'close button'])(
@@ -253,9 +256,9 @@ it.each(['cancel', 'click', 'close button'])(
 );
 
 it.each([
-  ['hard', 2, /2.*"hard"/],
+  ['epic', 2, /2.*"epic"/],
   ['custom', 5, /5/],
-  ['easy', 0, null],
+  ['standard', 0, null],
 ])('validates stored %s luck %i', (difficulty, luck, warning) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { start } = mount({ difficulty, luck });

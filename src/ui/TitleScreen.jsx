@@ -67,7 +67,7 @@ function Choices({ label, detail, variant, children }) {
 export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDaily, settings }) {
   const [prefs] = useGameStore(store, s => [s.preferences]);
   const config = store.getState().config;
-  const [playerCount, setPlayerCount] = useState(config.playerCount ?? 7);
+  const [playerCount, setPlayerCount] = useState(config.playerCount ?? 4);
   const [mapSize, setMapSize] = useState(() =>
     Object.hasOwn(MAP_SIZE_OPTIONS, config.mapSize) ? config.mapSize : DEFAULT_MAP_SIZE
   );

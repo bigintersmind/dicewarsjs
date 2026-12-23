@@ -27,7 +27,7 @@ Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean wi
 `docs/ARCHITECTURE.md` has the layer diagram and data flows. The entry point is `src/main.jsx`, loaded by `index.html`.
 
 - `src/engine/`: pure rules (`createGame`, `applyAction`, `getValidMoves`, `runAI`). Use `isValidAttack` to check a single pair. No DOM; runs in Node and the browser. `applyAction` returns a new state and never mutates the old one.
-- `src/ai/`: built-in bots, `aiConfig.js` (the picker registry), `difficultyModes.js` (Easy/Standard/Hard lineups, validated against the picker at import; Custom is UI-only).
+- `src/ai/`: built-in bots, `aiConfig.js` (the picker registry), `difficultyModes.js` (Standard/Hard/Epic lineups, validated against the picker at import; Custom is UI-only).
 - `src/arena/`: headless bot SDK. `competitiveRoster.js` (ordered bot metadata), `competitiveBots.js` (per-bot loaders for the playable field), `builtInBots.js` (full CLI field, Node only), match and tournament runners, `elo.js`, custom-bot compiling and validation, the replay format, `encodeObservation.js`. `recordTrajectory` retains compact actions. Request `onStep` for live observations or rebuild them with `trajectoryFromReplay`.
 - `src/controller/`: `GameController.js` runs the loop (title → mapPreview → playing → gameOver), human input and step-by-step AI turns. Also `KeyboardController.js`, `canvasPointer.js`, `TitleAttractMode.js`.
 - `src/store/GameStore.js`: observable store (shallow-merge `setState`, error-isolated subscribers) shared by controller, renderer and UI. Use `useGameStore(store, s => [s.first, s.second])` for a fixed tuple of related state values. Selectors read only the store.
@@ -41,8 +41,9 @@ Hand-written bots in `src/ai/` use the legacy game-object interface: they attack
 
 Two registries hide bots independently, and the sets differ on purpose: `hidden` in `src/ai/aiConfig.js` keeps a bot out of the game-setup picker, and `hidden` in `src/arena/competitiveRoster.js` keeps it off the competitive surfaces (arena, tournament, leaderboard).
 
-- **Picker and competitive surfaces**: the self-play personas `ai_conqueror` (the strongest net the game ships), `ai_blitz` and `ai_survivor`, which make up the Hard lineup (`docs/ml-bot/PERSONAS.md`); `ai_lookahead` (the strongest hand-written bot), `ai_strategist`, `ai_adaptive`; `ai_default` (the original game's AI, and the default Standard lineup). Personas are tagged `persona`, which keeps them out of the `ppo:gate` reference field.
-- **Picker only**: `ai_defensive`, `ai_example` (the Easy lineup). Defensive also plays in attract mode (`ATTRACT_BOT_IDS`).
+- **Picker and competitive surfaces**: the self-play personas `ai_conqueror` (the strongest net the game ships), `ai_blitz` and `ai_survivor`, which lead the Epic lineup (`docs/ml-bot/PERSONAS.md`); `ai_lookahead` (the strongest hand-written bot), `ai_strategist`, `ai_adaptive`; `ai_default` (the original game's AI, and every seat of the Hard lineup and Daily Conquest). Personas are tagged `persona`, which keeps them out of the `ppo:gate` reference field.
+- **Picker only**: `ai_defensive`, `ai_example`. Defensive also plays in attract mode (`ATTRACT_BOT_IDS`). Both beat `ai_default`, so neither makes a lineup easier.
+- **Picker only, and not in `BUILT_IN_ROSTER`**: `ai_hothead`, `ai_reckless` and `ai_brawler` (`riskTakers.js`), the default Standard lineup. They are weak because they attack up to two dice short. Don't weaken a bot by making it pass early: games stall into draws. `difficultyModes.test.js` plays whole games to check that Standard stays easier than Hard.
 - **Hidden, dev/eval only**: `ai_expectimax` (the ML search baseline; usable by name from the CLI), `ai_bc` (a behavioral clone of Lookahead), `ai_ppo` (frozen v2 weights; the baseline seat in the `ppo:gate` field, whose default bar is `ai_lookahead`).
 
 ## UI and controller rules

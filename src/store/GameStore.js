@@ -96,7 +96,7 @@ export function createGameStore(initialOverrides) {
     playerNames: [],
     preferences: { ...DEFAULTS },
     config: {
-      playerCount: 7,
+      playerCount: 4,
       mapSize: 'medium',
       difficulty: 'standard',
       aiAssignments: [...DIFFICULTY_MODES.standard.lineup],

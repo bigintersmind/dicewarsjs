@@ -5,6 +5,9 @@ import { adaptModernBot } from '../arena/modernBotAdapter.js';
 export const load_ai_default = legacyBots.ai_default;
 export const load_ai_defensive = async () => (await import('./ai_defensive.js')).ai_defensive;
 export const load_ai_example = async () => (await import('./ai_example.js')).ai_example;
+export const load_ai_reckless = async () => (await import('./riskTakers.js')).ai_reckless;
+export const load_ai_brawler = async () => (await import('./riskTakers.js')).ai_brawler;
+export const load_ai_hothead = async () => (await import('./riskTakers.js')).ai_hothead;
 export const load_ai_adaptive = legacyBots.ai_adaptive;
 export const load_ai_strategist = legacyBots.ai_strategist;
 export const load_ai_lookahead = legacyBots.ai_lookahead;
@@ -18,7 +21,8 @@ export const load_ai_survivor = async () =>
   adaptModernBot(await modernBots.ai_survivor(), 'ai_survivor');
 
 // General bots are ordered strongest first. Defensive and Basic are available
-// here for Easy mode despite being hidden on the competitive roster.
+// here despite being hidden on the competitive roster. The three risk-takers
+// make up the Standard lineup and appear only in this picker.
 export const AI_STRATEGIES = {
   __proto__: null,
   ai_lookahead: {
@@ -57,6 +61,24 @@ export const AI_STRATEGIES = {
     description: 'Simple implementation for educational purposes',
     difficulty: 1,
     loader: load_ai_example,
+  },
+  ai_hothead: {
+    name: 'Hothead AI',
+    description: 'Throws its biggest stack into the next fight, even against the odds',
+    difficulty: 1,
+    loader: load_ai_hothead,
+  },
+  ai_brawler: {
+    name: 'Brawler AI',
+    description: 'Picks on the biggest enemy stack it dares to attack',
+    difficulty: 1,
+    loader: load_ai_brawler,
+  },
+  ai_reckless: {
+    name: 'Reckless AI',
+    description: 'Takes almost any fight, good or bad',
+    difficulty: 1,
+    loader: load_ai_reckless,
   },
 
   ai_expectimax: {

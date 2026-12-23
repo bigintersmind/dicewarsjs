@@ -51,9 +51,9 @@ See [setup and conventions](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.m
 
 [MIT](LICENSE)
 
-The board uses [Lilita One](public/licenses/lilita-one-OFL.txt) and [Nunito Sans](public/licenses/nunito-sans-OFL.txt) under the SIL Open Font License 1.1. The build includes both notices in `licenses/`.
+The board uses [Lilita One](public/licenses/lilita-one-OFL.txt) and [Nunito Sans](public/licenses/nunito-sans-OFL.txt) under the SIL Open Font License 1.1. The sounds are edited from [Kenney](https://kenney.nl)'s CC0 packs ([sources](public/licenses/kenney-sounds-CC0.txt)). The build includes all three notices in `licenses/`.
 
 ## Acknowledgments
 
-- Original game design by [GameDesign.jp](https://www.gamedesign.jp/games/dicewars/)
+- Original game by [GAMEDESIGN](https://www.gamedesign.jp/games/dicewars/)
 - Initial JavaScript implementation by [Chris Raff](https://github.com/chrisraff/dicewarsjs)

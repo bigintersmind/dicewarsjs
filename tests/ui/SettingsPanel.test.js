@@ -79,7 +79,7 @@ it.each([
   ['Theme', 'theme', 'Dark', 'Light', 'light', 'dark'],
   ['Color-blind', 'colorBlindMode', 'Off', 'On', true, false],
   ['Sound', 'muted', 'On', 'Off', true, false],
-  ['Speed', 'animationSpeed', '1x', '2x', 2, 1],
+  ['Speed', 'animationSpeed', '2x', '4x', 4, 2],
   ['Reduce motion', 'reducedMotion', 'System', 'On', 'on', 'system'],
   ['Board hints', 'boardHints', 'On', 'Off', 'off', 'on'],
   ['Show connections', 'showConnections', 'On', 'Off', 'off', 'on'],

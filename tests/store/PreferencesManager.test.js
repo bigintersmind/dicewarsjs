@@ -27,7 +27,7 @@ it('loads valid saved settings only, falling back to the defaults for stale or i
     theme: 'light',
     colorBlindMode: false,
     diceDisplayMode: 'dice',
-    animationSpeed: 1,
+    animationSpeed: 2,
     reducedMotion: 'system',
     muted: true,
     boardHints: 'on',

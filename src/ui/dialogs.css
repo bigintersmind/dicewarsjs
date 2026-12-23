@@ -230,6 +230,17 @@
 .dw-rules-sec li::marker {
   color: var(--lilac);
 }
+.dw-rules-credits {
+  padding: 18px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+}
+.dw-rules-credits a {
+  color: inherit;
+}
+.dw-rules-credits a:hover {
+  color: var(--ui-text);
+}
 .dw-rules-card > .tt-button {
   flex: none;
   align-self: center;

@@ -58,6 +58,11 @@ of `blender` if it isn't on your path. For a quick preview, replace
 `src/ui/home-dice.webp` with `preview.png --draft`. Append `--blend dice.blend`
 to save the editable scene as well.
 
+The Open Graph tags in `index.html` point shared links to
+`public/link-preview.jpg`. It pairs the title art with a map preview
+screenshot, so remake it by hand if the logo changes. Sites cache the image
+by URL. Give a new version a new filename.
+
 ### Human player makes a move
 
 ```

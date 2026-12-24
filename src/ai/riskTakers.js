@@ -27,5 +27,5 @@ export const ai_reckless = game => riskyAttack(game, () => 0);
 // Brawler goes for the biggest enemy stack it dares.
 export const ai_brawler = game => riskyAttack(game, (source, target) => target.dice);
 
-// Hothead throws its own biggest stack at whatever is next to it.
+// Hothead leads with its own biggest stack that has a fight it dares.
 export const ai_hothead = game => riskyAttack(game, source => source.dice);

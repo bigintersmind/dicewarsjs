@@ -107,7 +107,7 @@ it('offers one active choice per group and starts with the forgiving defaults', 
 });
 
 it.each([
-  [2, 'Standard', 'Small', 20, false],
+  [2, 'Hard', 'Small', 20, false],
   [8, 'Epic', 'Large', 48, true],
 ])('previews the selected %i-player %s setup', (playerCount, mode, size, limit, spectator) => {
   const { start } = mount();
@@ -129,8 +129,8 @@ it.each([
 });
 
 it('keeps the other settings when a saved map size has been retired', () => {
-  const { start } = mount({ mapSize: 'obsolete', playerCount: 4, difficulty: 'standard' });
-  expect(start()).toMatchObject({ mapSize: 'medium', playerCount: 4, difficulty: 'standard' });
+  const { start } = mount({ mapSize: 'obsolete', playerCount: 5, difficulty: 'epic' });
+  expect(start()).toMatchObject({ mapSize: 'medium', playerCount: 5, difficulty: 'epic' });
 });
 
 it('joins each map thumbnail along full hexagon edges', () => {
@@ -167,8 +167,27 @@ it('restores a truncated preset and uses its next seats when opening Custom', ()
   expect(lineup()).toEqual(['ai_conqueror', 'ai_blitz', 'ai_survivor']);
   assign(1, 'ai_lookahead');
   choose('Apply');
-  expect(start().aiAssignments).toEqual([null, 'ai_lookahead', 'ai_blitz', 'ai_survivor']);
+  expect(start().aiAssignments).toEqual([
+    null,
+    'ai_lookahead',
+    ...DIFFICULTY_MODES.epic.lineup.slice(2),
+  ]);
   expect(DIFFICULTY_MODES.epic.lineup[1]).toBe('ai_conqueror');
+});
+
+it('keeps the Custom bots for unused seats through the preview, so more players can bring them back', () => {
+  const first = mount({ playerCount: 4 });
+  choose('Custom');
+  assign(1, 'ai_lookahead');
+  choose('Apply');
+  const saved = first.start();
+  act(() => render(null, host));
+  const { start } = mount(saved);
+  choose(7);
+  const seats = [null, 'ai_lookahead', ...DIFFICULTY_MODES.standard.lineup.slice(2)];
+  expect(start().aiAssignments).toEqual(seats);
+  choose('Custom');
+  expect(lineup()).toEqual(seats.slice(1, 7));
 });
 
 it('groups visible bots after luck and before Apply, with the first seat reserved for you', () => {
@@ -217,7 +236,13 @@ it('preserves a picker-only bot, duplicates and luck on both routes, then resets
       spectator,
       difficulty: 'custom',
       luck: 2,
-      aiAssignments: [null, 'ai_defensive', 'ai_strategist', 'ai_strategist'],
+      aiAssignments: [
+        null,
+        'ai_defensive',
+        'ai_strategist',
+        'ai_strategist',
+        ...DIFFICULTY_MODES.standard.lineup.slice(4),
+      ],
     });
   }
   choose('Standard');
@@ -250,7 +275,7 @@ it.each(['cancel', 'click', 'close button'])(
     expect(start()).toMatchObject({
       difficulty: 'custom',
       luck: 1,
-      aiAssignments: [null, 'ai_lookahead', 'ai_default'],
+      aiAssignments: [null, 'ai_lookahead', ...Array(6).fill('ai_default')],
     });
   }
 );

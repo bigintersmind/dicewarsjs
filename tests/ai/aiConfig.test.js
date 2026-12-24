@@ -1,4 +1,5 @@
 import * as ai from '../../src/ai/index.js';
+import * as riskTakers from '../../src/ai/riskTakers.js';
 import { BUILT_IN_ROSTER, COMPETITIVE_ROSTER } from '../../src/arena/competitiveRoster.js';
 
 it('allows a retry after a loader resolves without its named export', async () => {
@@ -29,6 +30,12 @@ it('lists personas first, followed by competitive heuristics and the picker-only
     'ai_example',
     'ai_expectimax',
   ]);
+});
+
+it('loads each risk-taker under its own id', async () => {
+  for (const [id, bot] of Object.entries(riskTakers)) {
+    expect(await ai.getAIImplementation(id)).toBe(bot);
+  }
 });
 
 it('resolves every registered loader through the public entry point and caches its bot', async () => {

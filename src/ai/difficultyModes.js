@@ -9,16 +9,15 @@ export const DIFFICULTY_MODES = {
   standard: {
     id: 'standard',
     name: 'Standard',
-    description:
-      'Three kinds of risk-taker who pick fights they should skip. A first game you can win',
+    description: 'Risk-takers who pick fights they should skip. A first game you can win',
     lineup: [
       null,
       'ai_hothead',
-      'ai_reckless',
       'ai_brawler',
+      'ai_reckless',
       'ai_hothead',
-      'ai_reckless',
       'ai_brawler',
+      'ai_reckless',
       'ai_hothead',
     ],
   },

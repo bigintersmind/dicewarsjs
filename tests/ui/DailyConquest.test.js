@@ -273,7 +273,7 @@ it.each([true, false])(
     const dailyChallenge = { ...createDailyChallenge(today), practice };
     const store = createGameStore({
       dailyChallenge,
-      config: { playerCount: 8, mapSize: 'large', difficulty: 'hard' },
+      config: { playerCount: 8, mapSize: 'large', difficulty: 'epic' },
     });
     mount(MapPreview, { store });
     expect(host.textContent).toContain('4 players · small map · hard');

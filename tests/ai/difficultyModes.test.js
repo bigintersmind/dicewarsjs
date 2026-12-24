@@ -25,11 +25,11 @@ describe('DIFFICULTY_MODES', () => {
     expect(DIFFICULTY_MODES.standard.lineup).toEqual([
       null,
       'ai_hothead',
-      'ai_reckless',
       'ai_brawler',
+      'ai_reckless',
       'ai_hothead',
-      'ai_reckless',
       'ai_brawler',
+      'ai_reckless',
       'ai_hothead',
     ]);
   });
@@ -77,8 +77,9 @@ describe('lineupForMode', () => {
 // first Easy lineup (Basic and Defensive) turned out harder than all Balanced. The same
 // seeds play both lineups with a stand-in for the human, so the counts are reproducible.
 describe('Standard is easier than Hard', () => {
-  // 100 games is too few: win counts for the same matchup ranged from 38 to 59.
-  const GAMES = 300;
+  // Any change to the dice stream reshuffles every game, and win counts swing with it. At
+  // 300 games, 1 block of seeds in 20 missed the 1.25 ratio with nothing wrong.
+  const GAMES = 900;
   const seat = async (id, i) => ({
     name: `${i} ${id}`,
     fn: adaptLegacyBot(await getAIImplementation(id), id),
@@ -105,6 +106,8 @@ describe('Standard is easier than Hard', () => {
         }
       }
       expect(results.standard.wins).toBeGreaterThanOrEqual(results.hard.wins * 1.25);
+      // The ratio alone would accept two lineups that nobody can beat.
+      expect(results.standard.wins).toBeGreaterThan((GAMES / playerCount) * 1.4);
       // A weak lineup that never finishes a game is not an easy one.
       expect(results.standard.draws).toBeLessThanOrEqual(GAMES * 0.02);
     },

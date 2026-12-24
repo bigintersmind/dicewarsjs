@@ -12,7 +12,7 @@ import {
   MAP_SIZE_PRESETS,
   resolveLuck,
 } from '../utils/config.js';
-import { DIFFICULTY_MODES, lineupForMode } from '../ai/difficultyModes.js';
+import { DIFFICULTY_MODES, LINEUP_SLOTS, lineupForMode } from '../ai/difficultyModes.js';
 import { useGameStore } from './hooks/useGameStore.js';
 import { FooterNav } from './menuChrome.jsx';
 import { DailyChallengeCard } from './DailyChallengeCard.jsx';
@@ -98,10 +98,11 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   function preview(spectator) {
     setAttempt(n => n + 1);
     // A stored preset can be shorter than the new player count. Derive it
-    // afresh. Custom keeps the actual seats, padding new ones with Default.
+    // afresh. Custom keeps all eight seats, so coming back from the preview
+    // and adding players restores the bots chosen for them.
     const aiAssignments =
       difficulty === LUCK_DIFFICULTY
-        ? Array.from({ length: playerCount }, (_, i) =>
+        ? Array.from({ length: LINEUP_SLOTS }, (_, i) =>
             i === 0 ? null : customBots[i] || 'ai_default'
           )
         : lineupForMode(difficulty, playerCount);

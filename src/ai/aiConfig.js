@@ -20,9 +20,9 @@ export const load_ai_blitz = async () => adaptModernBot(await modernBots.ai_blit
 export const load_ai_survivor = async () =>
   adaptModernBot(await modernBots.ai_survivor(), 'ai_survivor');
 
-// General bots are ordered strongest first. Defensive and Basic are available
-// here despite being hidden on the competitive roster. The three risk-takers
-// make up the Standard lineup and appear only in this picker.
+// Competitive general bots come first, strongest first. The picker-only bots follow
+// in no strength order: Defensive and Basic, which the competitive roster hides, then
+// the three risk-takers, which make up the Standard lineup and appear only here.
 export const AI_STRATEGIES = {
   __proto__: null,
   ai_lookahead: {

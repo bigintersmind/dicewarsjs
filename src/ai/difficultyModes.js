@@ -5,10 +5,12 @@ import { AI_STRATEGIES } from './aiConfig.js';
 /** Every lineup covers the maximum table: 1 human seat + 7 AI seats. */
 export const LINEUP_SLOTS = 8;
 
+// `opponents` is the always-visible hint, so phones get it too. `description` needs a hover.
 export const DIFFICULTY_MODES = {
   standard: {
     id: 'standard',
     name: 'Standard',
+    opponents: 'Risk-taking opponents',
     description: 'Risk-takers who pick fights they should skip. A first game you can win',
     lineup: [
       null,
@@ -24,12 +26,14 @@ export const DIFFICULTY_MODES = {
   hard: {
     id: 'hard',
     name: 'Hard',
+    opponents: 'Classic opponents',
     description: 'The classic Dice Wars experience: the original game AI in every seat',
     lineup: [null, ...Array(LINEUP_SLOTS - 1).fill('ai_default')],
   },
   epic: {
     id: 'epic',
     name: 'Epic',
+    opponents: 'Strongest opponents',
     description: 'The strongest roster: the self-play personas lead the field',
     lineup: [
       null,

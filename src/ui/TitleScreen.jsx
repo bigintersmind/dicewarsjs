@@ -79,6 +79,9 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   const [attempt, setAttempt] = useState(0);
   const startRef = useMountFocus();
 
+  const luckHint =
+    luck === DEFAULT_LUCK ? 'Fair dice' : LUCK_LEVELS.find(level => level.id === luck).name;
+
   function selectMode(mode) {
     if (mode.id === LUCK_DIFFICULTY) {
       setEditing(true);
@@ -170,11 +173,9 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
             <Choices
               label="Difficulty"
               variant="modes"
-              detail={
-                luck === DEFAULT_LUCK
-                  ? 'Fair dice'
-                  : LUCK_LEVELS.find(level => level.id === luck).name
-              }
+              detail={[DIFFICULTY_MODES[difficulty]?.opponents, luckHint]
+                .filter(Boolean)
+                .join(' · ')}
             >
               {MODES.map(mode => (
                 <button

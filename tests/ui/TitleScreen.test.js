@@ -95,6 +95,7 @@ it('offers one active choice per group and starts with the forgiving defaults', 
   ]);
   expect(hint('Players')).toBe('You + 3 bots');
   expect(hint('Map size')).toBe('Up to 32 territories');
+  expect(hint('Difficulty')).toBe('Risk-taking opponents · Fair dice');
   expect(all('select, [aria-label="Your luck"]')).toEqual([]);
   expect(start()).toEqual({
     playerCount: 4,
@@ -107,26 +108,30 @@ it('offers one active choice per group and starts with the forgiving defaults', 
 });
 
 it.each([
-  [2, 'Hard', 'Small', 20, false],
-  [8, 'Epic', 'Large', 48, true],
-])('previews the selected %i-player %s setup', (playerCount, mode, size, limit, spectator) => {
-  const { start } = mount();
-  choose(playerCount);
-  choose(mode);
-  choose(size);
-  const difficulty = mode.toLowerCase();
-  expect(hint('Players')).toBe(playerCount === 2 ? 'You + 1 bot' : 'You + 7 bots');
-  expect(hint('Map size')).toBe(`Up to ${limit} territories`);
-  expect(selected('Map size')).toBe(button(size));
-  expect(start(spectator)).toEqual({
-    playerCount,
-    spectator,
-    mapSize: size.toLowerCase(),
-    difficulty,
-    luck: 0,
-    aiAssignments: lineupForMode(difficulty, playerCount),
-  });
-});
+  [2, 'Hard', 'Small', 20, 'Classic', false],
+  [8, 'Epic', 'Large', 48, 'Strongest', true],
+])(
+  'previews the selected %i-player %s setup',
+  (playerCount, mode, size, limit, bots, spectator) => {
+    const { start } = mount();
+    choose(playerCount);
+    choose(mode);
+    choose(size);
+    const difficulty = mode.toLowerCase();
+    expect(hint('Players')).toBe(playerCount === 2 ? 'You + 1 bot' : 'You + 7 bots');
+    expect(hint('Map size')).toBe(`Up to ${limit} territories`);
+    expect(hint('Difficulty')).toBe(`${bots} opponents · Fair dice`);
+    expect(selected('Map size')).toBe(button(size));
+    expect(start(spectator)).toEqual({
+      playerCount,
+      spectator,
+      mapSize: size.toLowerCase(),
+      difficulty,
+      luck: 0,
+      aiAssignments: lineupForMode(difficulty, playerCount),
+    });
+  }
+);
 
 it('keeps the other settings when a saved map size has been retired', () => {
   const { start } = mount({ mapSize: 'obsolete', playerCount: 5, difficulty: 'epic' });
@@ -226,7 +231,7 @@ it('preserves a picker-only bot, duplicates and luck on both routes, then resets
     expect(selected('Your luck')).toBe(button(level.name));
     expect(hint('Your luck')).toBe(level.blurb);
   }
-  expect(hint('Difficulty')).toBe('Fair dice');
+  expect(hint('Difficulty')).toBe('Risk-taking opponents · Fair dice');
   expect(selected('Difficulty')).toBe(button('Standard'));
   choose('Apply');
   expect(hint('Difficulty')).toBe('Very lucky');
@@ -246,7 +251,7 @@ it('preserves a picker-only bot, duplicates and luck on both routes, then resets
     });
   }
   choose('Standard');
-  expect(hint('Difficulty')).toBe('Fair dice');
+  expect(hint('Difficulty')).toBe('Risk-taking opponents · Fair dice');
   choose('Custom');
   expect(selected('Your luck')).toBe(button('Normal'));
   expect(lineup()).toEqual(lineupForMode('standard', 4).slice(1));

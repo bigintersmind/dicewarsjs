@@ -4,7 +4,7 @@ Use `npx vitest run tests/engine/` or a single test path while iterating. Add `-
 
 - `npm test` runs the whole suite. It shares a machine-wide lock with `npm run test:coverage` to avoid exhausting memory across worktrees. Run full checks from one process. Vitest caps workers at half the cores.
 - `npm run test:coverage` writes the V8 report to `coverage/` and enforces the [configured thresholds](../vite.config.js).
-- `npm run test:benchmark` checks legality and deterministic decisions for all twelve bots, then reports median time per decision. It runs outside coverage.
+- `npm run test:benchmark` checks legality and deterministic decisions for the twelve bots in `BUILT_IN_ROSTER`, then reports median time per decision. It runs outside coverage and skips the Standard risk-takers, which `tests/ai/` covers.
 - The default suite exercises all four [PPO socket checks](CI_CD.md) against the live Node server.
 
 For changes to the checkpoint scorer, see the [full 810-game acceptance check](ml-bot/STRENGTH_CURVE.md#acceptance-test-three-tiers). The standard suite runs the shorter integration check in CI and locally.

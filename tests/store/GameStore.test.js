@@ -21,7 +21,7 @@ it('starts at the title with the Standard lineup and no leftover match state', (
     error: null,
     playerNames: [],
     config: {
-      playerCount: 7,
+      playerCount: 4,
       difficulty: 'standard',
       luck: 0,
       aiAssignments: DIFFICULTY_MODES.standard.lineup,

@@ -113,7 +113,7 @@ function runVerification(date, replay, options) {
     seats.length !== challenge.playerCount ||
     seats[HUMAN_SEAT] !== null ||
     seats.some((bot, seat) => seat !== HUMAN_SEAT && bot !== 'ai_default') ||
-    challenge.difficulty !== 'standard' ||
+    challenge.difficulty !== 'hard' ||
     challenge.luck !== 0
   ) {
     throw new Error(

@@ -11,32 +11,35 @@ import {
   assertValidLineup,
   LINEUP_SLOTS,
 } from '../../src/ai/difficultyModes.js';
-import { AI_STRATEGIES } from '../../src/ai/aiConfig.js';
+import { AI_STRATEGIES, getAIImplementation } from '../../src/ai/aiConfig.js';
+import { adaptLegacyBot } from '../../src/arena/legacyBotAdapter.js';
+import { runMatch } from '../../src/arena/matchRunner.js';
+import { MAX_GAME_TURNS } from '../../src/engine/constants.js';
 
 describe('DIFFICULTY_MODES', () => {
-  it('offers exactly easy, standard, hard — in ladder order (custom is UI-only)', () => {
-    expect(Object.keys(DIFFICULTY_MODES)).toEqual(['easy', 'standard', 'hard']);
+  it('offers exactly standard, hard, epic — in ladder order (custom is UI-only)', () => {
+    expect(Object.keys(DIFFICULTY_MODES)).toEqual(['standard', 'hard', 'epic']);
   });
 
-  it('pins the Easy lineup: Example/Defensive-led, first Default at 5+ players', () => {
-    expect(DIFFICULTY_MODES.easy.lineup).toEqual([
+  it('pins the Standard lineup: all three risk-takers at the default four players', () => {
+    expect(DIFFICULTY_MODES.standard.lineup).toEqual([
       null,
-      'ai_example',
-      'ai_defensive',
-      'ai_example',
-      'ai_default',
-      'ai_defensive',
-      'ai_example',
-      'ai_default',
+      'ai_hothead',
+      'ai_brawler',
+      'ai_reckless',
+      'ai_hothead',
+      'ai_brawler',
+      'ai_reckless',
+      'ai_hothead',
     ]);
   });
 
-  it('pins the Standard lineup: original-game parity, every opponent ai_default', () => {
-    expect(DIFFICULTY_MODES.standard.lineup).toEqual([null, ...Array(7).fill('ai_default')]);
+  it('pins the Hard lineup: original-game parity, every opponent ai_default', () => {
+    expect(DIFFICULTY_MODES.hard.lineup).toEqual([null, ...Array(7).fill('ai_default')]);
   });
 
-  it('pins the Hard lineup: the #164 persona-led roster, verbatim', () => {
-    expect(DIFFICULTY_MODES.hard.lineup).toEqual([
+  it('pins the Epic lineup: the #164 persona-led roster, verbatim', () => {
+    expect(DIFFICULTY_MODES.epic.lineup).toEqual([
       null,
       'ai_conqueror',
       'ai_blitz',
@@ -59,15 +62,57 @@ describe('DIFFICULTY_MODES', () => {
 
 describe('lineupForMode', () => {
   it('slices the lineup to the player count (slot 0 = human)', () => {
-    expect(lineupForMode('easy', 2)).toEqual([null, 'ai_example']);
-    expect(lineupForMode('easy', 7)).toEqual(DIFFICULTY_MODES.easy.lineup.slice(0, 7));
-    expect(lineupForMode('hard', 8)).toEqual(DIFFICULTY_MODES.hard.lineup);
+    expect(lineupForMode('standard', 2)).toEqual([null, 'ai_hothead']);
+    expect(lineupForMode('standard', 7)).toEqual(DIFFICULTY_MODES.standard.lineup.slice(0, 7));
+    expect(lineupForMode('epic', 8)).toEqual(DIFFICULTY_MODES.epic.lineup);
   });
 
   it('throws on an unknown mode id (custom included — it has no preset)', () => {
     expect(() => lineupForMode('custom', 7)).toThrow(/unknown difficulty mode/i);
     expect(() => lineupForMode('nightmare', 7)).toThrow(/unknown difficulty mode/i);
   });
+});
+
+// Bot-vs-bot strength decides which lineup is easier, not how a bot reads on paper: the
+// first Easy lineup (Basic and Defensive) turned out harder than all Balanced. The same
+// seeds play both lineups with a stand-in for the human, so the counts are reproducible.
+describe('Standard is easier than Hard', () => {
+  // Any change to the dice stream reshuffles every game, and win counts swing with it. At
+  // 300 games, 1 block of seeds in 20 missed the 1.25 ratio with nothing wrong.
+  const GAMES = 900;
+  const seat = async (id, i) => ({
+    name: `${i} ${id}`,
+    fn: adaptLegacyBot(await getAIImplementation(id), id),
+  });
+
+  it.each([4, 7])(
+    'at %i players with Basic in the human seat',
+    async playerCount => {
+      const results = {};
+      for (const mode of ['standard', 'hard']) {
+        const ids = ['ai_example', ...lineupForMode(mode, playerCount).slice(1)];
+        const bots = await Promise.all(ids.map(seat));
+        const tally = (results[mode] = { wins: 0, draws: 0 });
+        for (let seed = 1; seed <= GAMES; seed++) {
+          const { winner, botStats } = runMatch({
+            bots,
+            seed,
+            maxTurns: MAX_GAME_TURNS,
+            recordHistory: false,
+          });
+          if (winner === 0) tally.wins++;
+          if (winner === null) tally.draws++;
+          for (const { errors, invalidMoves } of botStats) expect(errors + invalidMoves).toBe(0);
+        }
+      }
+      expect(results.standard.wins).toBeGreaterThanOrEqual(results.hard.wins * 1.25);
+      // The ratio alone would accept two lineups that nobody can beat.
+      expect(results.standard.wins).toBeGreaterThan((GAMES / playerCount) * 1.4);
+      // A weak lineup that never finishes a game is not an easy one.
+      expect(results.standard.draws).toBeLessThanOrEqual(GAMES * 0.02);
+    },
+    60_000
+  );
 });
 
 describe('assertValidLineup (the import-time guard)', () => {

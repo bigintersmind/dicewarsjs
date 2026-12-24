@@ -194,8 +194,8 @@ validates each request before loading the selected bots from `competitiveBots.js
 Vite keeps the three models in separate chunks. The worker fetches
 the shared decoder alongside the selected models. The game uses the same URLs,
 so the browser can cache them across modes.
-The Node registry in `builtInBots.js` awaits all twelve bots at import, including Example,
-Defensive, Expectimax, BC and PPO.
+The Node registry in `builtInBots.js` awaits the twelve bots in `BUILT_IN_ROSTER` at import,
+including Example, Defensive, Expectimax, BC and PPO. The Standard risk-takers are picker-only.
 
 ```
 BotCompetition → useCompetition → competitionWorker

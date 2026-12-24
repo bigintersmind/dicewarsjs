@@ -146,7 +146,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
    * @param {number} config.playerCount
    * @param {boolean} config.spectator
    * @param {string} [config.mapSize]
-   * @param {(string | null)[]} [config.aiAssignments] - One bot id per seat, null for human.
+   * @param {(string | null)[]} [config.aiAssignments] - Bot id by seat, null for human. Seats past playerCount are unused.
    * @param {string} [config.difficulty]
    * @param {number} [config.luck] - Custom only. 0 = Normal, 1 = Lucky, 2 = Very lucky.
    * @param {number} [config.seed]

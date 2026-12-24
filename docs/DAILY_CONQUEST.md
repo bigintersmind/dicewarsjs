@@ -1,6 +1,6 @@
 # Daily Conquest
 
-Daily Conquest is a small daily game of classic DiceWars: you and three Standard opponents on a small map. Open **Daily Conquest** on the home screen and choose **Play daily** to preview the board. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
+Daily Conquest is a small daily game of classic DiceWars: you and three Hard opponents on a small map. Open **Daily Conquest** on the home screen and choose **Play daily** to preview the board. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
 
 ## One scored attempt
 

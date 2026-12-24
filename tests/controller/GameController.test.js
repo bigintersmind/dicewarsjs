@@ -167,7 +167,7 @@ describe('game setup', () => {
     expect(sound.loadAll).toHaveBeenCalledOnce();
     expect(state()).toMatchObject({
       screen: 'mapPreview',
-      playerNames: ['You', 'Balanced AI'],
+      playerNames: ['You', 'Hothead AI'],
       error: null,
       focusedAreaId: null,
       rulesOpen: false,

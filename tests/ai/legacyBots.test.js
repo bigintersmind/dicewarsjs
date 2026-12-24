@@ -5,6 +5,7 @@ import { ai_adaptive } from '../../src/ai/ai_adaptive.js';
 import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
 import { ai_expectimax } from '../../src/ai/ai_expectimax.js';
 import { ai_strategist } from '../../src/ai/ai_strategist.js';
+import { ai_brawler, ai_hothead, ai_reckless } from '../../src/ai/riskTakers.js';
 import { createGameMock, decision } from '../mocks/gameMock.js';
 
 const bots = {
@@ -15,6 +16,9 @@ const bots = {
   ai_lookahead,
   ai_expectimax,
   ai_strategist,
+  ai_brawler,
+  ai_hothead,
+  ai_reckless,
 };
 for (const [name, bot] of Object.entries(bots)) {
   it(`${name} passes without spending RNG when only opponents can attack`, () => {
@@ -54,6 +58,59 @@ it('Basic samples weaker neighbors only, in ascending territory order', () => {
   expect(decision(game, ai_example)).toEqual([1, 3]);
   game.random = () => 0.99;
   expect(decision(game, ai_example)).toEqual([1, 4]);
+});
+
+describe('Risk-takers', () => {
+  // Seat 1 holds stacks of 3 and 5. The 3 borders a 5 and a 6, and the 5 borders a 1.
+  const game = value =>
+    Object.assign(
+      createGameMock({
+        owners: [1, 1, 2, 2, 3],
+        dice: [3, 5, 5, 6, 1],
+        paths: [
+          [3, 1, 4],
+          [2, 5],
+        ],
+      }),
+      { random: vi.fn(() => value) }
+    );
+
+  it('Reckless picks any fight up to two dice short, drawing once', () => {
+    // The 3v6 sits between the two legal fights, so a middle draw would land on it.
+    for (const [value, move] of [
+      [0, [1, 3]],
+      [0.5, [2, 5]],
+      [0.99, [2, 5]],
+    ]) {
+      const state = game(value);
+      expect(decision(state, ai_reckless)).toEqual(move);
+      expect(state.random).toHaveBeenCalledOnce();
+    }
+  });
+
+  it('Brawler picks the biggest enemy stack within reach, and skips one three dice up', () => {
+    for (const random of [0, 0.99]) expect(decision(game(random), ai_brawler)).toEqual([1, 3]);
+  });
+
+  it('Hothead leads with its own biggest stack', () => {
+    for (const random of [0, 0.99]) expect(decision(game(random), ai_hothead)).toEqual([2, 5]);
+  });
+
+  it.each([
+    ['Brawler', ai_brawler],
+    ['Hothead', ai_hothead],
+  ])('%s ranks by its own rule, not by the dice margin or the weakest target', (_, bot) => {
+    // The 8v7 has the biggest source and target. The 3v5 is the longest shot and the 3v1 the safest.
+    const board = createGameMock({
+      owners: [1, 1, 2, 2, 3],
+      dice: [3, 8, 5, 7, 1],
+      paths: [
+        [3, 1, 5],
+        [2, 4],
+      ],
+    });
+    expect(decision(board, bot)).toEqual([2, 4]);
+  });
 });
 
 describe('Default', () => {

@@ -208,7 +208,7 @@ it('rejects malformed inputs and throwing getters without throwing', () => {
 it.each([
   ['human seat', { aiAssignments: ['ai_default', 'ai_default', 'ai_default', 'ai_default'] }],
   ['opponent', { aiAssignments: [null, 'ai_conqueror', 'ai_default', 'ai_default'] }],
-  ['difficulty', { difficulty: 'hard' }],
+  ['difficulty', { difficulty: 'standard' }],
   ['luck', { luck: 2 }],
 ])('fails closed if the daily recipe changes the %s', (_field, changes) => {
   const recipe = daily.createDailyChallenge(BOARD);

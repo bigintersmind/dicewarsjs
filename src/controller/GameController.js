@@ -35,6 +35,9 @@ import { leaderboardError, normalizeName, submitDailyResult } from '../game/dail
 const TURN_FAILURE_MESSAGE = 'An error occurred. Returning to title screen.';
 const INVALID_LUCK_MESSAGE = "That luck setting isn't available. Pick another and try again.";
 
+// One board in playerCount opens with the human, so even eight seats almost never run out.
+const MAX_OPENING_TRIES = 100;
+
 export { MAX_GAME_TURNS };
 
 /** Label the seat with the bot that actually loaded, including fallbacks. */
@@ -141,6 +144,22 @@ export function createGameController(store, renderer, soundManager, preferencesM
   }
 
   /**
+   * Until the player has finished a game, pick a board where they move first. Going last
+   * can mean watching over 20 battles and losing half the land before the first move.
+   * Only the seed is chosen, so rules, retries and replays work as usual. A given seed
+   * (Daily, Try again) is never changed.
+   */
+  function createBoard(config, humanPlayerIndex) {
+    let game = createGame(config);
+    if (humanPlayerIndex === null || config.seed !== undefined) return game;
+    if (!preferencesManager || preferencesManager.get('playedBefore')) return game;
+    for (let i = 1; i < MAX_OPENING_TRIES && game.turnOrder[0] !== humanPlayerIndex; i++) {
+      game = createGame(config);
+    }
+    return game;
+  }
+
+  /**
    * Start an ordinary or daily match. Retry skips preview and reuses the accepted seed.
    * @param {Object} config
    * @param {number} config.playerCount
@@ -210,12 +229,15 @@ export function createGameController(store, renderer, soundManager, preferencesM
       if (startId !== gameStartId) return;
       aiFunctions = seats.map(seat => seat.fn);
 
-      const gameState = createGame({
-        playerCount,
-        ...resolveMapSize(mapSize),
-        handicap,
-        ...(config.seed !== undefined && { seed: config.seed }),
-      });
+      const gameState = createBoard(
+        {
+          playerCount,
+          ...resolveMapSize(mapSize),
+          handicap,
+          ...(config.seed !== undefined && { seed: config.seed }),
+        },
+        humanPlayerIndex
+      );
 
       lastGameSetup = {
         ...setup,
@@ -301,7 +323,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
 
     let gameState;
     try {
-      gameState = createGame({ playerCount, ...resolveMapSize(mapSize), handicap });
+      gameState = createBoard(
+        { playerCount, ...resolveMapSize(mapSize), handicap },
+        humanPlayerIndex
+      );
     } catch (err) {
       console.error('Failed to regenerate map:', err);
       return leaveMatch('Map generation failed. Please try again.');
@@ -873,6 +898,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
       // Unmounting a focused territory doesn't reliably fire focusout.
       focusedAreaId: null,
     });
+    if (humanIdx !== null) preferencesManager?.set('playedBefore', true);
     renderer?.hexGrid?.clearFocusHighlight();
     soundManager?.play('over');
   }

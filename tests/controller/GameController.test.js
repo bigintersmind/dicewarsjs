@@ -150,6 +150,69 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('the opening turn of a first game', () => {
+  let saved;
+  const seeds = () => createGame.mock.calls.map(([config]) => config.seed);
+  const opener = () => state().gameState.turnOrder[0];
+
+  beforeEach(async () => {
+    // Real boards, on a fixed run of seeds whose first few open with a bot.
+    const engine = await vi.importActual('../../src/engine/index.js');
+    let seed = 0;
+    createGame.mockImplementation(config => engine.createGame({ seed: ++seed, ...config }));
+    saved = { playedBefore: false };
+    controller = createGameController(store, renderer, sound, {
+      get: key => saved[key],
+      set: (key, value) => (saved[key] = value),
+      effectiveReducedMotion: () => true,
+    });
+  });
+
+  it('goes to the player on the first map and on every New map', async () => {
+    await start({ playerCount: 4 });
+    expect(opener()).toBe(0);
+    for (let i = 0; i < 5; i++) {
+      await controller.rejectMap();
+      expect(opener()).toBe(0);
+    }
+    expect(createGame.mock.calls.length).toBeGreaterThan(6);
+    expect(new Set(seeds())).toEqual(new Set([undefined]));
+  });
+
+  it('is left to chance once the player has finished a game, but not after quitting one', async () => {
+    await play({ playerCount: 4 });
+    controller.goToTitle();
+    expect(saved.playedBefore).toBe(false);
+
+    createGame.mockImplementationOnce(config => position(config, { owners: [0, 1, 0, 0] }));
+    await play();
+    preview();
+    await controller.confirmAttack();
+    expect(state().screen).toBe('gameOver');
+    expect(saved.playedBefore).toBe(true);
+
+    createGame.mockClear();
+    await start({ playerCount: 4 });
+    await controller.rejectMap();
+    expect(createGame).toHaveBeenCalledTimes(2);
+  });
+
+  it('never changes a given seed, or a game without a human', async () => {
+    await start({ playerCount: 4, seed: 1 });
+    expect(opener()).not.toBe(0);
+    await start({ playerCount: 4, spectator: true });
+    await controller.rejectMap();
+    expect(createGame).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives up after a bounded search instead of hanging', async () => {
+    createGame.mockImplementation(config => ({ ...position(config), turnOrder: [1, 0] }));
+    await start();
+    expect(state().screen).toBe('mapPreview');
+    expect(createGame).toHaveBeenCalledTimes(100);
+  });
+});
+
 describe('game setup', () => {
   it('starts with the stored setup, clears old overlays and accepts the preview', async () => {
     controller.openRules();

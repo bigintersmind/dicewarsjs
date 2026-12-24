@@ -20,6 +20,8 @@ export const DEFAULTS = {
   // Applies only to attack previews. Inspecting the largest group always shows its links.
   showConnections: 'on', // 'on' | 'off'
   rollOnReselect: 'on', // 'on' | 'off'
+  // Not a setting. Until the player finishes a game, boards are picked so they move first.
+  playedBefore: false,
 };
 
 const isOnOff = value => value === 'on' || value === 'off';
@@ -34,6 +36,7 @@ const VALIDATORS = {
   boardHints: isOnOff,
   showConnections: isOnOff,
   rollOnReselect: isOnOff,
+  playedBefore: v => typeof v === 'boolean',
 };
 
 function isKnown(key) {

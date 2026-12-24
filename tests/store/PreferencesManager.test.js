@@ -33,6 +33,7 @@ it('loads valid saved settings only, falling back to the defaults for stale or i
     boardHints: 'on',
     showConnections: 'on',
     rollOnReselect: 'on',
+    playedBefore: false,
   });
   expect(warn).not.toHaveBeenCalled();
   prefs.destroy();
@@ -76,6 +77,7 @@ it('rejects unknown keys and invalid settings without notifying or persisting', 
     ['boardHints', 'auto'],
     ['showConnections', false],
     ['rollOnReselect', null],
+    ['playedBefore', 'yes'],
   ]) {
     expect(prefs.set(key, value)).toBe(false);
     expect(warn).toHaveBeenLastCalledWith(expect.stringContaining(key), value);

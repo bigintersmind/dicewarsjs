@@ -11,7 +11,7 @@ The [**How to play** card](../src/ui/RulesModal.jsx) summarizes these rules. Ope
 - Each territory is assigned to a random player
 - Every territory starts with **1 die**. The rest are handed out one at a time, round-robin between the players, each landing on a random territory of that player's that is not already full. A player's dice are therefore spread unevenly, but every player gets the same number of them, give or take one, unless their territories fill up. The budget is `dicePerArea` (default **3**) per territory, and no territory can exceed 8 (`distribute` in `src/engine/MapGenerator.js`).
 - There are **4 players** by default (configurable from 2-8)
-- Turn order is randomized at the start of each game
+- Turn order is randomized at the start of each game. Until you finish your first game, you always go first (except in Daily Conquest)
 
 ## Turn structure
 

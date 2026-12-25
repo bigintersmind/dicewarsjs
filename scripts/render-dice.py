@@ -82,7 +82,7 @@ def add_face(bm, normal, pattern):
             bm.faces.new(rim)
 
 
-def make_die(body, dots, *, blank_face=None):
+def make_die(body, dots):
     assert sorted(map(len, PIPS.values())) == [1, 2, 3, 4, 5, 6]
     for axis, pattern in PIPS.items():
         assert len(pattern) + len(PIPS[tuple(-n for n in axis)]) == 7
@@ -102,7 +102,7 @@ def make_die(body, dots, *, blank_face=None):
         use_grid_fill=True,
     )
     for axis, pattern in PIPS.items():
-        add_face(bm, Vector(axis), [] if axis == blank_face else pattern)
+        add_face(bm, Vector(axis), pattern)
     # Weld the cells to their neighbors and to the rounded edges.
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.00001)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -320,31 +320,21 @@ def board_studio():
     sunlight("Bounce", (-4, -5, -6), (1, 0.45, 0.18), 0.5, 22, glossy=False)
     ivory = resin("Ivory", (1, 0.92, 0.8), roughness=0.35, inlay=True)
     plum = resin("Plum", (0.05, 0.003, 0.036), roughness=0.34, inlay=True)
-    # The two numbered views use the same flat panel in place of the one.
     stack = make_die(plum, ivory)
-    blank = make_die(plum, ivory, blank_face=(-1, 0, 0))
     faces = [(1, 4), (5, 3), (3, 5), (4, 2), (2, 3), (6, 2), (1, 4), (5, 3)]
-    for palette_index, palette in enumerate((BOARD_COLORS, WONG_COLORS)):
+    for row, palette in enumerate((BOARD_COLORS, WONG_COLORS)):
         for col, (name, color, dark) in enumerate(palette):
-            body = resin(name, color)
-            views = [
-                ("Stack", stack, rotation("X", 38) @ rotation("Y", -39) @ orient(*faces[col])),
-                ("Angled", blank, rotation("X", 20) @ rotation("Y", -22) @ orient(3, 1)),
-                ("Face-on", blank, orient(3, 1)),
-            ]
-            for index, (label, model, pose) in enumerate(views):
-                row = palette_index * len(views) + index
-                die = model.copy()
-                scene.collection.objects.link(die)
-                die.name = f"{name} {label}"
-                die.location = ((col - 3.5) * TILE_SIZE, (2.5 - row) * TILE_SIZE, 0)
-                die.rotation_euler = pose.to_euler()
-                # Neighboring tiles should never reflect or tint one another.
-                die.visible_diffuse = False
-                die.visible_glossy = False
-                paint(die, body, plum if dark else ivory)
+            pose = rotation("X", 38) @ rotation("Y", -39) @ orient(*faces[col])
+            die = stack.copy()
+            scene.collection.objects.link(die)
+            die.name = name
+            die.location = ((col - 3.5) * TILE_SIZE, (0.5 - row) * TILE_SIZE, 0)
+            die.rotation_euler = pose.to_euler()
+            # Neighboring tiles should never reflect or tint one another.
+            die.visible_diffuse = False
+            die.visible_glossy = False
+            paint(die, resin(name, color), plum if dark else ivory)
     bpy.data.objects.remove(stack, do_unlink=True)
-    bpy.data.objects.remove(blank, do_unlink=True)
     return scene
 
 
@@ -367,7 +357,7 @@ def main():
     scene.cycles.samples = 8 if args.draft else 96
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 5
-    size = (8 * TILE_PX, 6 * TILE_PX) if args.board else (WIDTH, HEIGHT)
+    size = (8 * TILE_PX, 2 * TILE_PX) if args.board else (WIDTH, HEIGHT)
     scene.render.resolution_x, scene.render.resolution_y = (384, 384) if args.icons else size
     scene.render.resolution_percentage = 50 if args.draft else 100
     scene.render.film_transparent = True

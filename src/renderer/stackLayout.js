@@ -7,11 +7,12 @@ export const DIE_WIDTH = 27.85;
 export const RISE = 14;
 export const COLUMN_LIMIT = 4;
 export const SHADOW = { x: 0.107, y: 0.45, rx: 0.58, ry: 0.197 };
-export const MIN_STACK_WIDTH = 14; // Seven visible CSS pixels per additional die.
-export const SINGLE_WIDTH = 36;
-export const SINGLE_HEIGHT = 37;
+export const MIN_STACK_WIDTH = 16; // Keeps the number on a stack above 11 CSS pixels.
+// The count sits on the front die's foot, measured from the center of that die.
+export const COUNTER = { y: 21, radius: 15.5 };
 // Round the projected height up slightly to allow for antialiasing.
-const COLUMN_HEIGHT = 1.13 * DIE_WIDTH + RISE * (COLUMN_LIMIT - 1);
+const DIE_HEIGHT = 1.13 * DIE_WIDTH;
+const COLUMN_HEIGHT = DIE_HEIGHT + RISE * (COLUMN_LIMIT - 1);
 const MIN_GAP = 2.2;
 const PREFERRED_GAP = 9;
 
@@ -26,18 +27,24 @@ export const BACK_COLUMNS = [
   { x: 16, y: 0 },
 ];
 const NEAR_X = DIE_WIDTH + Math.max(...BACK_COLUMNS.map(p => p.x)) + PREFERRED_GAP;
-const NEAR_Y = COLUMN_HEIGHT + Math.max(...BACK_COLUMNS.map(p => p.y)) + PREFERRED_GAP;
+const NEAR_Y =
+  COLUMN_HEIGHT +
+  Math.max(...BACK_COLUMNS.map(p => p.y)) +
+  (COUNTER.y + COUNTER.radius - DIE_HEIGHT / 2) +
+  PREFERRED_GAP;
 
 /**
- * Horizontal slices through the two bottom dice and their shadows, relative
- * to the front die. The lower halves must sit on land. Prefer to fit the
+ * Horizontal slices through the two bottom dice, their shadows and the middle
+ * of the count, relative to the front die. The lower halves must sit on land. Prefer to fit the
  * entire bottom dice when possible. Test the widest slices first.
  */
 function footprint(index, padding, full) {
   const back = BACK_COLUMNS[index];
   const slices = [];
   const half = DIE_WIDTH / 2;
-  const bottom = Math.ceil(DIE_WIDTH * (SHADOW.y + SHADOW.ry) + padding);
+  // The rim of the count may cross a border, but its middle marks the territory.
+  const core = COUNTER.radius / 3;
+  const bottom = Math.ceil(COUNTER.y + core);
   for (let dy = -back.y - bottom; dy <= bottom; dy++) {
     let left = Infinity;
     let right = -Infinity;
@@ -59,6 +66,12 @@ function footprint(index, padding, full) {
         left = Math.min(left, x + SHADOW.x * DIE_WIDTH - width);
         right = Math.max(right, x + SHADOW.x * DIE_WIDTH + width);
       }
+    }
+    const fromCounter = Math.abs(dy - COUNTER.y);
+    if (fromCounter < core) {
+      const width = Math.sqrt(core ** 2 - fromCounter ** 2);
+      left = Math.min(left, -width);
+      right = Math.max(right, width);
     }
     if (left < right) slices.push({ dy, left, right });
   }
@@ -134,7 +147,7 @@ function chooseBase(slot, edge, bases) {
     const back = BACK_COLUMNS[index];
     const penalty = shape === wholeDice ? 0 : 7;
     const first = Math.max(top, Math.ceil(edge + COLUMN_HEIGHT - DIE_WIDTH / 2 + back.y));
-    for (let y = first; y <= bottom - 18; y += 2) {
+    for (let y = first; y <= bottom - COUNTER.y; y += 2) {
       if (Math.abs(y - targetY) + penalty >= best) continue;
       const ranges = fitRow(lines, y, slices);
       if (!ranges) continue;
@@ -167,8 +180,16 @@ function gap(dx, dy) {
   return Math.max(Math.abs(dx) - DIE_WIDTH, Math.abs(dy) - COLUMN_HEIGHT);
 }
 
-// Test each column separately. Two staggered stacks can safely share the
-// empty corners of their bounding boxes.
+// From a count to a column, given the offset between their two front dice.
+function counterGap(dx, dy) {
+  const x = Math.max(0, Math.abs(dx) - DIE_WIDTH / 2);
+  const columnCenter = (DIE_HEIGHT - COLUMN_HEIGHT) / 2;
+  const y = Math.max(0, Math.abs(dy + COUNTER.y - columnCenter) - COLUMN_HEIGHT / 2);
+  return Math.hypot(x, y) - COUNTER.radius;
+}
+
+// Test each column and count separately. Two staggered stacks can safely share
+// the empty corners of their bounding boxes.
 function clearance(a, b) {
   const x = a.x - b.x;
   const y = a.y - b.y;
@@ -178,7 +199,12 @@ function clearance(a, b) {
     gap(x, y),
     gap(x - left.x, y - left.y),
     gap(x + right.x, y + right.y),
-    gap(x - left.x + right.x, y - left.y + right.y)
+    gap(x - left.x + right.x, y - left.y + right.y),
+    counterGap(x, y),
+    counterGap(-x, -y),
+    counterGap(x + right.x, y + right.y),
+    counterGap(left.x - x, left.y - y),
+    Math.hypot(x, y) - 2 * COUNTER.radius
   );
 }
 
@@ -202,7 +228,7 @@ function place(lands, top, sx, sy) {
       id,
       ...scanLand(land.outline, sx, sy),
       targetX: land.stackCenter.x * sx + 6,
-      targetY: land.stackCenter.y * sy + 11,
+      targetY: land.stackCenter.y * sy + 5,
     };
     slot.ideal = chooseBase(slot, top * sy);
     if (!slot.ideal) return null;
@@ -229,8 +255,8 @@ function place(lands, top, sx, sy) {
   return bases.map(({ x, y, index }) => ({ x: x / sx, y: y / sy, index }));
 }
 
-/** One die width for the whole board. Auto stops at the readability limit. */
-export function planStacks(geometry, bounds, scaleX, scaleY, minWidth = MIN_STACK_WIDTH) {
+/** One die width for the whole board, or null below the readability limit. */
+export function planStacks(geometry, bounds, scaleX, scaleY) {
   const scale = Math.min(scaleX, scaleY);
   // A sliver of land can rule out a size. Try the smallest lands first.
   const lands = [...geometry.entries()].filter(([, land]) => land);
@@ -238,14 +264,14 @@ export function planStacks(geometry, bounds, scaleX, scaleY, minWidth = MIN_STAC
   for (let percent = 94; percent >= 30; percent -= 4) {
     const unit = scale * (percent / 100);
     const width = DIE_WIDTH * unit;
-    if (width < minWidth) break;
+    if (width < MIN_STACK_WIDTH) break;
     const bases = place(lands, bounds.top, scaleX / unit, scaleY / unit);
     if (bases) return { width, bases, stacked: true };
   }
   return null;
 }
 
-/** Desired size for a single count and the attack arrow, in CSS pixels. */
+/** Desired width for a lone count and the attack arrow, in CSS pixels. */
 export function countWidth(scaleX, scaleY = scaleX) {
   const desired = Math.max(20, 10 + 26 * scaleX, 35 * scaleX);
   return Math.min(44, desired, 60 * scaleX, 52 * scaleY);
@@ -254,7 +280,6 @@ export function countWidth(scaleX, scaleY = scaleX) {
 /** Give neighboring counts a little room before reducing every number on a phone. */
 export function planNumbers(centers, bounds, sx, sy) {
   const desired = countWidth(sx, sy);
-  const ratio = SINGLE_HEIGHT / SINGLE_WIDTH;
   const bases = centers.map(center => center && { ...center });
   // These offsets keep the center inside the original hex, even at a corner.
   const maxX = 9;
@@ -278,10 +303,10 @@ export function planNumbers(centers, bounds, sx, sy) {
   if (bounds) {
     const { left, top, width, height } = bounds;
     const halfWidth = desired / (2 * sx);
-    const halfHeight = (desired * ratio) / (2 * sy);
+    const halfHeight = desired / (2 * sy);
     pairs((a, b, dx, dy) => {
       const moveX = ((desired + 1) / sx - Math.abs(dx)) / 2;
-      const moveY = (((desired + 1) * ratio) / sy - Math.abs(dy)) / 2;
+      const moveY = ((desired + 1) / sy - Math.abs(dy)) / 2;
       if (moveX <= 0 || moveY <= 0) return;
       if (moveX / maxX < moveY / maxY) {
         const step = moveX * Math.sign(dx);
@@ -297,7 +322,7 @@ export function planNumbers(centers, bounds, sx, sy) {
   // Recheck every pair since moving a count may bring it closer to a third.
   let width = desired;
   pairs((a, b, dx, dy) => {
-    width = Math.min(width, Math.max(Math.abs(dx) * sx, (Math.abs(dy) * sy) / ratio) - 1);
+    width = Math.min(width, Math.max(Math.abs(dx) * sx, Math.abs(dy) * sy) - 1);
   });
   return { width: Math.max(1, width), bases, stacked: false };
 }

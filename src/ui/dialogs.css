@@ -96,9 +96,6 @@
   width: 32px;
   height: 32px;
 }
-.dw-set-styles .tt-icon {
-  padding: 4px;
-}
 .dw-set-styles small {
   color: var(--sub);
   font: 700 12px / 1.35 var(--copy);

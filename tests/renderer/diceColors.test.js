@@ -1,7 +1,13 @@
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
-import { STACK_BOX, stackArt, stackColors } from '../../src/renderer/stackArt.js';
-import { BACK_COLUMNS, countWidth } from '../../src/renderer/stackLayout.js';
+import {
+  COUNTER_ART,
+  STACK_BOX,
+  counterSpot,
+  stackArt,
+  stackColors,
+} from '../../src/renderer/stackArt.js';
+import { BACK_COLUMNS, COUNTER, DIE_WIDTH, countWidth } from '../../src/renderer/stackLayout.js';
 import { contrast, relativeLuminance } from '../helpers/contrast.js';
 
 it.each([true, false])('cycles the palette in ten-seat replays (color-blind %s)', colorBlind => {
@@ -16,21 +22,22 @@ describe('Tabletop dice palettes', () => {
   );
 
   it.each(seats)(
-    'seat %i, color-blind %s keeps the pips and count clear against each face',
+    'seat %i, color-blind %s keeps the pips clear and the ring distinct from the count',
     (owner, colorBlind) => {
       const { top, front, ink } = stackColors(owner, colorBlind);
-      const { label } = stackArt(4, owner, colorBlind, 'angled');
-      // The label has its own darker outline, including on the amber and yellow seats.
-      expect(contrast(label.fill, label.stroke)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(label.fill, front)).toBeGreaterThanOrEqual(4.5);
+      // The battle roll draws white pips on the front color.
+      expect(contrast('#ffffff', front)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(top, COUNTER_ART.fill)).toBeGreaterThanOrEqual(3);
       expect(contrast(top, ink)).toBeGreaterThanOrEqual(3);
       expect(relativeLuminance(top)).toBeGreaterThan(relativeLuminance(front));
       expect(relativeLuminance(front)).toBeGreaterThan(relativeLuminance(ink));
       if (!colorBlind) expect(top).toBe(PLAYER_COLORS_CSS[owner]);
-      const badge = stackArt(4, owner, colorBlind, 'number');
-      expect(contrast(badge.label.fill, badge.badge.fill)).toBeGreaterThanOrEqual(4.5);
     }
   );
+
+  it('keeps the number itself at the highest contrast grade', () => {
+    expect(contrast(COUNTER_ART.text, COUNTER_ART.fill)).toBeGreaterThanOrEqual(7);
+  });
 
   it('uses a light top for the black seat on the Wong board', () => {
     const black = COLORBLIND_PLAYER_COLORS_CSS.indexOf('#000000');
@@ -47,16 +54,9 @@ describe('stack artwork', () => {
   it.each(columns)(
     'shows %i whole dice in columns of at most four with offset %i',
     (count, index) => {
-      const { tiles, shadows, width, height, label, base } = stackArt(
-        count,
-        0,
-        false,
-        'stacks',
-        index
-      );
+      const { tiles, shadows, width, height, base } = stackArt(count, 0, false, index);
       expect(tiles.at(-Math.min(count, 4))).toEqual({ x: base.x, y: base.y });
       expect(tiles).toHaveLength(count);
-      expect(label).toBeNull();
       expect(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size).toBe(count);
       expect(tiles.filter(t => t.x >= 0)).toHaveLength(Math.min(count, 4));
       expect(tiles.filter(t => t.x < 0)).toHaveLength(Math.max(count - 4, 0));
@@ -70,28 +70,24 @@ describe('stack artwork', () => {
     }
   );
 
-  it.each(['stacks', 'angled', 'face-on'])(
-    'addresses the %s view in each half of the sheet',
-    mode => {
-      for (const owner of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-        const normal = stackArt(8, owner, false, mode);
-        const wong = stackArt(8, owner, true, mode);
-        expect(normal.row).toBe(['stacks', 'angled', 'face-on'].indexOf(mode));
-        expect(wong.row).toBe(normal.row + 3);
-        expect(wong.col).toBe(owner % 8);
-        expect(normal.col).toBe(wong.col);
-      }
+  it('addresses one row per palette and one column per seat', () => {
+    for (const owner of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      expect(stackArt(8, owner, false)).toMatchObject({ row: 0, col: owner % 8 });
+      expect(stackArt(8, owner, true)).toMatchObject({ row: 1, col: owner % 8 });
     }
-  );
+  });
 
-  it('centers and levels the face-on count while aligning the angled count to its face', () => {
-    const angled = stackArt(8, 0, false, 'angled');
-    const flat = stackArt(8, 0, false, 'face-on');
-    expect(angled.tiles).toHaveLength(1);
-    expect(flat.tiles).toHaveLength(1);
-    expect(angled.label.x).toBeLessThan(0);
-    expect(angled.label.slope).toBeGreaterThan(0);
-    expect(flat.label).toMatchObject({ x: 0, slope: 0 });
+  it.each(counts)('sets the count at the foot of the front die with %i dice', count => {
+    const art = stackArt(count, 0, false);
+    const spot = counterSpot(art);
+    const radius = spot.scale * COUNTER_ART.radius;
+    expect(spot.x).toBe(art.base.x);
+    // The planner reserves the same circle in its own units.
+    expect(radius / art.unit).toBeCloseTo(COUNTER.radius / DIE_WIDTH);
+    expect((spot.y - art.base.y) / art.unit).toBeCloseTo(COUNTER.y / DIE_WIDTH);
+    // It covers the lower edge of the die, leaving the top face in view.
+    expect(spot.y - radius).toBeGreaterThan(art.base.y);
+    expect(spot.y - radius).toBeLessThan(art.height / 2);
   });
 
   it('bounds the desired piece size for desktop, portrait, and very short windows', () => {

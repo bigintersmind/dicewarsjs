@@ -185,28 +185,14 @@ describe('below-board attack preview', () => {
     expect(roll()).toBeTruthy();
   });
 
-  it.each([
-    ['dice', 1],
-    ['stacks', 1],
-    ['angled', 1],
-    ['face-on', 2],
-    ['number', null],
-  ])(
+  it.each([['dice'], ['number']])(
     'keeps exact counts and the same pending attack when switching to %s',
-    (diceDisplayMode, row) => {
+    diceDisplayMode => {
       pick();
       const preview = store.getState().attackPreview;
       set({ preferences: { diceDisplayMode } });
-      const images = [...root.querySelectorAll('.tt-fighter image')];
-      if (row === null) {
-        expect(images).toHaveLength(0);
-        expect(root.querySelectorAll('.tt-fighter circle')).toHaveLength(2);
-      } else {
-        expect(images.map(image => image.parentNode.getAttribute('viewBox'))).toEqual([
-          `0 ${row} 1 1`,
-          `3 ${row} 1 1`,
-        ]);
-      }
+      expect(root.querySelectorAll('.tt-fighter circle')).toHaveLength(2);
+      expect(root.querySelector('.tt-fighter image')).toBeNull();
       expect([...root.querySelectorAll('.tt-fighter text')].map(text => text.textContent)).toEqual([
         '4',
         '3',

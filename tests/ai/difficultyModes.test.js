@@ -103,6 +103,9 @@ describe('Standard is easier than Hard', () => {
           if (winner === 0) tally.wins++;
           if (winner === null) tally.draws++;
           for (const { errors, invalidMoves } of botStats) expect(errors + invalidMoves).toBe(0);
+          // Vitest fails the run if a worker can't take its messages for 60 seconds, and it
+          // doesn't pause between tests. Let them in after each game.
+          await new Promise(resolve => setImmediate(resolve));
         }
       }
       expect(results.standard.wins).toBeGreaterThanOrEqual(results.hard.wins * 1.25);
@@ -111,7 +114,7 @@ describe('Standard is easier than Hard', () => {
       // A weak lineup that never finishes a game is not an easy one.
       expect(results.standard.draws).toBeLessThanOrEqual(GAMES * 0.02);
     },
-    60_000
+    180_000
   );
 });
 

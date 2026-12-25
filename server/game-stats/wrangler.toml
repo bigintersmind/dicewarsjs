@@ -8,8 +8,8 @@ ALLOWED_ORIGIN = "https://dicewars.cc"
 [[d1_databases]]
 binding = "DB"
 database_name = "dicewars-stats"
-# Filled in from `wrangler d1 create dicewars-stats`. See README.md.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# Not a secret. A copy on another account needs its own id. See README.md.
+database_id = "eab3e69a-85be-406b-8c9e-242a6d2355e9"
 
 # Per address, so one script can't swamp the counts. The namespace id is unique in the account.
 [[ratelimits]]

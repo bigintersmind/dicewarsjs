@@ -67,7 +67,7 @@ benchmark-results/
 # Self-play training data (scripts/selfplay.mjs) — large generated JSONL
 data/selfplay/
 
-# Cloudflare Worker local state (server/daily-leaderboard): .dev.vars holds IP_SALT
+# Cloudflare Worker local state (server/): .dev.vars holds the leaderboard's IP_SALT
 .dev.vars
 .dev.vars.*
 .wrangler/

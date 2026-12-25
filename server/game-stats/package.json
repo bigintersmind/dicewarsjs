@@ -1,0 +1,18 @@
+{
+  "name": "dicewars-game-stats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker + D1 counting games started and finished",
+  "scripts": {
+    "dev": "wrangler dev --var ALLOWED_ORIGIN:http://localhost:4173",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 execute dicewars-stats --remote --file=./schema.sql",
+    "migrate:local": "wrangler d1 execute dicewars-stats --local --file=./schema.sql",
+    "stats": "wrangler d1 execute dicewars-stats --remote --command \"SELECT * FROM by_mode; SELECT * FROM by_day LIMIT 30\"",
+    "stats:local": "wrangler d1 execute dicewars-stats --local --command \"SELECT * FROM by_mode; SELECT * FROM by_day LIMIT 30\""
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}

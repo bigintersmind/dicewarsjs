@@ -1,13 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
 import {
   COUNTER_ART,
+  SHEET_COLUMNS,
+  SHEET_ROWS,
   STACK_BOX,
   counterSpot,
   stackArt,
   stackColors,
 } from '../../src/renderer/stackArt.js';
-import { BACK_COLUMNS, COUNTER, DIE_WIDTH, countWidth } from '../../src/renderer/stackLayout.js';
+import {
+  BACK_COLUMNS,
+  COUNTER,
+  DIE_WIDTH,
+  MIN_STACK_WIDTH,
+  countWidth,
+} from '../../src/renderer/stackLayout.js';
 import { contrast, relativeLuminance } from '../helpers/contrast.js';
 
 it.each([true, false])('cycles the palette in ten-seat replays (color-blind %s)', colorBlind => {
@@ -25,9 +34,8 @@ describe('Tabletop dice palettes', () => {
     'seat %i, color-blind %s keeps the pips clear and the ring distinct from the count',
     (owner, colorBlind) => {
       const { top, front, ink } = stackColors(owner, colorBlind);
-      // The battle roll draws white pips on the front color.
-      expect(contrast('#ffffff', front)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(top, COUNTER_ART.fill)).toBeGreaterThanOrEqual(3);
+      // The battle roll draws ink pips on the top color.
       expect(contrast(top, ink)).toBeGreaterThanOrEqual(3);
       expect(relativeLuminance(top)).toBeGreaterThan(relativeLuminance(front));
       expect(relativeLuminance(front)).toBeGreaterThan(relativeLuminance(ink));
@@ -88,6 +96,23 @@ describe('stack artwork', () => {
     // It covers the lower edge of the die, leaving the top face in view.
     expect(spot.y - radius).toBeGreaterThan(art.base.y);
     expect(spot.y - radius).toBeLessThan(art.height / 2);
+  });
+
+  it('keeps the number readable on the smallest stack the planner allows', () => {
+    const { scale } = counterSpot(stackArt(1, 0, false));
+    const font = (COUNTER_ART.size * scale * MIN_STACK_WIDTH) / stackArt(1, 0, false).unit;
+    expect(font).toBeGreaterThanOrEqual(12);
+    // Lilita One digits are about 0.7em tall, so this centers them in the disc.
+    expect(COUNTER_ART.baseline / COUNTER_ART.size).toBeCloseTo(0.35, 1);
+  });
+
+  it('matches the grid of square tiles in the rendered sheet', () => {
+    // A lossy WebP with alpha stores its canvas size, less one, in the VP8X header.
+    const file = readFileSync(new URL('../../src/renderer/board-dice.webp', import.meta.url));
+    expect(file.toString('latin1', 12, 16)).toBe('VP8X');
+    const width = file.readUIntLE(24, 3) + 1;
+    const height = file.readUIntLE(27, 3) + 1;
+    expect(width / SHEET_COLUMNS).toBe(height / SHEET_ROWS);
   });
 
   it('bounds the desired piece size for desktop, portrait, and very short windows', () => {

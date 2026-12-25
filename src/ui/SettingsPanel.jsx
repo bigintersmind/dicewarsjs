@@ -35,7 +35,7 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
             key={choice}
             type="button"
             className="dw-set-opt"
-            aria-describedby={dice && stored === 'dice' ? 'dw-auto-dice' : undefined}
+            aria-describedby={dice && stored === 'dice' ? 'dw-dice-note' : undefined}
             aria-pressed={stored === value}
             onClick={() => onSelect(stored)}
           >
@@ -45,7 +45,7 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
         ))}
       </div>
       {dice && (
-        <small id="dw-auto-dice">Small screens and crowded maps always show just the number.</small>
+        <small id="dw-dice-note">Small screens and crowded maps always show just the number.</small>
       )}
     </div>
   );

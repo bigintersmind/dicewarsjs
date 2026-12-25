@@ -68,9 +68,9 @@ it('uses one default and a consistent touch target for every setting', () => {
     expect(row.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
     expect(row.querySelector('button:not(.dw-set-opt)')).toBeNull();
   }
-  const auto = option('Dice style', 'Dice + number');
-  expect(auto.getAttribute('aria-pressed')).toBe('true');
-  expect(document.getElementById(auto.getAttribute('aria-describedby')).textContent).toContain(
+  const dice = option('Dice style', 'Dice + number');
+  expect(dice.getAttribute('aria-pressed')).toBe('true');
+  expect(document.getElementById(dice.getAttribute('aria-describedby')).textContent).toContain(
     'always show just the number'
   );
 });
@@ -116,6 +116,7 @@ it('offers two dice styles, each with a decorative preview', () => {
   })) {
     const button = option('Dice style', label);
     expect(button.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    expect(Boolean(button.querySelector('image'))).toBe(value === 'dice');
     click(button);
     expect(set).toHaveBeenLastCalledWith('diceDisplayMode', value);
     expect(button.getAttribute('aria-pressed')).toBe('true');

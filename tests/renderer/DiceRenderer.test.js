@@ -2,7 +2,13 @@
 import { stubCanvas } from './fixtures.js';
 import { Container } from 'pixi.js';
 import { DiceRenderer } from '../../src/renderer/DiceRenderer.js';
-import { COUNTER_ART, STACK_BOX, counterSpot, stackArt } from '../../src/renderer/stackArt.js';
+import {
+  COUNTER_ART,
+  STACK_BOX,
+  counterSpot,
+  stackArt,
+  stackColors,
+} from '../../src/renderer/stackArt.js';
 import { MIN_STACK_WIDTH, countWidth } from '../../src/renderer/stackLayout.js';
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { PLAYER_COLORS } from '../../src/renderer/constants.js';
@@ -75,7 +81,35 @@ describe('DiceRenderer', () => {
     expect(dice.children).toEqual(stacks());
     expect(counts.children).toEqual(counters());
     expect(counts.children).toHaveLength(3);
+    // Every position below is measured from the sprite's anchor.
+    for (const { anchor } of counters()) expect(anchor).toMatchObject({ x: 0.5, y: 0.5 });
+    for (const { anchor } of stacks()) {
+      expect(anchor.x).toBeCloseTo(-STACK_BOX.x / STACK_BOX.width);
+      expect(anchor.y).toBeCloseTo(-STACK_BOX.y / STACK_BOX.height);
+    }
   });
+
+  it.each([false, true])(
+    'paints the number over a dark disc and a seat-colored ring (color-blind %s)',
+    colorBlind => {
+      const painted = [];
+      let radius;
+      ctx.arc = vi.fn((x, y, r) => (radius = r));
+      ctx.fill = vi.fn(() => painted.push([radius, ctx.fillStyle]));
+      ctx.fillText = vi.fn(text => painted.push([text, ctx.fillStyle, ctx.textAlign]));
+      renderer = new DiceRenderer(new Container());
+      renderer.setColorBlindMode(colorBlind);
+      renderer.setDiceDisplayMode('number');
+      renderer.setScale(1, 1, desktop, bounds);
+      renderer.drawAll({ areas: [null, { owner: 2, dice: 5, size: 7 }] }, geometry);
+      const { radius: outer, ring, fill, text } = COUNTER_ART;
+      expect(painted.slice(-3)).toEqual([
+        [outer, stackColors(2, colorBlind).top],
+        [outer - ring, fill],
+        ['5', text, 'center'],
+      ]);
+    }
+  );
 
   it('paints each unique owner/count once and leaves unchanged sprites alone', () => {
     mount();
@@ -154,6 +188,21 @@ describe('DiceRenderer', () => {
       expect(bottom).toBeCloseTo(counter.y * 1.1 + radius);
       expect(center.x * 0.8 + width / 2).toBeGreaterThanOrEqual(counter.x * 0.8 + radius - 0.001);
     }
+  });
+
+  it('reports the whole disc of a lone count for the attack arrows', () => {
+    const layout = vi.fn();
+    renderer = new DiceRenderer(new Container(), layout);
+    renderer.setDiceDisplayMode('number');
+    renderer.setScale(0.8, 1.1, desktop, bounds);
+    renderer.drawAll(state, geometry);
+    const [, , sizes] = layout.mock.calls.at(-1);
+    counters().forEach((counter, i) => {
+      const { center, width, height } = sizes[i + 1];
+      expect(center).toEqual({ x: counter.x, y: counter.y });
+      expect(width).toBeCloseTo(2 * COUNTER_ART.radius * counter.scale.x * 0.8);
+      expect(height).toBeCloseTo(width);
+    });
   });
 
   it('releases stale sprites on smaller maps and skips unowned, empty and water areas', () => {
@@ -353,6 +402,16 @@ describe('responsive board pieces', () => {
     expect(ctx.fillText).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [560, 340, true],
+    [559, 340, false],
+    [560, 339, false],
+  ])('shows dice in a %i × %i map slot: %s', (width, height, dice) => {
+    mount();
+    renderer.setScale(1, 1, { width, height });
+    expect(stacks().every(Boolean)).toBe(dice);
+  });
+
   it('never requests the dice artwork for a phone or the number view', () => {
     renderer = new DiceRenderer(new Container());
     renderer.setScale(1, 1, phone, bounds);
@@ -418,6 +477,18 @@ describe('responsive board pieces', () => {
     expect(renderer.hitTest(first.x, first.y)).toBe(1);
     expect(renderer.hitTest(second.x, second.y)).toBe(2);
     expect(ctx.getImageData).toHaveBeenCalledTimes(2);
+  });
+
+  it('paints each arrangement of the rear column separately', () => {
+    mount();
+    const game = structuredClone(state);
+    for (const id of [1, 2]) game.areas[id].dice = 8;
+    renderer._plan.bases[2].index = 3;
+    renderer.drawAll(game, geometry);
+    const [first, second] = stacks();
+    expect(first.texture).not.toBe(second.texture);
+    const rear = art => art.tiles[0];
+    expect(rear(stackArt(8, 0, false, 3))).not.toEqual(rear(stackArt(8, 0, false, 0)));
   });
 
   it('shows counts while loading and paints only the latest position and palette on arrival', () => {

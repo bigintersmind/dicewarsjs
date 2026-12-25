@@ -59,7 +59,7 @@ to save the editable scene as well.
 
 The Open Graph tags in `index.html` point shared links to
 `public/link-preview.jpg`. It pairs the title art with a map preview
-screenshot, so remake it by hand if the logo changes. Sites cache the image
+screenshot, so remake it by hand if the logo or the board's look changes. Sites cache the image
 by URL. Give a new version a new filename.
 
 ### Human player makes a move
@@ -99,14 +99,14 @@ selection on cancellation. The playing screen takes over
 with separate map and dice slots in `src/ui/tabletop.css`.
 `GameRenderer` observes those boxes. `boardGeometry.js` builds contours, fits
 the occupied board and maps pointer locations back to cells. Hit testing
-checks visible dice first. Static land is separate from hints and pieces.
+checks the counts, then the visible dice, before the land. Static land is separate from hints and pieces.
 Ordinary moves redraw only changed stacks. `setPreferences` applies visual
 settings and `effects.js` owns short-lived ticker effects.
 
 `DiceRenderer` draws two layers: the dice, and above them a round count for
 every territory. `diceDisplayMode` has two values (`DICE_STYLES` in
 `PreferencesManager.js`). `'dice'`, the default, shows a stack with its count
-at the foot. `'number'` always shows larger counts alone. The whole board
+at the foot. `'number'` always shows counts alone, up to 44 CSS pixels wide. The whole board
 also switches to counts alone if the map slot is narrower than 560 CSS pixels
 or shorter than 340, if a die would be narrower than 16, or while the dice
 artwork is missing. Saved values from the retired styles load as `'dice'`.

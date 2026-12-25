@@ -103,6 +103,15 @@ describe('stack placement on generated maps', () => {
     expect(room).toBeGreaterThanOrEqual(1);
   });
 
+  it('keeps the dice on most seven-player maps in a mid-size window', () => {
+    let kept = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { geometry, bounds, x, y } = board('medium', 7, seed, 728, 449);
+      if (planStacks(geometry, bounds, x, y)) kept++;
+    }
+    expect(kept).toBeGreaterThanOrEqual(17);
+  });
+
   it('falls back on a tight map even when the outer viewport is desktop sized', () => {
     const { geometry, bounds, x, y } = board('large', 8, 14, 728, 449);
     expect(planStacks(geometry, bounds, x, y)).toBeNull();

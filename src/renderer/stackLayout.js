@@ -7,7 +7,7 @@ export const DIE_WIDTH = 27.85;
 export const RISE = 14;
 export const COLUMN_LIMIT = 4;
 export const SHADOW = { x: 0.107, y: 0.45, rx: 0.58, ry: 0.197 };
-export const MIN_STACK_WIDTH = 16; // Keeps the number on a stack above 11 CSS pixels.
+export const MIN_STACK_WIDTH = 16; // The number's font is 0.8 of this, about 13 CSS pixels.
 // The count sits on the front die's foot, measured from the center of that die.
 export const COUNTER = { y: 21, radius: 15.5 };
 // Round the projected height up slightly to allow for antialiasing.
@@ -26,7 +26,10 @@ export const BACK_COLUMNS = [
   { x: 16, y: 4 },
   { x: 16, y: 0 },
 ];
-const NEAR_X = DIE_WIDTH + Math.max(...BACK_COLUMNS.map(p => p.x)) + PREFERRED_GAP;
+// Farther apart than this, two stacks always have the preferred gap. The count is
+// wider than the die, so it reaches a neighbor's rear column first.
+const NEAR_X =
+  DIE_WIDTH / 2 + COUNTER.radius + Math.max(...BACK_COLUMNS.map(p => p.x)) + PREFERRED_GAP;
 const NEAR_Y =
   COLUMN_HEIGHT +
   Math.max(...BACK_COLUMNS.map(p => p.y)) +
@@ -180,7 +183,8 @@ function gap(dx, dy) {
   return Math.max(Math.abs(dx) - DIE_WIDTH, Math.abs(dy) - COLUMN_HEIGHT);
 }
 
-// From a count to a column, given the offset between their two front dice.
+// From a count to a column, given the offset between the die above the count and
+// the column's bottom die.
 function counterGap(dx, dy) {
   const x = Math.max(0, Math.abs(dx) - DIE_WIDTH / 2);
   const columnCenter = (DIE_HEIGHT - COLUMN_HEIGHT) / 2;

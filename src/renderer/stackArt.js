@@ -1,5 +1,6 @@
 /**
- * The board, Settings and the attack preview use the same Blender renders.
+ * The board and Settings use the same Blender renders. The attack preview shows
+ * only the count.
  * All coordinates are relative to the center of the visible piece.
  */
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from './constants.js';
@@ -88,8 +89,9 @@ export function stackArt(count, owner, colorBlind, index = 0) {
 }
 
 /**
- * The count, beside a stack or alone. The dark disc reads against every land
- * and die color. Only its thin ring takes the color of the seat.
+ * The count, at the foot of a stack or alone. Its thin ring takes the top color
+ * of the seat's dice, which also outlines the dark disc on the color-blind
+ * palette's black land.
  */
 export const COUNTER_ART = {
   radius: 18, // To the outside of the ring.

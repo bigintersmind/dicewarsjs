@@ -5,6 +5,7 @@ import { createGameController } from '../../src/controller/GameController.js';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { GameHUD } from '../../src/ui/GameHUD.jsx';
 import { COLORBLIND_PLAYER_COLORS_CSS, PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
+import { stackColors } from '../../src/renderer/stackArt.js';
 import { crossroads } from '../helpers/tabletop.js';
 import { click, uiHost } from './fixtures.js';
 
@@ -177,9 +178,13 @@ describe('below-board attack preview', () => {
     pick();
     const colors = () =>
       [...root.querySelectorAll('.tt-fighter')].map(el => el.style.getPropertyValue('--seat'));
+    const rings = () =>
+      [...root.querySelectorAll('.tt-fighter circle')].map(el => el.getAttribute('stroke'));
     expect(colors()).toEqual([PLAYER_COLORS_CSS[0], PLAYER_COLORS_CSS[3]]);
+    expect(rings()).toEqual([stackColors(0, false).top, stackColors(3, false).top]);
     set({ preferences: { colorBlindMode: true, showConnections: 'off' } });
     expect(colors()).toEqual([COLORBLIND_PLAYER_COLORS_CSS[0], COLORBLIND_PLAYER_COLORS_CSS[3]]);
+    expect(rings()).toEqual([stackColors(0, true).top, stackColors(3, true).top]);
     expect(find('.tt-bridge')).toBeNull();
     expect(find('.tt-guide').textContent).toBe('Clear');
     expect(roll()).toBeTruthy();

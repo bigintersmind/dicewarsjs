@@ -58,9 +58,10 @@ of `blender` if it isn't on your path. For a quick preview, replace
 to save the editable scene as well.
 
 The Open Graph tags in `index.html` point shared links to
-`public/link-preview.jpg`. It pairs the title art with a map preview
-screenshot, so remake it by hand if the logo or the board's look changes. Sites cache the image
-by URL. Give a new version a new filename.
+`public/link-preview-2.jpg`. It pairs the title art with a map preview
+screenshot, so remake it by hand if the logo or the board's look changes.
+Sites cache the image by URL. Give a new version a new filename and keep the
+old file, because links shared earlier may still load it.
 
 ### Human player makes a move
 

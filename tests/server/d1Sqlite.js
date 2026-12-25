@@ -3,11 +3,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
-const schema = readFileSync(
-  new URL('../../server/daily-leaderboard/schema.sql', import.meta.url),
-  'utf8'
-);
-
 function asD1(sqlite) {
   // Serialize batches to prevent overlapping BEGIN statements on one connection.
   let batches = Promise.resolve();
@@ -55,8 +50,9 @@ function asD1(sqlite) {
   };
 }
 
-export function createTestDatabase() {
+/** @param {string} [worker] - The folder under server/ whose schema to apply. */
+export function createTestDatabase(worker = 'daily-leaderboard') {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(schema);
+  sqlite.exec(readFileSync(new URL(`../../server/${worker}/schema.sql`, import.meta.url), 'utf8'));
   return { DB: asD1(sqlite), sqlite, close: () => sqlite.close() };
 }

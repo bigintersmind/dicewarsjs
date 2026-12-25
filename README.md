@@ -49,7 +49,7 @@ See [setup and conventions](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.m
 
 ## Privacy
 
-The live site counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which sets no cookies. Local builds and forks count nothing.
+The live site counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which sets no cookies. It also keeps [daily totals](server/game-stats/README.md) of games started, finished and quit in each mode, with nothing about who played. Local builds and forks count nothing.
 
 ## License
 

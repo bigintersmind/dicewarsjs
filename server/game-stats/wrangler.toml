@@ -1,0 +1,21 @@
+name = "dicewars-game-stats"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://dicewars.cc"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dicewars-stats"
+# Not a secret. A copy on another account needs its own id. See README.md.
+database_id = "eab3e69a-85be-406b-8c9e-242a6d2355e9"
+
+# Per address, so one script can't swamp the counts. The namespace id is unique in the account.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "28501"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60

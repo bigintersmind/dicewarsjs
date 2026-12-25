@@ -182,6 +182,10 @@ with the same engine and `ai_default` to derive the score itself
 (`src/game/verifyDailyReplay.js`, deployed from `server/daily-leaderboard/`).
 See [Daily Conquest](DAILY_CONQUEST.md) for the rules and contracts.
 
+`src/game/gameStats.js` subscribes to the store and reports anonymous game counts
+to a second Worker, [`server/game-stats/`](../server/game-stats/README.md). The
+controller doesn't know about it, and builds without its URL report nothing.
+
 ## Arena, Tournament and Leaderboard
 
 The three screens share a navigation bar in `App.jsx`. The page under it

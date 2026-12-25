@@ -15,7 +15,7 @@ Vitest supplies globals and defaults to Node. Start tests that use the DOM, canv
 
 Keep game failures reproducible with an explicit seed. Prefer observable outcomes such as a replay rebuilding the same board or an invalid attack leaving its input intact. Use a small board for a specific rule and a generated one for integration.
 
-For a battle animation, put the store writes that clear a roll and start the next attack, turn or game over in the **same** `act()`. Preact batches these writes. Rendering the intermediate state can hide a dropped screen-reader announcement.
+For a battle animation, put the store writes that clear a roll and start the next attack, turn or game over in the **same** `act()`. Preact batches these writes. The exception is a win with motion on, where the celebration plays between them. Rendering the intermediate state can hide a dropped screen-reader announcement.
 
 ## Manual checks
 

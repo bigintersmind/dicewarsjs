@@ -8,10 +8,6 @@ import { TableIcon, seatColor } from './tabletopIcons.jsx';
 
 function Forecast({ preview, names, prefs }) {
   const colorBlind = prefs.colorBlindMode;
-  // Keep exact counts on both sides even when the board shows stacks.
-  const mode = ['face-on', 'number'].includes(prefs.diceDisplayMode)
-    ? prefs.diceDisplayMode
-    : 'angled';
   const {
     attacker,
     defender,
@@ -26,7 +22,7 @@ function Forecast({ preview, names, prefs }) {
   function fighter(owner, count, label) {
     return (
       <span className="tt-fighter" style={{ '--seat': seatColor(owner, colorBlind) }}>
-        <StackIcon owner={owner} count={count} colorBlind={colorBlind} mode={mode} />
+        <StackIcon owner={owner} count={count} colorBlind={colorBlind} mode="number" />
         <b title={label}>{label}</b>
       </span>
     );

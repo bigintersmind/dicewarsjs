@@ -38,8 +38,8 @@ it('uses startup preferences on the first board and changes styles without drawi
   renderer.drawMap(game);
   expect(renderer.hexGrid._theme).toBe(THEMES.light);
   expect(ctx.fillText).toHaveBeenCalled();
-  const [piece] = renderer.dice.container.children;
-  const original = piece.texture;
+  const [dice, counts] = renderer.dice.container.children;
+  const [piece] = counts.children;
   const changed = structuredClone(game);
   changed.areas[ids[0]].dice = 8;
   renderer.update(game, changed);
@@ -50,12 +50,13 @@ it('uses startup preferences on the first board and changes styles without drawi
     'Image',
     vi.fn(() => ({ complete: true, naturalWidth: 1024 }))
   );
-  ctx.fillText.mockClear();
-  const manual = { ...prefs, diceDisplayMode: 'face-on' };
+  expect(dice.children).toHaveLength(0);
+  const manual = { ...prefs, diceDisplayMode: 'dice' };
   renderer.setPreferences(manual);
-  expect(original.destroyed).toBe(true);
+  expect(piece.texture).toBe(active);
   expect(ctx.fillText.mock.calls.some(([text]) => text === '8')).toBe(true);
   expect(ctx.drawImage).toHaveBeenCalled();
+  expect(dice.children).toHaveLength(counts.children.length);
   draw.mockClear();
   renderer.setPreferences({ ...manual, theme: 'unknown' });
   expect(renderer.hexGrid._theme).toBe(THEMES.dark);
@@ -218,7 +219,7 @@ describe('mounted playing viewport', () => {
 it('dims the same land and pieces in group view and restores both', () => {
   renderer.drawMap(game);
   renderer.setAttackPreview(null, { ids: [ids[0]], links: [] }, false);
-  const pieces = renderer.dice.container.children;
+  const pieces = renderer.dice.container.children[1].children;
   const land = renderer.hexGrid._territoryGfx;
   expect(land[ids[0]].alpha).toBe(1);
   expect(pieces[0].alpha).toBe(1);

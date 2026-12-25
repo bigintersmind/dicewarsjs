@@ -1,18 +1,15 @@
 const STORAGE_KEY = 'dicewars_prefs';
 
-// Keep the existing saved values for the automatic view and plain counts.
+// Keep the existing saved values. The retired styles load as the default.
 export const DICE_STYLES = {
-  Auto: 'dice',
-  Stacks: 'stacks',
-  Angled: 'angled',
-  'Face-on': 'face-on',
-  Number: 'number',
+  'Dice + number': 'dice',
+  'Number only': 'number',
 };
 
 export const DEFAULTS = {
   theme: 'dark',
   colorBlindMode: false,
-  diceDisplayMode: DICE_STYLES.Auto,
+  diceDisplayMode: DICE_STYLES['Dice + number'],
   animationSpeed: 2,
   reducedMotion: 'system', // 'system' | 'on' | 'off'
   muted: false,

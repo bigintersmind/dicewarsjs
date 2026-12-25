@@ -1,16 +1,50 @@
-import { SHEET_COLUMNS, SHEET_ROWS, sheetURL, stackArt } from '../renderer/stackArt.js';
+import {
+  COUNTER_ART,
+  SHEET_COLUMNS,
+  SHEET_ROWS,
+  counterSpot,
+  sheetURL,
+  stackArt,
+  stackColors,
+} from '../renderer/stackArt.js';
+
+function Counter({ count, color, x = 0, y = 0, scale = 1 }) {
+  const { radius, ring, fill, text, size, baseline } = COUNTER_ART;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <circle r={radius - ring / 2} fill={fill} stroke={color} stroke-width={ring} />
+      <text
+        y={baseline}
+        font-family="Lilita One, sans-serif"
+        font-size={size}
+        font-weight="400"
+        text-anchor="middle"
+        fill={text}
+      >
+        {count}
+      </text>
+    </g>
+  );
+}
 
 /** Decorative piece. The surrounding control or matchup supplies its accessible name. */
-export function StackIcon({ count, owner, colorBlind = false, mode = 'angled' }) {
-  const { shadows, tiles, row, col, size, badge, label, height } = stackArt(
-    count,
-    owner,
-    colorBlind,
-    mode
-  );
-  const span = Math.max(44, height + 6);
+export function StackIcon({ count, owner, colorBlind = false, mode = 'dice' }) {
+  const color = stackColors(owner, colorBlind).top;
+  if (mode === 'number') {
+    return (
+      <svg aria-hidden="true" viewBox="-20 -20 40 40">
+        <Counter count={count} color={color} />
+      </svg>
+    );
+  }
+  const art = stackArt(count, owner, colorBlind);
+  const { shadows, tiles, row, col, size, height } = art;
+  const spot = counterSpot(art);
+  const top = -height / 2 - 1;
+  const bottom = spot.y + spot.scale * COUNTER_ART.radius + 1;
+  const span = bottom - top;
   return (
-    <svg aria-hidden="true" viewBox={`${-span / 2} ${2 - span / 2} ${span} ${span}`}>
+    <svg aria-hidden="true" viewBox={`${-span / 2} ${top} ${span} ${span}`}>
       {shadows.map(({ x, y, rx, ry }) => (
         <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#190834" opacity="0.32" />
       ))}
@@ -26,23 +60,7 @@ export function StackIcon({ count, owner, colorBlind = false, mode = 'angled' })
           <image href={sheetURL} width={SHEET_COLUMNS} height={SHEET_ROWS} />
         </svg>
       ))}
-      {badge && <circle r="17" fill={badge.fill} stroke={badge.stroke} stroke-width="3" />}
-      {label && (
-        <text
-          transform={`matrix(1 ${label.slope} 0 1 ${label.x} ${label.y})`}
-          font-family="Lilita One, sans-serif"
-          font-size={label.size}
-          font-weight="400"
-          text-anchor="middle"
-          paint-order="stroke"
-          fill={label.fill}
-          stroke={label.stroke}
-          stroke-linejoin="round"
-          stroke-width="2.7"
-        >
-          {count}
-        </text>
-      )}
+      <Counter count={count} color={color} {...spot} />
     </svg>
   );
 }

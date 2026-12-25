@@ -35,24 +35,17 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
             key={choice}
             type="button"
             className="dw-set-opt"
-            aria-describedby={dice && stored === DICE_STYLES.Auto ? 'dw-auto-dice' : undefined}
+            aria-describedby={dice && stored === 'dice' ? 'dw-dice-note' : undefined}
             aria-pressed={stored === value}
             onClick={() => onSelect(stored)}
           >
-            {dice &&
-              (stored === DICE_STYLES.Auto ? (
-                <TableIcon name="devices" />
-              ) : (
-                <StackIcon owner={2} count={3} mode={stored} colorBlind={colorBlind} />
-              ))}
+            {dice && <StackIcon owner={2} count={2} mode={stored} colorBlind={colorBlind} />}
             {choice}
           </button>
         ))}
       </div>
       {dice && (
-        <small id="dw-auto-dice">
-          Auto uses angled dice on smaller screens or when stacks would be hard to read.
-        </small>
+        <small id="dw-dice-note">Small screens and crowded maps always show just the number.</small>
       )}
     </div>
   );

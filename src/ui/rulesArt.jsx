@@ -8,8 +8,8 @@
  * Everything is line art in `currentColor` plus `var(--lilac)` for "yours",
  * so the figures re-theme with the rest of the UI instead of carrying baked-in
  * colors (the caller sets the ambient color; see `.dw-rules-fig`). Territories
- * are drawn as flat-top hexes with the dice count written inside — the board's
- * own "numbers" dice display — and dice as pipped rounded squares.
+ * are drawn as flat-top hexes with the dice count written inside — a simpler
+ * version of the board's Number only view — and dice as pipped rounded squares.
  *
  * Note SVG presentation attributes are spelled kebab-case (`stroke-width`, not
  * `strokeWidth`): Preact passes attribute names straight to setAttribute for

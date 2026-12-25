@@ -110,14 +110,14 @@ Repeat on Daily Conquest, which omits New map.
    preference in the scrollable panel. Include home at 668×468 and a game
    at 460×254. Labels should stay inside the left edge. Escape should focus
    the Settings button. Repeat with mouse and keyboard.
-   With an attack pending, try each Dice style. Auto should show angled
-   counts across the board on phones and when a crowded map would need
-   dice under 14 CSS pixels wide. Manual choices should survive rotation
-   and reload. Check the odds and both counts as you switch. In Stacks,
-   dice should share one size and stay planted through reinforcements,
-   especially when a fifth die starts the second column. Select either
-   column, including the top of the taller stack, then repeat with the
-   color-blind palette.
+   With an attack pending, try both Dice styles. Dice + number should show
+   just the counts across the board on phones and when a crowded map would
+   need dice under 16 CSS pixels wide. Number only should survive rotation
+   and reload. Check the odds and both counts as you switch. Dice should
+   share one size and stay planted with their counts through reinforcements,
+   especially when a fifth die starts the second column. No count should be
+   hidden by a neighbor. Select the count and either column, including the
+   top of the taller stack, then repeat with the color-blind palette.
 5. **Every screen.** Verify `document.documentElement.scrollWidth === innerWidth`.
    Check for controls overlapping the browser toolbar, including the replay
    deck and the daily result form with the keyboard open.

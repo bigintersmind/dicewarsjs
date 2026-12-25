@@ -84,7 +84,7 @@ function territoryGeometry(area, vertices, positions) {
   return { outline, size: area.size, ...pieceCenters(area, vertices, positions) };
 }
 
-// A single die wants a roomy interior cell. For two columns, start the
+// A lone count wants a roomy interior cell. For two columns, start the
 // search near the middle of the land, pulled toward its safer interior.
 function pieceCenters({ cells, centerCell }, vertices, positions) {
   const cx = cell => positions.x[cell] + CELL_WIDTH / 2;
@@ -134,7 +134,7 @@ export function boardBounds(geometry) {
       top = Math.min(top, outline[i + 1] - 5);
       bottom = Math.max(bottom, outline[i + 1] + 12);
     }
-    // A numbered die can span 60 × 54 map units. Leave extra room above
+    // A lone count can span 60 × 52 map units. Leave extra room above
     // for a full stack to grow upward from its fixed base.
     left = Math.min(left, center.x - 30);
     right = Math.max(right, center.x + 30);

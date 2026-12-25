@@ -39,10 +39,21 @@ it('loads valid saved settings only, falling back to the defaults for stale or i
   prefs.destroy();
 });
 
+it.each(['stacks', 'angled', 'face-on'])(
+  'moves a player off the retired %s style without losing their other settings',
+  diceDisplayMode => {
+    localStorage.setItem('dicewars_prefs', JSON.stringify({ theme: 'light', diceDisplayMode }));
+    const prefs = createPreferencesManager();
+    expect(prefs.getAll()).toMatchObject({ theme: 'light', diceDisplayMode: 'dice' });
+    expect(warn).not.toHaveBeenCalled();
+    prefs.destroy();
+  }
+);
+
 it('round-trips all dice styles and board switches through localStorage', () => {
   const prefs = createPreferencesManager();
   for (const key of ['boardHints', 'showConnections', 'rollOnReselect']) prefs.set(key, 'off');
-  for (const style of ['number', 'stacks', 'angled', 'face-on', 'dice']) {
+  for (const style of ['number', 'dice']) {
     expect(prefs.set('diceDisplayMode', style)).toBe(true);
     const loaded = createPreferencesManager();
     expect(loaded.getAll()).toMatchObject({

@@ -68,10 +68,10 @@ it('uses one default and a consistent touch target for every setting', () => {
     expect(row.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
     expect(row.querySelector('button:not(.dw-set-opt)')).toBeNull();
   }
-  const auto = option('Dice style', 'Auto');
-  expect(auto.getAttribute('aria-pressed')).toBe('true');
-  expect(document.getElementById(auto.getAttribute('aria-describedby')).textContent).toContain(
-    'smaller screens or when stacks would be hard to read'
+  const dice = option('Dice style', 'Dice + number');
+  expect(dice.getAttribute('aria-pressed')).toBe('true');
+  expect(document.getElementById(dice.getAttribute('aria-describedby')).textContent).toContain(
+    'always show just the number'
   );
 });
 
@@ -107,17 +107,16 @@ it('keeps connection lines independent of board hints', () => {
   expect(option('Show connections', 'Off').getAttribute('aria-pressed')).toBe('true');
 });
 
-it('selects every dice style with a decorative preview', () => {
+it('offers two dice styles, each with a decorative preview', () => {
   const { set } = mount({ settingsOpen: true });
+  expect(group('Dice style').querySelectorAll('button')).toHaveLength(2);
   for (const [label, value] of Object.entries({
-    Stacks: 'stacks',
-    Angled: 'angled',
-    'Face-on': 'face-on',
-    Number: 'number',
-    Auto: 'dice',
+    'Number only': 'number',
+    'Dice + number': 'dice',
   })) {
     const button = option('Dice style', label);
     expect(button.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    expect(Boolean(button.querySelector('image'))).toBe(value === 'dice');
     click(button);
     expect(set).toHaveBeenLastCalledWith('diceDisplayMode', value);
     expect(button.getAttribute('aria-pressed')).toBe('true');

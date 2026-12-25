@@ -118,8 +118,8 @@ describe('BoardFocus — the board state in the name', () => {
   it('marks the territories that can attack, and says why the others cannot', () => {
     renderBoard({ gameState: makeBoard() });
 
-    expect(button(1).textContent).toBe('Territory 1, yours, 3 dice, can attack');
-    expect(button(5).textContent).toBe('Territory 5, yours, 2 dice, can attack');
+    expect(button(1).textContent).toBe('Territory 1, yours, 3 dice, can attack from');
+    expect(button(5).textContent).toBe('Territory 5, yours, 2 dice, can attack from');
     expect(button(6).textContent).toBe('Territory 6, yours, 2 dice, no enemy neighbor');
     // A single die says it already — nothing to add.
     expect(button(3).textContent).toBe('Territory 3, yours, 1 die');
@@ -135,7 +135,7 @@ describe('BoardFocus — the board state in the name', () => {
     expect(button(2).textContent).toBe('Territory 2, owned by Blitz, 2 dice, valid target');
     expect(button(4).textContent).toBe('Territory 4, owned by Blitz, 2 dice, not a valid target');
     // The other source keeps its clause: Enter there re-picks rather than attacks.
-    expect(button(5).textContent).toBe('Territory 5, yours, 2 dice, can attack');
+    expect(button(5).textContent).toBe('Territory 5, yours, 2 dice, can attack from');
     expect(button(3).textContent).toBe('Territory 3, yours, 1 die');
   });
 

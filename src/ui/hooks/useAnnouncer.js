@@ -20,6 +20,12 @@ function describePreview(preview, rollOnReselect) {
   );
 }
 
+function describeRejection({ areaId, reason, from }) {
+  if (reason === 'notANeighbor')
+    return `Territory ${from} cannot attack territory ${areaId}: not a neighbor.`;
+  return `Territory ${areaId} cannot attack: ${reason === 'oneDie' ? 'only 1 die' : 'no enemy neighbor'}.`;
+}
+
 const NO_ATTACKS = 'No attacks available. Press E to end your turn and reinforce.';
 
 /** Territory focus is spoken by BoardFocus. Only turns and rolls belong here. */
@@ -48,11 +54,16 @@ export function useAnnouncer(store) {
     s.gameOverReason,
     s.noValidMoves,
   ]);
+  const [rejectedPress] = useGameStore(store, s => [s.rejectedPress]);
 
   const onGameScreen = screen === 'playing' || screen === 'gameOver';
   // A bot sets and clears selectedFrom as it rolls. Letting that trigger the turn
   // prompt would overwrite its battle result with “is thinking”.
   const promptSource = awaitingInput === 'selectTo' ? selectedFrom : null;
+
+  // A string already in the region is not spoken again, so a repeated battle
+  // line or refused press gets a trailing no-break space.
+  const fresh = line => (line === announcement ? `${line}\u00A0` : line);
 
   function turnPrompt() {
     // Clear on leaving, so a second game can announce identical words.
@@ -111,14 +122,13 @@ export function useAnnouncer(store) {
   // Compose the result while both selected IDs and the post-attack board are
   // available. Read it on settlement, after BoardFocus shows the new owners.
   // Only a later board of the same match reads it, so abandoned rolls stay silent.
+  // A bot battle the human isn't part of has no line, or just an elimination. It
+  // leaves the region alone until it settles, so nothing cuts off an earlier line.
   useEffect(() => {
     const pending = pendingRoll.current;
     pendingRoll.current = null;
     const settled =
       pending && onGameScreen && sameMatch(pending.board, gameState) ? pending.line : null;
-    // Two bot rolls can end on the same words. A string already in the region
-    // is not spoken again, so a repeat gets a trailing no-break space.
-    const fresh = line => (line === announcement ? `${line}\u00A0` : line);
 
     if (!battleResult) {
       if (!settled) return;
@@ -155,12 +165,17 @@ export function useAnnouncer(store) {
       pendingRoll.current = { board: gameState, line };
       // The AI loop clears a roll and writes its next one with no await
       // between, so both land here. Speak the roll that just settled.
-      setAnnouncement(settled ? fresh(settled) : 'Rolling dice.');
-    } else {
+      if (settled) setAnnouncement(fresh(settled));
+      else if (isHeard(battleResult, humanPlayerIndex)) setAnnouncement('Rolling dice.');
+    } else if (line) {
       setAnnouncement(line);
     }
     // A screen change by itself must never replay an old battle.
   }, [battleResult]);
+
+  useEffect(() => {
+    if (rejectedPress) setAnnouncement(fresh(describeRejection(rejectedPress)));
+  }, [rejectedPress]);
 
   return announcement;
 }
@@ -171,6 +186,11 @@ function sameMatch(earlier, later) {
   if (earlier === later) return true;
   const seen = earlier?.history?.length ?? 0;
   return seen > 0 && later?.history?.[seen - 1] === earlier.history[seen - 1];
+}
+
+/** A player hears the battles they are part of. A spectator hears every one. */
+function isHeard({ attacker, defender }, humanPlayerIndex) {
+  return humanPlayerIndex == null || attacker === humanPlayerIndex || defender === humanPlayerIndex;
 }
 
 function describeBattle(
@@ -189,11 +209,21 @@ function describeBattle(
 
   // The defending seat is no longer on the land after a capture.
   // Read the original owners from the result and the counts from the new board.
-  const seated = humanPlayerIndex != null;
+  const { attacker, defender } = battleResult;
+  const eliminated = gameState?.players?.[defender]?.eliminated
+    ? `${spokenName(playerNames, defender)} was eliminated.`
+    : null;
+  if (humanPlayerIndex == null) {
+    const [who, whom] = [attacker, defender].map(seat => spokenName(playerNames, seat));
+    const line = `${who} attacks ${whom} on territory ${selectedTo}: ${rolls}`;
+    return eliminated ? `${line} ${eliminated}` : line;
+  }
+  if (!isHeard(battleResult, humanPlayerIndex)) return eliminated;
+
   const from = selectedFrom != null ? gameState?.areas?.[selectedFrom] : null;
   const to = selectedTo != null ? gameState?.areas?.[selectedTo] : null;
 
-  if (seated && battleResult.attacker === humanPlayerIndex) {
+  if (attacker === humanPlayerIndex) {
     if (battleResult.success && to)
       return `${bare} Territory ${selectedTo} is yours, ${diceCount(to.dice)}.`;
     if (!battleResult.success && from)
@@ -201,11 +231,11 @@ function describeBattle(
     return bare;
   }
 
-  if (seated && battleResult.defender === humanPlayerIndex && to) {
+  if (to) {
     const fate = battleResult.success
       ? `Territory ${selectedTo} lost.`
       : `Territory ${selectedTo} holds.`;
-    const who = spokenName(playerNames, battleResult.attacker);
+    const who = spokenName(playerNames, attacker);
     return `${who} attacks your territory ${selectedTo}: ${rolls} ${fate}`;
   }
   return bare;

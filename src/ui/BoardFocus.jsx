@@ -20,8 +20,8 @@ function boardStateClause(id, area, isMine, board) {
 
   if (isMine) {
     if (id === board.selectedFrom) return 'selected';
-    // Still 'can attack' in target mode: Enter on another source re-picks it.
-    if (board.sources.has(id)) return 'can attack';
+    // Still 'can attack from' in target mode: Enter on another source re-picks it.
+    if (board.sources.has(id)) return 'can attack from';
     // A single die says it already; anything more is the dead end (#204).
     return area.dice > 1 ? 'no enemy neighbor' : null;
   }

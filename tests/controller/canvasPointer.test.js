@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { createCanvasPointerDown } from '../../src/controller/canvasPointer.js';
+import { createGameController } from '../../src/controller/GameController.js';
+import { createGameStore } from '../../src/store/GameStore.js';
+import { makeGameState } from '../ui/fixtures.js';
 
 function makeDeps({ areaId = 5, focusMoved = false } = {}) {
   return {
@@ -77,6 +80,37 @@ describe('touching the board', () => {
     touch('pointerup');
     expect(activate).toHaveBeenCalledTimes(2);
   });
+
+  it.each([false, true])(
+    'selects on one tap and deselects on the next (Settings open %s)',
+    open => {
+      const canvas = document.body.appendChild(document.createElement('canvas'));
+      const store = createGameStore({
+        screen: 'playing',
+        gameState: makeGameState(),
+        awaitingInput: 'selectFrom',
+        settingsOpen: open,
+      });
+      const controller = createGameController(store, null, null);
+      const deps = makeDeps({ areaId: 1 });
+      canvas.addEventListener(
+        'pointerdown',
+        createCanvasPointerDown({ ...deps, controller, store })
+      );
+      // Browsers follow a tap with compatibility mouse events and a click.
+      const tap = () => {
+        for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+          const event = new MouseEvent(type, { clientX: 42, clientY: 50, bubbles: true });
+          Object.assign(event, { pointerType: 'touch', pointerId: 1, isPrimary: true });
+          canvas.dispatchEvent(event);
+        }
+      };
+      tap();
+      expect(store.getState().selectedFrom).toBe(1);
+      tap();
+      expect(store.getState().selectedFrom).toBeNull();
+    }
+  );
 
   it.each(['pointercancel', 'contextmenu', 'blur'])('drops the tap on %s', type => {
     const { touch, activate } = setup();

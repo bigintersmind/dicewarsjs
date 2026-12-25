@@ -54,7 +54,7 @@ const RULES_SECTIONS = [
     bullets: [
       `The number at the foot of each stack counts its dice. Small screens and crowded maps show just the number. To hide the dice everywhere, change ${DICE_STYLE_LABEL} in Settings.`,
       `Enable ${BOARD_HINTS_LABEL} in Settings for dotted outlines around playable stacks and targets. With Show connections on, solid lines mark existing links and dashed lines show what a capture would connect.`,
-      'Choose Clear, press Escape or click water to cancel your selection. In Largest group view, this first restores any preview.',
+      'Choose Clear, press Escape or click water to cancel your selection. In Largest group view, this first restores any preview. You can also cancel by selecting the same stack again.',
       'Keyboard players can Tab through their territories and eligible targets. Move with the arrow keys and select with Enter or Space. Tab from a previewed target to Roll dice. If Tab skips buttons on your Mac, use Option-Tab. Press E for End turn.',
     ],
   },

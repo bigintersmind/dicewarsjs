@@ -546,6 +546,45 @@ describe('choosing an attack', () => {
     expect(applyAction).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])('deselects the source on a second press (preview open %s)', async open => {
+    await play();
+    const { gameState } = state();
+    if (open) preview();
+    else controller.handleTerritoryClick(1);
+    focus(1);
+    sound.play.mockClear();
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({
+      gameState,
+      awaitingInput: 'selectFrom',
+      selectedFrom: null,
+      selectedTo: null,
+      attackPreview: null,
+      candidateAreas: [1],
+      focusedAreaId: 1,
+    });
+    expect(renderer.hexGrid.candidates).toEqual({ ids: [1], kind: 'attacker' });
+    expect(renderer.hexGrid.focus).toBe(1);
+    expect(sound.play).not.toHaveBeenCalled(); // As quiet as Clear, Escape and water.
+    controller.confirmAttack();
+    expect(applyAction).not.toHaveBeenCalled();
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({ awaitingInput: 'selectTo', selectedFrom: 1 });
+  });
+
+  it('keeps the attack when its source is pressed behind the largest group', async () => {
+    await play();
+    const pending = preview();
+    controller.toggleLargestGroup();
+    const inspecting = state();
+    controller.handleTerritoryClick(1);
+    expect(state()).toBe(inspecting);
+    controller.cancelSelection();
+    expect(state().attackPreview).toBe(pending);
+    controller.handleTerritoryClick(1);
+    expect(state()).toMatchObject({ selectedFrom: null, attackPreview: null });
+  });
+
   it('allows comparing targets, then spends only the last preview once', async () => {
     nextPosition({
       neighbors: [
@@ -582,19 +621,45 @@ describe('choosing an attack', () => {
     expect(state().awaitingInput).toBe('selectFrom');
   });
 
-  it('ignores water with nothing to clear, enemy sources, unreachable targets and dead ends', async () => {
-    nextPosition({ dice: [8, 1, 3, 4], neighbors: [[2, 3], [1, 4], [1], [2]] });
+  it('ignores water with nothing to clear, enemy sources and unknown territories', async () => {
     await play();
+    sound.play.mockClear();
     const before = state();
-    for (const id of [0, 2, 3, 99]) controller.handleTerritoryClick(id);
+    for (const id of [0, 2, 99]) controller.handleTerritoryClick(id);
     expect(state()).toBe(before);
+    expect(sound.play).not.toHaveBeenCalled();
+  });
+
+  it('refuses dead ends and unreachable targets silently, with the reason', async () => {
+    // 3 has dice but no enemy beside it, 5 has one die and 4 is out of reach of 1.
+    nextPosition({
+      owners: [0, 1, 0, 1, 0],
+      dice: [8, 1, 3, 4, 1],
+      neighbors: [[2, 3], [1, 4, 5], [1], [2], [2]],
+    });
+    await play();
+    const refused = (areaId, rejectedPress) => {
+      const before = state();
+      sound.play.mockClear();
+      controller.handleTerritoryClick(areaId);
+      // Only the notice changes, so the selection, preview and hints all survive.
+      expect(state()).toEqual({ ...before, rejectedPress });
+      expect(state().rejectedPress).not.toBe(before.rejectedPress);
+      expect(sound.play).not.toHaveBeenCalled();
+    };
+    refused(3, { areaId: 3, reason: 'noEnemyNeighbor' });
+    refused(3, { areaId: 3, reason: 'noEnemyNeighbor' });
+    refused(5, { areaId: 5, reason: 'oneDie' });
     controller.handleTerritoryClick(1);
-    const selection = state();
-    controller.handleTerritoryClick(4);
-    controller.handleTerritoryClick(3);
-    expect(state()).toBe(selection);
-    expect(state().selectedFrom).toBe(1);
+    refused(4, { areaId: 4, reason: 'notANeighbor', from: 1 });
+    refused(3, { areaId: 3, reason: 'noEnemyNeighbor' });
+    controller.handleTerritoryClick(2);
+    refused(4, { areaId: 4, reason: 'notANeighbor', from: 1 });
+    expect(state().attackPreview).toMatchObject({ from: 1, to: 2 });
     expect(renderer.hexGrid.candidates).toEqual({ ids: [2], kind: 'target' });
+
+    controller.goToTitle();
+    expect(state().rejectedPress).toBeNull();
   });
 
   it.each([
@@ -610,7 +675,10 @@ describe('choosing an attack', () => {
     preview();
     store.setState(blocked);
     const before = state();
-    for (const id of [0, 1, 2]) controller.handleTerritoryClick(id);
+    sound.play.mockClear();
+    // 3 and 4 would be refused aloud on an open board.
+    for (const id of [0, 1, 2, 3, 4]) controller.handleTerritoryClick(id);
+    expect(sound.play).not.toHaveBeenCalled();
     controller.confirmAttack();
     expect(controller.toggleLargestGroup()).toBe(false);
     expect(applyAction).not.toHaveBeenCalled();

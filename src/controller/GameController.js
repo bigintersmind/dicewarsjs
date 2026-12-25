@@ -611,6 +611,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
 
   /**
    * Escape, water and Clear dismiss the group first, then the whole attack.
+   * Pressing the selected source again also lands here, but only without a
+   * group up, since the group suspends every territory press.
    * Return true only when Escape should be consumed before the quit dialog.
    */
   function cancelSelection() {
@@ -620,6 +622,14 @@ export function createGameController(store, renderer, soundManager, preferencesM
     if (s.awaitingInput !== 'selectTo') return false;
     resetSelection();
     return true;
+  }
+
+  /**
+   * Refuse a press on the board without touching the selection. No sound:
+   * 'fail' is the lost roll, so here it would report a battle that never happened.
+   */
+  function rejectPress(rejectedPress) {
+    store.setState({ rejectedPress });
   }
 
   /**
@@ -638,10 +648,17 @@ export function createGameController(store, renderer, soundManager, preferencesM
     const area = state.areas[areaId];
     if (!area) return;
 
+    if (s.awaitingInput === 'selectTo' && areaId === s.selectedFrom) {
+      cancelSelection();
+      return;
+    }
     if (area.owner === s.humanPlayerIndex) {
       // Both source and target legality come from the engine, even without hints.
       const moves = getValidMoves(state);
-      if (!moves.some(move => move.from === areaId)) return;
+      if (!moves.some(move => move.from === areaId)) {
+        rejectPress({ areaId, reason: area.dice > 1 ? 'noEnemyNeighbor' : 'oneDie' });
+        return;
+      }
       store.setState({ ...EMPTY_SELECTION, selectedFrom: areaId, awaitingInput: 'selectTo' });
       renderer?.hexGrid?.clearSelectionHighlights();
       renderer?.hexGrid?.setHighlight('from', areaId);
@@ -653,7 +670,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
         return;
       }
       const preview = getAttackPreview(state, s.selectedFrom, areaId);
-      if (!preview) return;
+      if (!preview) {
+        rejectPress({ areaId, reason: 'notANeighbor', from: s.selectedFrom });
+        return;
+      }
       previewBoards.set(preview, state);
       store.setState({ selectedTo: areaId, attackPreview: preview });
       renderer?.hexGrid?.setHighlight('to', areaId);

@@ -47,13 +47,17 @@ The [Bot Guide](docs/BOT_GUIDE.md) covers the SDK. For built-in opponents, see t
 
 See [setup and conventions](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md).
 
+## Privacy
+
+The live site counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which sets no cookies. It also keeps [daily totals](server/game-stats/README.md) of games started, finished and quit in each mode, with nothing about who played. Local builds and forks count nothing.
+
 ## License
 
 [MIT](LICENSE)
 
-The board uses [Lilita One](public/licenses/lilita-one-OFL.txt) and [Nunito Sans](public/licenses/nunito-sans-OFL.txt) under the SIL Open Font License 1.1. The build includes both notices in `licenses/`.
+The board uses [Lilita One](public/licenses/lilita-one-OFL.txt) and [Nunito Sans](public/licenses/nunito-sans-OFL.txt) under the SIL Open Font License 1.1. The sounds are edited from [Kenney](https://kenney.nl)'s CC0 packs ([sources](public/licenses/kenney-sounds-CC0.txt)). The build includes all three notices in `licenses/`.
 
 ## Acknowledgments
 
-- Original game design by [GameDesign.jp](https://www.gamedesign.jp/games/dicewars/)
+- Original game by [GAMEDESIGN](https://www.gamedesign.jp/games/dicewars/)
 - Initial JavaScript implementation by [Chris Raff](https://github.com/chrisraff/dicewarsjs)

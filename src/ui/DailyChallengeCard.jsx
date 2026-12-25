@@ -168,7 +168,7 @@ export function DailyChallengeCard({ onStart }) {
             <p className="daily-date">
               <time dateTime={date}>{formatDailyDate(date)}</time> · New board at 00:00 UTC
             </p>
-            <p>4 players · Small · Standard · Fair dice</p>
+            <p>4 players · Small · Hard · Fair dice</p>
             {official ? (
               <>
                 <strong>{describeResult(official)}</strong>

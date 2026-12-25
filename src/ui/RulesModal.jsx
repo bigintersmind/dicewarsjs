@@ -52,13 +52,21 @@ const RULES_SECTIONS = [
     heading: 'Read the board',
     Figure: TipsFigure,
     bullets: [
-      `Count the dice in both stacks, up to four in each. On a numbered die, the number gives the total. Change ${DICE_STYLE_LABEL} in Settings to pick a view.`,
+      `The number at the foot of each stack counts its dice. Small screens and crowded maps show just the number. To hide the dice everywhere, change ${DICE_STYLE_LABEL} in Settings.`,
       `Enable ${BOARD_HINTS_LABEL} in Settings for dotted outlines around playable stacks and targets. With Show connections on, solid lines mark existing links and dashed lines show what a capture would connect.`,
       'Choose Clear, press Escape or click water to cancel your selection. In Largest group view, this first restores any preview. You can also cancel by selecting the same stack again.',
       'Keyboard players can Tab through their territories and eligible targets. Move with the arrow keys and select with Enter or Space. Tab from a previewed target to Roll dice. If Tab skips buttons on your Mac, use Option-Tab. Press E for End turn.',
     ],
   },
 ];
+
+function CreditLink({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
 
 export function RulesModal({ store, onClose }) {
   const [open] = useGameStore(store, s => [s.rulesOpen]);
@@ -108,6 +116,15 @@ export function RulesModal({ store, onClose }) {
             </div>
           </section>
         ))}
+        <p className="dw-rules-credits">
+          Dice Wars was created by{' '}
+          <CreditLink href="https://www.gamedesign.jp/games/dicewars/">GAMEDESIGN</CreditLink>. This
+          fan remake grew out of{' '}
+          <CreditLink href="https://github.com/chrisraff/dicewarsjs">
+            Chris Raff’s JavaScript version
+          </CreditLink>
+          . Sounds by <CreditLink href="https://kenney.nl">Kenney</CreditLink>.
+        </p>
       </div>
       <button type="button" className="tt-button tt-gold" onClick={onClose}>
         Got it

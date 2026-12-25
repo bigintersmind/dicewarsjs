@@ -1,25 +1,24 @@
 const STORAGE_KEY = 'dicewars_prefs';
 
-// Keep the existing saved values for the automatic view and plain counts.
+// Keep the existing saved values. The retired styles load as the default.
 export const DICE_STYLES = {
-  Auto: 'dice',
-  Stacks: 'stacks',
-  Angled: 'angled',
-  'Face-on': 'face-on',
-  Number: 'number',
+  'Dice + number': 'dice',
+  'Number only': 'number',
 };
 
 export const DEFAULTS = {
   theme: 'dark',
   colorBlindMode: false,
-  diceDisplayMode: DICE_STYLES.Auto,
-  animationSpeed: 1,
+  diceDisplayMode: DICE_STYLES['Dice + number'],
+  animationSpeed: 2,
   reducedMotion: 'system', // 'system' | 'on' | 'off'
   muted: false,
   boardHints: 'on', // 'on' | 'off'
   // Applies only to attack previews. Inspecting the largest group always shows its links.
   showConnections: 'on', // 'on' | 'off'
   rollOnReselect: 'on', // 'on' | 'off'
+  // Not a setting. Until the player finishes a game, boards are picked so they move first.
+  playedBefore: false,
 };
 
 const isOnOff = value => value === 'on' || value === 'off';
@@ -34,6 +33,7 @@ const VALIDATORS = {
   boardHints: isOnOff,
   showConnections: isOnOff,
   rollOnReselect: isOnOff,
+  playedBefore: v => typeof v === 'boolean',
 };
 
 function isKnown(key) {

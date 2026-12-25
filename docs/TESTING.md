@@ -4,7 +4,7 @@ Use `npx vitest run tests/engine/` or a single test path while iterating. Add `-
 
 - `npm test` runs the whole suite. It shares a machine-wide lock with `npm run test:coverage` to avoid exhausting memory across worktrees. Run full checks from one process. Vitest caps workers at half the cores.
 - `npm run test:coverage` writes the V8 report to `coverage/` and enforces the [configured thresholds](../vite.config.js).
-- `npm run test:benchmark` checks legality and deterministic decisions for all twelve bots, then reports median time per decision. It runs outside coverage.
+- `npm run test:benchmark` checks legality and deterministic decisions for the twelve bots in `BUILT_IN_ROSTER`, then reports median time per decision. It runs outside coverage and skips the Standard risk-takers, which `tests/ai/` covers.
 - The default suite exercises all four [PPO socket checks](CI_CD.md) against the live Node server.
 
 For changes to the checkpoint scorer, see the [full 810-game acceptance check](ml-bot/STRENGTH_CURVE.md#acceptance-test-three-tiers). The standard suite runs the shorter integration check in CI and locally.
@@ -15,7 +15,7 @@ Vitest supplies globals and defaults to Node. Start tests that use the DOM, canv
 
 Keep game failures reproducible with an explicit seed. Prefer observable outcomes such as a replay rebuilding the same board or an invalid attack leaving its input intact. Use a small board for a specific rule and a generated one for integration.
 
-For a battle animation, put the store writes that clear a roll and start the next attack, turn or game over in the **same** `act()`. Preact batches these writes. Rendering the intermediate state can hide a dropped screen-reader announcement.
+For a battle animation, put the store writes that clear a roll and start the next attack, turn or game over in the **same** `act()`. Preact batches these writes. The exception is a win with motion on, where the celebration plays between them. Rendering the intermediate state can hide a dropped screen-reader announcement.
 
 ## Manual checks
 
@@ -110,14 +110,14 @@ Repeat on Daily Conquest, which omits New map.
    preference in the scrollable panel. Include home at 668×468 and a game
    at 460×254. Labels should stay inside the left edge. Escape should focus
    the Settings button. Repeat with mouse and keyboard.
-   With an attack pending, try each Dice style. Auto should show angled
-   counts across the board on phones and when a crowded map would need
-   dice under 14 CSS pixels wide. Manual choices should survive rotation
-   and reload. Check the odds and both counts as you switch. In Stacks,
-   dice should share one size and stay planted through reinforcements,
-   especially when a fifth die starts the second column. Select either
-   column, including the top of the taller stack, then repeat with the
-   color-blind palette.
+   With an attack pending, try both Dice styles. Dice + number should show
+   just the counts across the board on phones and when a crowded map would
+   need dice under 16 CSS pixels wide. Number only should survive rotation
+   and reload. Check the odds and both counts as you switch. Dice should
+   share one size and stay planted with their counts through reinforcements,
+   especially when a fifth die starts the second column. No count should be
+   hidden by a neighbor. Select the count and either column, including the
+   top of the taller stack, then repeat with the color-blind palette.
 5. **Every screen.** Verify `document.documentElement.scrollWidth === innerWidth`.
    Check for controls overlapping the browser toolbar, including the replay
    deck and the daily result form with the keyboard open.

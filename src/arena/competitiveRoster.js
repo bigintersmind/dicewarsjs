@@ -4,8 +4,9 @@
  *
  * The full list retains the CLI and training harness order. Hidden here means
  * off competitive surfaces. The game-setup picker in aiConfig.js also offers
- * Example and Defensive for Easy games (#167). The persona flag keeps the
- * self-play bots out of the ppo:gate reference field.
+ * Example and Defensive (#167), plus the Standard lineup's risk-takers, which
+ * stay off this list so training and evaluation fields don't change. The persona
+ * flag keeps the self-play bots out of the ppo:gate reference field.
  */
 export const BUILT_IN_ROSTER = [
   { id: 'ai_example', name: 'Example', hidden: true },

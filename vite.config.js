@@ -1,12 +1,13 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
+import { webAnalytics } from './scripts/lib/web-analytics.mjs';
 
 /*
  * GitHub Pages serves the game at the root of https://dicewars.cc/, so every mode
  * keeps Vite's default base ('/'). A subpath deploy would need `base` set here.
  */
 export default defineConfig({
-  plugins: [preact({ devToolsEnabled: false })],
+  plugins: [preact({ devToolsEnabled: false }), webAnalytics(process.env.WEB_ANALYTICS_TOKEN)],
 
   server: {
     port: 3000,

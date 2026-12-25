@@ -1,4 +1,4 @@
-// Time the same legal decisions for every built-in bot using the arena
+// Time the same legal decisions for every bot in BUILT_IN_ROSTER using the arena
 // adapter, without map generation, assertions or coverage in the timed loop.
 import assert from 'node:assert/strict';
 import { createGame, isValidAttack } from '../src/engine/index.js';

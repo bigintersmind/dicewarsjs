@@ -126,7 +126,7 @@ it('leaves focus alone and puts the board after Settings, quit and rules', () =>
   expect(press('Tab').defaultPrevented).toBe(false);
 
   click(settings());
-  expect(find('a[href]')).toBeTruthy();
+  expect(find('.dw-set-panel')).toBeTruthy();
   const stops = tabStops();
   expect(stops[stops.indexOf('dw-area-1') - 1]).toBe('Rules: how to play');
   act(() => find('.dw-set-panel button').focus());

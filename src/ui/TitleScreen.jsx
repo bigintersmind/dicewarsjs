@@ -12,7 +12,7 @@ import {
   MAP_SIZE_PRESETS,
   resolveLuck,
 } from '../utils/config.js';
-import { DIFFICULTY_MODES, lineupForMode } from '../ai/difficultyModes.js';
+import { DIFFICULTY_MODES, LINEUP_SLOTS, lineupForMode } from '../ai/difficultyModes.js';
 import { useGameStore } from './hooks/useGameStore.js';
 import { FooterNav } from './menuChrome.jsx';
 import { DailyChallengeCard } from './DailyChallengeCard.jsx';
@@ -67,7 +67,7 @@ function Choices({ label, detail, variant, children }) {
 export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDaily, settings }) {
   const [prefs] = useGameStore(store, s => [s.preferences]);
   const config = store.getState().config;
-  const [playerCount, setPlayerCount] = useState(config.playerCount ?? 7);
+  const [playerCount, setPlayerCount] = useState(config.playerCount ?? 4);
   const [mapSize, setMapSize] = useState(() =>
     Object.hasOwn(MAP_SIZE_OPTIONS, config.mapSize) ? config.mapSize : DEFAULT_MAP_SIZE
   );
@@ -78,6 +78,9 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   // Keys the alert, so a refused start announces the same message again.
   const [attempt, setAttempt] = useState(0);
   const startRef = useMountFocus();
+
+  const luckHint =
+    luck === DEFAULT_LUCK ? 'Fair dice' : LUCK_LEVELS.find(level => level.id === luck).name;
 
   function selectMode(mode) {
     if (mode.id === LUCK_DIFFICULTY) {
@@ -98,10 +101,11 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
   function preview(spectator) {
     setAttempt(n => n + 1);
     // A stored preset can be shorter than the new player count. Derive it
-    // afresh. Custom keeps the actual seats, padding new ones with Default.
+    // afresh. Custom keeps all eight seats, so coming back from the preview
+    // and adding players restores the bots chosen for them.
     const aiAssignments =
       difficulty === LUCK_DIFFICULTY
-        ? Array.from({ length: playerCount }, (_, i) =>
+        ? Array.from({ length: LINEUP_SLOTS }, (_, i) =>
             i === 0 ? null : customBots[i] || 'ai_default'
           )
         : lineupForMode(difficulty, playerCount);
@@ -169,11 +173,9 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
             <Choices
               label="Difficulty"
               variant="modes"
-              detail={
-                luck === DEFAULT_LUCK
-                  ? 'Fair dice'
-                  : LUCK_LEVELS.find(level => level.id === luck).name
-              }
+              detail={[DIFFICULTY_MODES[difficulty]?.opponents, luckHint]
+                .filter(Boolean)
+                .join(' · ')}
             >
               {MODES.map(mode => (
                 <button

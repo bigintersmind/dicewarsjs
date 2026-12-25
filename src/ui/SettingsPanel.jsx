@@ -3,7 +3,6 @@ import { TableIcon } from './tabletopIcons.jsx';
 import { StackIcon } from './StackIcon.jsx';
 import { useGameStore } from './hooks/useGameStore.js';
 import { DEFAULTS as PREF_DEFAULTS, DICE_STYLES } from '../store/PreferencesManager.js';
-import { REPO_URL } from './menuChrome.jsx';
 import './dialogs.css';
 
 // How to play refers to these Settings rows by name.
@@ -36,24 +35,17 @@ function OptionGroup({ label, options, value, onSelect, colorBlind }) {
             key={choice}
             type="button"
             className="dw-set-opt"
-            aria-describedby={dice && stored === DICE_STYLES.Auto ? 'dw-auto-dice' : undefined}
+            aria-describedby={dice && stored === 'dice' ? 'dw-dice-note' : undefined}
             aria-pressed={stored === value}
             onClick={() => onSelect(stored)}
           >
-            {dice &&
-              (stored === DICE_STYLES.Auto ? (
-                <TableIcon name="devices" />
-              ) : (
-                <StackIcon owner={2} count={3} mode={stored} colorBlind={colorBlind} />
-              ))}
+            {dice && <StackIcon owner={2} count={2} mode={stored} colorBlind={colorBlind} />}
             {choice}
           </button>
         ))}
       </div>
       {dice && (
-        <small id="dw-auto-dice">
-          Auto uses angled dice on smaller screens or when stacks would be hard to read.
-        </small>
+        <small id="dw-dice-note">Small screens and crowded maps always show just the number.</small>
       )}
     </div>
   );
@@ -129,12 +121,6 @@ export function SettingsPanel({ store, preferencesManager }) {
               onSelect={value => preferencesManager.set(key, value)}
             />
           ))}
-
-          <div className="dw-set-footer">
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-              Source on GitHub
-            </a>
-          </div>
         </section>
       )}
     </div>

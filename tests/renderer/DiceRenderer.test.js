@@ -2,8 +2,14 @@
 import { stubCanvas } from './fixtures.js';
 import { Container } from 'pixi.js';
 import { DiceRenderer } from '../../src/renderer/DiceRenderer.js';
-import { STACK_BOX, stackArt } from '../../src/renderer/stackArt.js';
-import { MIN_STACK_WIDTH } from '../../src/renderer/stackLayout.js';
+import {
+  COUNTER_ART,
+  STACK_BOX,
+  counterSpot,
+  stackArt,
+  stackColors,
+} from '../../src/renderer/stackArt.js';
+import { MIN_STACK_WIDTH, countWidth } from '../../src/renderer/stackLayout.js';
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { PLAYER_COLORS } from '../../src/renderer/constants.js';
 
@@ -55,20 +61,64 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The dice and count sprites, in territory order. */
+const stacks = () => renderer._pieces.filter(Boolean).map(piece => piece.stack);
+const counters = () => renderer._pieces.filter(Boolean).map(piece => piece.counter);
+
 function mount(mode = 'dice') {
   renderer = new DiceRenderer(new Container());
   renderer.setDiceDisplayMode(mode);
   renderer.setScale(1, 1, desktop, bounds);
   renderer.drawAll(state, geometry);
-  return renderer.container.children;
 }
 
 describe('DiceRenderer', () => {
-  it('paints each unique owner/count once and leaves unchanged sprites alone', () => {
-    const [first, second, third] = mount('angled');
-    expect(first.texture).toBe(second.texture);
-    expect(first.texture).not.toBe(third.texture);
+  it('shows every stack with its own count, drawn above all of the dice', () => {
+    mount();
+    expect(ctx.drawImage).toHaveBeenCalledTimes(3 + 8);
     expect(ctx.fillText.mock.calls.map(call => call[0])).toEqual(['3', '8']);
+    const [dice, counts] = renderer.container.children;
+    expect(dice.children).toEqual(stacks());
+    expect(counts.children).toEqual(counters());
+    expect(counts.children).toHaveLength(3);
+    // Every position below is measured from the sprite's anchor.
+    for (const { anchor } of counters()) expect(anchor).toMatchObject({ x: 0.5, y: 0.5 });
+    for (const { anchor } of stacks()) {
+      expect(anchor.x).toBeCloseTo(-STACK_BOX.x / STACK_BOX.width);
+      expect(anchor.y).toBeCloseTo(-STACK_BOX.y / STACK_BOX.height);
+    }
+  });
+
+  it.each([false, true])(
+    'paints the number over a dark disc and a seat-colored ring (color-blind %s)',
+    colorBlind => {
+      const painted = [];
+      let radius;
+      ctx.arc = vi.fn((x, y, r) => (radius = r));
+      ctx.fill = vi.fn(() => painted.push([radius, ctx.fillStyle]));
+      ctx.fillText = vi.fn(text => painted.push([text, ctx.fillStyle, ctx.textAlign]));
+      renderer = new DiceRenderer(new Container());
+      renderer.setColorBlindMode(colorBlind);
+      renderer.setDiceDisplayMode('number');
+      renderer.setScale(1, 1, desktop, bounds);
+      renderer.drawAll({ areas: [null, { owner: 2, dice: 5, size: 7 }] }, geometry);
+      const { radius: outer, ring, fill, text } = COUNTER_ART;
+      expect(painted.slice(-3)).toEqual([
+        [outer, stackColors(2, colorBlind).top],
+        [outer - ring, fill],
+        ['5', text, 'center'],
+      ]);
+    }
+  );
+
+  it('paints each unique owner/count once and leaves unchanged sprites alone', () => {
+    mount();
+    const [first, second, third] = stacks();
+    const [one, two, three] = counters();
+    expect(first.texture).toBe(second.texture);
+    expect(one.texture).toBe(two.texture);
+    expect(first.texture).not.toBe(third.texture);
+    expect(one.texture).not.toBe(three.texture);
 
     const move = vi.spyOn(first.position, 'set');
     const untouched = vi.spyOn(second.position, 'set');
@@ -77,33 +127,35 @@ describe('DiceRenderer', () => {
     const next = structuredClone(state);
     next.areas[1].dice = 1;
     renderer.drawAll(next, geometry);
-    expect(renderer.container.children).toEqual([first, second, third]);
+    expect(stacks()).toEqual([first, second, third]);
     expect(first.texture).not.toBe(second.texture);
+    expect(one.texture).not.toBe(two.texture);
     expect(ctx.fillText).toHaveBeenCalledTimes(3);
-    expect(ctx.fillText).toHaveBeenLastCalledWith('1', expect.any(Number), expect.any(Number));
+    expect(ctx.fillText).toHaveBeenLastCalledWith('1', 0, expect.any(Number));
 
     next.areas[1].owner = 2;
     next.areas[1].dice = 8;
     renderer.drawAll(next, geometry);
     expect(first.texture).toBe(third.texture);
+    expect(one.texture).toBe(three.texture);
     expect(ctx.fillText).toHaveBeenCalledTimes(3);
     expect(move).toHaveBeenCalledTimes(2);
     expect(untouched).not.toHaveBeenCalled();
   });
 
   // 4 dice beat 3: the captured land keeps 3 dice under its new owner.
-  it.each(['dice', 'stacks', 'angled', 'face-on', 'number'])(
-    'repaints a captured %s stack whose count stays the same',
+  it.each(['dice', 'number'])(
+    'repaints a capture in %s view when the count stays the same',
     mode => {
-      const [first, second] = mount(mode);
-      expect(first.texture).toBe(second.texture);
+      mount(mode);
+      const sprites = mode === 'dice' ? [stacks(), counters()] : [counters()];
       const captured = structuredClone(state);
       captured.areas[1].owner = 1;
       renderer.drawAll(captured, geometry);
-      expect(first.texture).not.toBe(second.texture);
+      for (const [first, second] of sprites) expect(first.texture).not.toBe(second.texture);
       captured.areas[2].owner = 1;
       renderer.drawAll(captured, geometry);
-      expect(first.texture).toBe(second.texture);
+      for (const [first, second] of sprites) expect(first.texture).toBe(second.texture);
     }
   );
 
@@ -113,56 +165,106 @@ describe('DiceRenderer', () => {
     renderer.setScale(1, 1, desktop, bounds);
     renderer.drawAll(state, geometry);
     renderer.setScale(1, 1, desktop, { ...bounds });
-    renderer.setDiceDisplayMode('angled');
+    renderer.setDiceDisplayMode('number');
     expect(layout).toHaveBeenCalledOnce();
     renderer.drawAll(state, [null, land(70, 76), ...geometry.slice(2)]);
     expect(layout.mock.calls.at(-1)[2][1].base.x).toBe(70);
   });
 
+  it('reports a box around both the dice and the count for the attack arrows', () => {
+    const layout = vi.fn();
+    renderer = new DiceRenderer(new Container(), layout);
+    renderer.setScale(0.8, 1.1, desktop, bounds);
+    renderer.drawAll(state, geometry);
+    const [, , sizes] = layout.mock.calls.at(-1);
+    for (const id of [1, 3]) {
+      const { stack, counter } = renderer._pieces[id];
+      const { center, width, height } = sizes[id];
+      const art = stackArt(state.areas[id].dice, 0, false);
+      const top = center.y * 1.1 - height / 2;
+      const bottom = center.y * 1.1 + height / 2;
+      expect(top).toBeCloseTo(stack.y * 1.1 - (art.height / 2) * stack.scale.y * 1.1);
+      const radius = COUNTER_ART.radius * counter.scale.y * 1.1;
+      expect(bottom).toBeCloseTo(counter.y * 1.1 + radius);
+      expect(center.x * 0.8 + width / 2).toBeGreaterThanOrEqual(counter.x * 0.8 + radius - 0.001);
+    }
+  });
+
+  it('reports the whole disc of a lone count for the attack arrows', () => {
+    const layout = vi.fn();
+    renderer = new DiceRenderer(new Container(), layout);
+    renderer.setDiceDisplayMode('number');
+    renderer.setScale(0.8, 1.1, desktop, bounds);
+    renderer.drawAll(state, geometry);
+    const [, , sizes] = layout.mock.calls.at(-1);
+    counters().forEach((counter, i) => {
+      const { center, width, height } = sizes[i + 1];
+      expect(center).toEqual({ x: counter.x, y: counter.y });
+      expect(width).toBeCloseTo(2 * COUNTER_ART.radius * counter.scale.x * 0.8);
+      expect(height).toBeCloseTo(width);
+    });
+  });
+
   it('releases stale sprites on smaller maps and skips unowned, empty and water areas', () => {
-    const sprites = [...mount()];
+    mount();
+    const sprites = [...stacks(), ...counters()];
     const partial = structuredClone(state);
     partial.areas[1].size = 0;
     partial.areas[2].owner = -1;
     partial.areas.pop();
     renderer.drawAll(partial, geometry);
-    expect(renderer.container.children).toHaveLength(0);
+    expect(renderer.container.children.flatMap(layer => layer.children)).toHaveLength(0);
     expect(sprites.every(sprite => sprite.destroyed)).toBe(true);
     partial.areas[1].size = 10;
     partial.areas[1].dice = 0;
     renderer.drawAll(partial, geometry);
-    expect(renderer.container.children).toHaveLength(0);
+    expect(renderer.container.children.flatMap(layer => layer.children)).toHaveLength(0);
   });
 
   it('dims only pieces outside the group and preserves it across repaints', () => {
-    const sprites = mount();
+    mount();
+    const alphas = () => [stacks(), counters()].map(layer => layer.map(sprite => sprite.alpha));
     renderer.setGroup([1, 3]);
-    expect(sprites.map(sprite => sprite.alpha)).toEqual([1, 0.46, 1]);
+    const dimmed = [
+      [1, 0.46, 1],
+      [1, 0.46, 1],
+    ];
+    expect(alphas()).toEqual(dimmed);
     renderer.drawAll({ ...state, areas: [null] }, geometry);
     renderer.drawAll(state, geometry);
-    expect(sprites.map(sprite => sprite.alpha)).toEqual([1, 0.46, 1]);
+    expect(alphas()).toEqual(dimmed);
+    // Stacks that return with the bigger view join the dimmed group too.
+    renderer.setDiceDisplayMode('number');
+    renderer.setDiceDisplayMode('dice');
+    expect(alphas()).toEqual(dimmed);
     renderer.setGroup(null);
-    expect(sprites.map(sprite => sprite.alpha)).toEqual([1, 1, 1]);
+    expect(alphas()).toEqual([
+      [1, 1, 1],
+      [1, 1, 1],
+    ]);
   });
 
-  it('preserves the center and aspect ratio at non-uniform zoom, without repainting', () => {
-    const [first] = mount('angled');
-    const { unit } = stackArt(3, 0, false, 'angled');
+  it('keeps a lone count centered and round at non-uniform zoom, without repainting', () => {
+    mount('number');
+    const [first] = counters();
     renderer.setScale(0.38, 0.52);
-    expect(first.scale.x * 0.38 * unit).toBeCloseTo(20);
-    expect(first.scale.y * 0.52 * unit).toBeCloseTo(20);
+    const width = countWidth(0.38, 0.52);
+    expect(first.scale.x * 0.38 * 2 * COUNTER_ART.radius).toBeCloseTo(width);
+    expect(first.scale.y * 0.52 * 2 * COUNTER_ART.radius).toBeCloseTo(width);
     expect(first.position.x).toBe(geometry[1].center.x);
     expect(first.position.y).toBe(geometry[1].center.y);
     renderer.setScale(0);
-    expect(first.scale.x * 0.38 * unit).toBeCloseTo(20);
+    expect(first.scale.x * 0.38 * 2 * COUNTER_ART.radius).toBeCloseTo(width);
     expect(ctx.fillText).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps all front dice planted at a common scale through captures and reinforcements', () => {
-    const sprites = mount();
+  it('keeps all front dice and counts planted through captures and reinforcements', () => {
+    mount();
+    const sprites = stacks();
     const plan = renderer._plan;
     const game = structuredClone(state);
     const width = sprites[0].scale.x;
+    const spots = counters().map(({ x, y }) => ({ x, y }));
     for (let count = 1; count <= MAX_DICE; count++) {
       game.areas[1].dice = count;
       game.areas[1].owner = count % 2;
@@ -171,12 +273,14 @@ describe('DiceRenderer', () => {
       for (const [i, sprite] of sprites.entries()) {
         const id = i + 1;
         const area = game.areas[id];
-        const art = stackArt(area.dice, area.owner, false, 'stacks', plan.bases[id].index);
+        const art = stackArt(area.dice, area.owner, false, plan.bases[id].index);
         expect(sprite.scale.x).toBe(width);
         expect(sprite.scale.y).toBe(width);
         const bottom = art.tiles.at(-Math.min(4, game.areas[id].dice));
         expect(sprite.x + bottom.x * width).toBeCloseTo(plan.bases[id].x);
         expect(sprite.y + bottom.y * width).toBeCloseTo(plan.bases[id].y);
+        expect(counters()[i].x).toBeCloseTo(spots[i].x);
+        expect(counters()[i].y).toBeCloseTo(spots[i].y);
       }
     }
 
@@ -189,8 +293,14 @@ describe('DiceRenderer', () => {
   });
 
   it('hits the painted silhouette after scaling, excluding shadows and padding', () => {
-    const [first, second, tall] = mount();
+    mount();
+    const [first, second, tall] = stacks();
     renderer.setScale(0.38, 0.52);
+    // These lands are too small for stacks at this zoom.
+    expect(renderer._pieces[1].stack).toBeNull();
+    renderer.setScale(0.8, 1.1);
+    const [a, b, c] = stacks();
+    expect([first, second, tall].every(sprite => sprite.destroyed)).toBe(true);
     const hit = (sprite, x, y) =>
       renderer.hitTest(sprite.x + sprite.scale.x * x, sprite.y + sprite.scale.y * y);
     ctx.getImageData = vi.fn((left, top, width, height) => {
@@ -208,40 +318,47 @@ describe('DiceRenderer', () => {
 
     expect(renderer.hitTest(-100, -100)).toBe(0);
     expect(ctx.getImageData).not.toHaveBeenCalled();
-    expect(hit(first, 0, 0)).toBe(1);
-    expect(hit(second, 0, 0)).toBe(2);
+    expect(hit(a, 0, 0)).toBe(1);
+    expect(hit(b, 0, 0)).toBe(2);
     expect(ctx.getImageData).toHaveBeenCalledOnce();
-    expect(hit(tall, 0, -25.8)).toBe(3);
-    expect(hit(tall, 20.2, 30.2)).toBe(0);
-    expect(hit(tall, -22, 0)).toBe(0);
+    expect(hit(c, 0, -25.8)).toBe(3);
+    expect(hit(c, 20.2, 30.2)).toBe(0);
+    expect(hit(c, -22, 0)).toBe(0);
     expect(ctx.getImageData).toHaveBeenCalledTimes(2);
-
-    renderer.setDiceDisplayMode('number');
-    renderer.drawAll(state, geometry);
-    expect(hit(first, 0, 0)).toBe(1);
-    expect(ctx.getImageData).toHaveBeenCalledTimes(3);
   });
 
-  it('repaints only on actual display changes and frees both textures and sources', () => {
-    const [first] = mount('angled');
-    const original = first.texture;
-    const source = first.texture.source;
+  it.each(['dice', 'number'])('hits the round count itself in %s view', mode => {
+    mount(mode);
+    renderer.setScale(0.8, 1.1);
+    ctx.getImageData = vi.fn((x, y, w, h) => ({ data: new Uint8Array(w * h * 4) }));
+    const r = COUNTER_ART.radius;
+    counters().forEach((counter, i) => {
+      const hit = (x, y) =>
+        renderer.hitTest(counter.x + counter.scale.x * x, counter.y + counter.scale.y * y);
+      expect(hit(0, 0)).toBe(i + 1);
+      expect(hit(r - 0.5, 0)).toBe(i + 1);
+      expect(hit(0, 0.5 - r)).toBe(i + 1);
+      expect(hit(r * 0.8, r * 0.8)).toBe(0);
+    });
+  });
+
+  it('repaints only on a palette change and frees both textures and sources', () => {
+    mount();
+    const [stack] = stacks();
+    const [counter] = counters();
+    const originals = [stack.texture, counter.texture];
+    const sources = originals.map(texture => texture.source);
     renderer.setDiceDisplayMode('number');
     renderer.drawAll(state, geometry);
-    expect(original.destroyed).toBe(true);
-    expect(source.destroyed).toBe(true);
-    const badge = first.texture;
-    expect(ctx.fillText).toHaveBeenCalledTimes(4);
-    renderer.setDiceDisplayMode('number');
-    renderer.drawAll(state, geometry);
-    expect(first.texture).toBe(badge);
+    expect(counter.texture).toBe(originals[1]);
+    expect(ctx.fillText).toHaveBeenCalledTimes(2);
     renderer.setColorBlindMode(true);
     renderer.drawAll(state, geometry);
-    expect(badge.destroyed).toBe(true);
-    expect(ctx.fillText).toHaveBeenCalledTimes(6);
-    const last = first.texture;
+    expect([...originals, ...sources].every(resource => resource.destroyed)).toBe(true);
+    expect(ctx.fillText).toHaveBeenCalledTimes(4);
+    const last = counter.texture;
     renderer.destroy();
-    expect(first.destroyed).toBe(true);
+    expect(counter.destroyed).toBe(true);
     expect(last.destroyed).toBe(true);
   });
 
@@ -249,12 +366,14 @@ describe('DiceRenderer', () => {
     const all = PLAYER_COLORS.flatMap((color, owner) =>
       Array.from({ length: MAX_DICE }, (_, i) => ({ owner, dice: i + 1, size: 8 }))
     );
+    mount();
     for (let pass = 0; pass < 2; pass++) {
-      if (!pass) mount('face-on');
       for (const area of all) renderer.drawAll({ areas: [null, area] }, geometry);
     }
     renderer.drawAll({ areas: [null, { ...all[0], owner: 8 }, { ...all[0], owner: 9 }] }, geometry);
     expect(ctx.fillText).toHaveBeenCalledTimes(PLAYER_COLORS.length * MAX_DICE);
+    // 1 + 2 + … + 8 dice for each seat.
+    expect(ctx.drawImage).toHaveBeenCalledTimes(PLAYER_COLORS.length * 36);
   });
 });
 
@@ -262,70 +381,75 @@ describe('responsive board pieces', () => {
   const phone = { width: 366, height: 510 };
   const landscape = { width: 590, height: 228 };
 
-  it('switches on the available CSS space, including resize with unchanged zoom', () => {
-    const [first, , third] = mount();
-    const original = first.texture;
-    expect(ctx.drawImage).toHaveBeenCalledTimes(3 + 8);
-    expect(ctx.fillText).not.toHaveBeenCalled();
-    renderer.setScale(1, 1, phone);
-    expect(original.destroyed).toBe(true);
-    expect(ctx.fillText.mock.calls.map(call => call[0])).toEqual(['3', '8']);
-    const angled = third.texture;
-    renderer.setScale(0.6, 0.7, landscape);
-    expect(third.texture).toBe(angled);
-    renderer.setScale(0.6, 0.7, desktop);
-    expect(angled.destroyed).toBe(true);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(11 + 2 + 11);
+  it('drops the dice on small screens, keeping the same counts at a larger size', () => {
+    mount();
+    const [dice] = stacks();
+    const [counter] = counters();
+    const { texture } = counter;
+    const size = counter.scale.x;
+    for (const viewport of [phone, landscape]) {
+      renderer.setScale(1, 1, viewport);
+      expect(stacks()).toEqual([null, null, null]);
+      expect(dice.destroyed).toBe(true);
+      expect(counter.texture).toBe(texture);
+      expect(counter.scale.x).toBeGreaterThan(size);
+      expect(counter.x).toBe(geometry[1].center.x);
+      renderer.setScale(1, 1, desktop);
+      expect(stacks().every(Boolean)).toBe(true);
+      expect(counter.scale.x).toBe(size);
+    }
+    expect(ctx.drawImage).toHaveBeenCalledTimes(11);
     expect(ctx.fillText).toHaveBeenCalledTimes(2);
   });
 
-  it.each(['stacks', 'angled', 'face-on', 'number'])(
-    'keeps a manual %s choice through resize and returns to Auto on demand',
-    mode => {
-      const [first] = mount(mode);
-      const texture = first.texture;
-      renderer.setScale(0.4, 0.55, phone);
-      renderer.setScale(1, 1, desktop);
-      expect(first.texture).toBe(texture);
-      expect(ctx.drawImage).toHaveBeenCalledTimes(
-        mode === 'stacks' ? 11 : mode === 'number' ? 0 : 2
-      );
-      expect(ctx.fillText).toHaveBeenCalledTimes(mode === 'stacks' ? 0 : 2);
-      if (mode === 'number') expect(Image).not.toHaveBeenCalled();
-      renderer.setDiceDisplayMode('dice');
-      renderer.drawAll(state, geometry);
-      expect(first.texture === texture).toBe(mode === 'stacks');
-      expect(ctx.drawImage.mock.calls.at(-1)[2]).toBe(0);
-    }
-  );
+  it.each([
+    [560, 340, true],
+    [559, 340, false],
+    [560, 339, false],
+  ])('shows dice in a %i × %i map slot: %s', (width, height, dice) => {
+    mount();
+    renderer.setScale(1, 1, { width, height });
+    expect(stacks().every(Boolean)).toBe(dice);
+  });
 
-  it('uses angled counts on the whole board when a narrow land makes stacks too small', () => {
-    const sprites = mount();
+  it('never requests the dice artwork for a phone or the number view', () => {
+    renderer = new DiceRenderer(new Container());
+    renderer.setScale(1, 1, phone, bounds);
+    renderer.drawAll(state, geometry);
+    renderer.setDiceDisplayMode('number');
+    renderer.setScale(1, 1, desktop);
+    expect(Image).not.toHaveBeenCalled();
+    renderer.setDiceDisplayMode('dice');
+    expect(Image).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the number view through resize and returns to dice on demand', () => {
+    mount('number');
+    const [first] = counters();
+    const { texture } = first;
+    renderer.setScale(0.4, 0.55, phone);
+    renderer.setScale(1, 1, desktop);
+    expect(first.texture).toBe(texture);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    renderer.setDiceDisplayMode('dice');
+    expect(ctx.drawImage).toHaveBeenCalledTimes(11);
+    expect(counters()[0]).toBe(first);
+  });
+
+  it('uses counts on the whole board when a narrow land makes stacks too small', () => {
+    mount();
     const narrow = [null, land(60, 76, 12), ...geometry.slice(2)];
     renderer.drawAll(state, narrow);
-    expect(ctx.transform).toHaveBeenCalledTimes(2);
-    expect(ctx.transform.mock.calls.every(([, slope]) => slope > 0)).toBe(true);
-    expect(new Set(sprites.map(s => s.scale.x)).size).toBe(1);
-
-    ctx.drawImage.mockClear();
-    renderer.setDiceDisplayMode('stacks');
-    renderer.drawAll(state, narrow);
-    expect(renderer._plan.width).toBeLessThan(MIN_STACK_WIDTH);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(11);
-    expect(new Set(sprites.map(s => s.scale.x)).size).toBe(1);
-
-    ctx.drawImage.mockClear();
-    renderer.setDiceDisplayMode('dice');
-    renderer.drawAll(state, narrow);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(2);
-    ctx.drawImage.mockClear();
-    renderer.setScale(2, 2, desktop);
+    expect(stacks()).toEqual([null, null, null]);
+    expect(new Set(counters().map(s => s.scale.x)).size).toBe(1);
+    renderer.setScale(3, 3, desktop);
     expect(renderer._plan.width).toBeGreaterThanOrEqual(MIN_STACK_WIDTH);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(11);
+    expect(stacks().every(Boolean)).toBe(true);
   });
 
   it('keeps all piles in proportion on stretched maps and reuses their textures', () => {
-    const sprites = mount();
+    mount();
+    const sprites = stacks();
     const previous = sprites.map(sprite => sprite.texture);
     const plan = renderer._plan;
     renderer.setScale(0.74, 0.96, desktop);
@@ -333,34 +457,46 @@ describe('responsive board pieces', () => {
     const { width } = renderer._plan;
     for (const [i, sprite] of sprites.entries()) {
       expect(sprite.texture).toBe(previous[i]);
-      const art = stackArt(state.areas[i + 1].dice, 0, false, 'stacks');
+      const art = stackArt(state.areas[i + 1].dice, 0, false);
       expect(sprite.scale.x * art.unit * 0.74).toBeCloseTo(width);
       expect(sprite.scale.y * art.unit * 0.96).toBeCloseTo(width);
+      const spot = counterSpot(art);
+      expect(counters()[i].scale.x * art.unit * 0.74).toBeCloseTo(width * spot.scale);
+      expect(counters()[i].scale.y * art.unit * 0.96).toBeCloseTo(width * spot.scale);
     }
   });
 
-  it('keeps distinct hit masks for partial rear columns and drops stale masks on a style change', () => {
+  it('keeps distinct hit masks for partial rear columns', () => {
     const game = structuredClone(state);
     game.areas[1].dice = 5;
     game.areas[2].dice = 7;
-    const [first, second] = mount();
+    mount();
+    const [first, second] = stacks();
     renderer.drawAll(game, geometry);
     ctx.getImageData = vi.fn((_x, _y, w, h) => ({ data: new Uint8Array(w * h * 4).fill(255) }));
     expect(renderer.hitTest(first.x, first.y)).toBe(1);
     expect(renderer.hitTest(second.x, second.y)).toBe(2);
     expect(ctx.getImageData).toHaveBeenCalledTimes(2);
-    renderer.setScale(0.5, 0.5, phone);
-    expect(renderer.hitTest(first.x, first.y)).toBe(1);
-    expect(ctx.getImageData).toHaveBeenCalledTimes(3);
   });
 
-  it('shows counts while loading and paints only the latest position, style and palette on arrival', () => {
+  it('paints each arrangement of the rear column separately', () => {
+    mount();
+    const game = structuredClone(state);
+    for (const id of [1, 2]) game.areas[id].dice = 8;
+    renderer._plan.bases[2].index = 3;
+    renderer.drawAll(game, geometry);
+    const [first, second] = stacks();
+    expect(first.texture).not.toBe(second.texture);
+    const rear = art => art.tiles[0];
+    expect(rear(stackArt(8, 0, false, 3))).not.toEqual(rear(stackArt(8, 0, false, 0)));
+  });
+
+  it('shows counts while loading and paints only the latest position and palette on arrival', () => {
     sheet.complete = false;
-    const [first] = mount();
-    const original = first.texture;
+    mount();
     expect(ctx.drawImage).not.toHaveBeenCalled();
+    expect(stacks()).toEqual([null, null, null]);
     expect(ctx.fillText).toHaveBeenCalledTimes(2);
-    renderer.setDiceDisplayMode('face-on');
     renderer.setColorBlindMode(true);
     const next = structuredClone(state);
     next.areas[1].dice = 6;
@@ -368,11 +504,9 @@ describe('responsive board pieces', () => {
     renderer.drawAll(next, geometry);
     sheet.complete = true;
     sheet.onload();
-    expect(original.destroyed).toBe(true);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(3);
-    expect(ctx.drawImage.mock.calls[0].slice(0, 5)).toEqual([sheet, 128, 640, 128, 128]);
-    expect(ctx.fillText.mock.calls.slice(-3).map(call => call[0])).toEqual(['6', '3', '8']);
-    expect(ctx.transform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, expect.any(Number));
+    expect(ctx.drawImage).toHaveBeenCalledTimes(6 + 3 + 8);
+    expect(ctx.drawImage.mock.calls[0].slice(0, 5)).toEqual([sheet, 128, 128, 128, 128]);
+    expect(stacks().every(Boolean)).toBe(true);
   });
 
   it('keeps plain counts when the artwork fails and disconnects callbacks on teardown', () => {
@@ -436,12 +570,11 @@ describe('dice artwork retries', () => {
     expect(ctx.drawImage).not.toHaveBeenCalled();
 
     const [, second] = sheets;
-    const [piece] = renderer.container.children;
-    const numbers = piece.texture;
+    expect(stacks()).toEqual([null, null, null]);
     second.complete = true;
     second.naturalWidth = 1024;
     second.onload();
-    expect(numbers.destroyed).toBe(true);
+    expect(stacks().every(Boolean)).toBe(true);
     expect(ctx.drawImage).toHaveBeenCalled();
     expect(ctx.drawImage.mock.calls[0][0]).toBe(second);
   });
@@ -449,11 +582,12 @@ describe('dice artwork retries', () => {
   it('retries after a style change away from numbers', () => {
     mount('number');
     expect(sheets).toHaveLength(0);
-    renderer.setDiceDisplayMode('angled');
+    renderer.setDiceDisplayMode('dice');
     renderer.drawAll(state, geometry);
     fail(sheets[0]);
     now += 2000;
-    renderer.setDiceDisplayMode('stacks');
+    renderer.setDiceDisplayMode('number');
+    renderer.setDiceDisplayMode('dice');
     renderer.drawAll(state, geometry);
     expect(sheets).toHaveLength(2);
   });
@@ -468,7 +602,8 @@ describe('dice artwork retries', () => {
     }
     expect(sheets).toHaveLength(3);
     expect(warn).toHaveBeenLastCalledWith(expect.not.stringContaining('Will retry'));
-    renderer.setDiceDisplayMode('angled');
+    renderer.setDiceDisplayMode('number');
+    renderer.setDiceDisplayMode('dice');
     now += 60_000;
     renderer.drawAll(state, geometry);
     expect(sheets).toHaveLength(3);
@@ -503,7 +638,8 @@ describe('dice artwork retries', () => {
 describe('dice numeral font loading', () => {
   it('upgrades fallback text in place after the font arrives', async () => {
     document.fonts = { load: () => Promise.resolve([{}]) };
-    const [first] = mount('angled');
+    mount();
+    const [first] = counters();
     const before = first.texture;
     const update = vi.spyOn(before.source, 'update');
     expect(ctx.font).toContain('bold');
@@ -516,7 +652,7 @@ describe('dice numeral font loading', () => {
 
   it('does not touch destroyed resources if the font loads after teardown', async () => {
     document.fonts = { load: () => Promise.resolve([{}]) };
-    mount('angled');
+    mount();
     renderer.destroy();
     await Promise.resolve();
     expect(ctx.fillText).toHaveBeenCalledTimes(2);
@@ -526,7 +662,7 @@ describe('dice numeral font loading', () => {
     const error = new Error('font unavailable');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     document.fonts = { load: () => Promise.reject(error) };
-    mount('angled');
+    mount();
     await Promise.resolve();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('system font'), error);
     expect(ctx.font).toContain('bold');

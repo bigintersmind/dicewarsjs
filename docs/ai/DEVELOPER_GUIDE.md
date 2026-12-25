@@ -4,10 +4,11 @@ To write a bot of your own, start with the [Bot Guide](../BOT_GUIDE.md). It cove
 
 ## Choosing an example
 
-- **Basic** (`ai_example.js`) chooses a random weaker neighbor. **Defensive** protects exposed territories. Together they form Easy.
-- **Balanced** (`ai_default.js`) is the original AI. It targets a dominant seat and plays every Standard opponent, including Daily Conquest. Changes affect verification of recorded Daily games.
+- **Basic** (`ai_example.js`) chooses a random weaker neighbor. **Defensive** protects exposed territories.
+- **Hothead**, **Brawler** and **Reckless** (`riskTakers.js`) make up Standard, the default lineup. They attack up to two dice short, so they waste dice and leave openings. They differ in which fight they pick: their own biggest stack, the biggest enemy stack, or any fight.
+- **Balanced** (`ai_default.js`) is the original AI. It targets a dominant seat and plays every Hard opponent, including Daily Conquest. Changes affect verification of recorded Daily games.
 - **Adaptive** adjusts its priorities as the game progresses. **Strategist** (Claude Opus 4.8) scores attacks by expected income and risk. **Lookahead** (GPT-5.5) searches win and loss branches using exact dice odds.
-- **Conqueror**, **Blitz** and **Survivor** are the Hard lineup. They share a forward pass and use different self-play weights for balanced play, speed and placement. [Training and evaluation](../ml-bot/) also use three hidden baselines, Expectimax, BC and PPO.
+- **Conqueror**, **Blitz** and **Survivor** lead the Epic lineup. They share a forward pass and use different self-play weights for balanced play, speed and placement. [Training and evaluation](../ml-bot/) also use three hidden baselines, Expectimax, BC and PPO.
 
 ## Move contracts
 
@@ -22,7 +23,7 @@ Keep simulations private. Restore any temporary changes before returning, includ
 1. Put the implementation in [src/ai](../../src/ai/). For the picker, add a lazy loader and an entry in [aiConfig.js](../../src/ai/aiConfig.js). Wrap a BotState implementation with `adaptModernBot` here. Keep implementations and weights out of the initial setup bundle.
 2. Set picker visibility with `hidden` in that entry. Update [difficultyModes.js](../../src/ai/difficultyModes.js) only for a preset change.
 3. Competitive visibility is independent. Add metadata in [competitiveRoster.js](../../src/arena/competitiveRoster.js) and a loader for each visible competitor in [competitiveBots.js](../../src/arena/competitiveBots.js). Register game-object strategies under `legacyBots` and BotState strategies under `modernBots`. The picker shares those loaders. The `persona` flag controls evaluation eligibility. Bind hidden evaluation bots in [builtInBots.js](../../src/arena/builtInBots.js), which loads the complete field for Node.
-4. Check legal attacks, turn termination, deterministic choices, seat order and roster visibility. Run `npx vitest run tests/ai tests/arena` and `npm run test:benchmark`. Compare strength across seeds with `npm run arena:sweep`.
+4. Check legal attacks, turn termination, deterministic choices, seat order and roster visibility. Run `npx vitest run tests/ai tests/arena` and `npm run test:benchmark`. Compare strength across seeds with `npm run arena:sweep`. The benchmark and the sweep cover only `BUILT_IN_ROSTER`. For a picker-only bot, play whole games as `tests/ai/difficultyModes.test.js` does.
 
 ## Reproducing a game
 

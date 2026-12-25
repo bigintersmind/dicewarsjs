@@ -166,7 +166,7 @@ export class GameRenderer {
     this.dice.drawAll(nextState, this.hexGrid._geometry);
   }
 
-  // Undo both transforms. Visible stacks take priority over the land behind them.
+  // Undo both transforms. Counts and dice take priority over the land behind them.
   hitTest(screenX, screenY) {
     if (!this.initialized) return 0;
     const { left, top } = this.app.canvas.getBoundingClientRect();

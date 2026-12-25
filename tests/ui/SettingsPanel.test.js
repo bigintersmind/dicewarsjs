@@ -4,7 +4,6 @@ import { act } from 'preact/test-utils';
 import { SettingsPanel } from '../../src/ui/SettingsPanel.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
-import { REPO_URL } from '../../src/ui/menuChrome.jsx';
 import { click, press, uiHost } from './fixtures.js';
 
 const host = uiHost();
@@ -39,14 +38,10 @@ it('links the trigger to the named panel while open and reflects external change
     'Settings'
   );
   expect(panel.classList.contains('tt-popup-anim')).toBe(true);
-  const link = panel.querySelector('a');
-  expect(link.href).toBe(REPO_URL);
-  expect(link.target).toBe('_blank');
-  expect(link.rel).toContain('noopener');
   click(button);
   expect(button.hasAttribute('aria-controls')).toBe(false);
   expect(store.getState().settingsOpen).toBe(false);
-  expect(host.querySelector('a')).toBeNull();
+  expect(host.querySelector('.dw-set-panel')).toBeNull();
 
   act(() => store.setState({ settingsOpen: true, preferences: { reducedMotion: 'on' } }));
   expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -73,10 +68,10 @@ it('uses one default and a consistent touch target for every setting', () => {
     expect(row.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
     expect(row.querySelector('button:not(.dw-set-opt)')).toBeNull();
   }
-  const auto = option('Dice style', 'Auto');
-  expect(auto.getAttribute('aria-pressed')).toBe('true');
-  expect(document.getElementById(auto.getAttribute('aria-describedby')).textContent).toContain(
-    'smaller screens or when stacks would be hard to read'
+  const dice = option('Dice style', 'Dice + number');
+  expect(dice.getAttribute('aria-pressed')).toBe('true');
+  expect(document.getElementById(dice.getAttribute('aria-describedby')).textContent).toContain(
+    'always show just the number'
   );
 });
 
@@ -84,7 +79,7 @@ it.each([
   ['Theme', 'theme', 'Dark', 'Light', 'light', 'dark'],
   ['Color-blind', 'colorBlindMode', 'Off', 'On', true, false],
   ['Sound', 'muted', 'On', 'Off', true, false],
-  ['Speed', 'animationSpeed', '1x', '2x', 2, 1],
+  ['Speed', 'animationSpeed', '2x', '4x', 4, 2],
   ['Reduce motion', 'reducedMotion', 'System', 'On', 'on', 'system'],
   ['Board hints', 'boardHints', 'On', 'Off', 'off', 'on'],
   ['Show connections', 'showConnections', 'On', 'Off', 'off', 'on'],
@@ -112,17 +107,16 @@ it('keeps connection lines independent of board hints', () => {
   expect(option('Show connections', 'Off').getAttribute('aria-pressed')).toBe('true');
 });
 
-it('selects every dice style with a decorative preview', () => {
+it('offers two dice styles, each with a decorative preview', () => {
   const { set } = mount({ settingsOpen: true });
+  expect(group('Dice style').querySelectorAll('button')).toHaveLength(2);
   for (const [label, value] of Object.entries({
-    Stacks: 'stacks',
-    Angled: 'angled',
-    'Face-on': 'face-on',
-    Number: 'number',
-    Auto: 'dice',
+    'Number only': 'number',
+    'Dice + number': 'dice',
   })) {
     const button = option('Dice style', label);
     expect(button.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    expect(Boolean(button.querySelector('image'))).toBe(value === 'dice');
     click(button);
     expect(set).toHaveBeenLastCalledWith('diceDisplayMode', value);
     expect(button.getAttribute('aria-pressed')).toBe('true');

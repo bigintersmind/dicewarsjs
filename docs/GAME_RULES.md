@@ -10,8 +10,8 @@ The [**How to play** card](../src/ui/RulesModal.jsx) summarizes these rules. Ope
 - **Map size** is chosen on the title screen before each game: Small (20×24, up to 20 territories), Medium (28×32, up to 32, the default), or Large (36×40, up to 48). This is a per-game choice and resets to Medium on reload.
 - Each territory is assigned to a random player
 - Every territory starts with **1 die**. The rest are handed out one at a time, round-robin between the players, each landing on a random territory of that player's that is not already full. A player's dice are therefore spread unevenly, but every player gets the same number of them, give or take one, unless their territories fill up. The budget is `dicePerArea` (default **3**) per territory, and no territory can exceed 8 (`distribute` in `src/engine/MapGenerator.js`).
-- There are **7 players** by default (configurable from 2-8)
-- Turn order is randomized at the start of each game
+- There are **4 players** by default (configurable from 2-8)
+- Turn order is randomized at the start of each game. Until you finish your first game, you always go first (except in Daily Conquest)
 
 ## Turn structure
 
@@ -54,7 +54,7 @@ The engine itself never stops short of total conquest, so each surface caps a ga
 
 ## Luck handicap (advantage dice)
 
-An optional, off-by-default difficulty aid for one seat. It is offered only under the **Custom** lineup. The Easy / Standard / Hard presets always play fair dice, and picking one puts the handicap back to off. To play a preset's lineup with luck, pick the preset, then Custom (which keeps that lineup), then a rung, then Apply.
+An optional, off-by-default difficulty aid for one seat. It is offered only under the **Custom** lineup. The Standard / Hard / Epic presets always play fair dice, and picking one puts the handicap back to off. To play a preset's lineup with luck, pick the preset, then Custom (which keeps that lineup), then a rung, then Apply.
 
 At handicap level `k`, the handicapped player rolls `n + k` dice wherever they would normally roll `n`, then **drops the `k` lowest** and keeps the rest. It applies to **both** attacking and defending, and only to the configured seat. Every other player rolls normally. Everything else is unchanged: the kept dice are the real faces shown by the battle animation and they sum to the displayed total, and **ties still go to the defender**.
 
@@ -73,7 +73,8 @@ The bots do not know about it. Every AI that reasons about odds (`ai_strategist`
 | Max dice per territory          | 8                                           |
 | Starting dice per area          | 1, plus 2 more on average (`dicePerArea` 3) |
 | Max reinforcement stockpile     | 64                                          |
-| Default player count            | 7                                           |
+| Default player count (browser)  | 4                                           |
+| Default player count (headless) | 7                                           |
 | Default max territories         | 32                                          |
 | Default grid size               | 28 x 32 cells (Medium)                      |
 | Map size presets                | Small 20×24 / Medium 28×32 / Large 36×40    |

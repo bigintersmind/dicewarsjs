@@ -37,7 +37,12 @@ export function throughTurn(replay, cap) {
   throw new Error(`Fixture ended before turn ${cap}`);
 }
 
-export async function playDailyGame({ date = BOARD, margin = 1, spectateToEnd = false } = {}) {
+export async function playDailyGame({
+  date = BOARD,
+  margin = 1,
+  spectateToEnd = false,
+  onStore,
+} = {}) {
   const records = new Map();
   vi.stubGlobal('localStorage', {
     getItem: key => records.get(key) ?? null,
@@ -46,6 +51,7 @@ export async function playDailyGame({ date = BOARD, margin = 1, spectateToEnd = 
   vi.useFakeTimers();
   try {
     const store = createGameStore({ preferences: { reducedMotion: 'on', boardHints: 'off' } });
+    onStore?.(store);
     const controller = createGameController(store, {
       initialized: true,
       drawMap() {},

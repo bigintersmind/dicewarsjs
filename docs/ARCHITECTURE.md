@@ -39,9 +39,8 @@ renderer resumes when a board becomes visible.
 
 `SetupArt` layers the wordmark and sparkles over `src/ui/home-dice.webp`.
 The logo and board use the same rounded die model. The logo uses a perspective
-camera. An orthographic camera captures three views for each seat in both
-palettes for the board. The two numbered views leave one face blank for the
-live count. The browser loads transparent WebP images. The site icons use
+camera. An orthographic camera captures one die for each seat in both
+palettes for the board. The browser loads transparent WebP images. The site icons use
 the purple die from the logo, with its original perspective and lighting.
 Regenerate the artwork from the repository root with Blender 5.2. The
 `--icons` command also needs FFmpeg on your path to export the transparent
@@ -58,12 +57,17 @@ of `blender` if it isn't on your path. For a quick preview, replace
 `src/ui/home-dice.webp` with `preview.png --draft`. Append `--blend dice.blend`
 to save the editable scene as well.
 
+The Open Graph tags in `index.html` point shared links to
+`public/link-preview.jpg`. It pairs the title art with a map preview
+screenshot, so remake it by hand if the logo or the board's look changes. Sites cache the image
+by URL. Give a new version a new filename.
+
 ### Human player makes a move
 
 ```
 Territory click or keyboard activation → GameController.handleTerritoryClick()
   → getValidMoves validates a source, then a target
-  → a refused press plays a sound and publishes rejectedPress for the screen-reader announcer
+  → a refused press is silent and publishes rejectedPress for the screen-reader announcer
   → getAttackPreview computes odds and supply changes without rolling
   → GameStore publishes attackPreview to the HUD and the map
   → compare another target, clear (or press the source again), or confirm the preview
@@ -96,29 +100,30 @@ selection on cancellation. The playing screen takes over
 with separate map and dice slots in `src/ui/tabletop.css`.
 `GameRenderer` observes those boxes. `boardGeometry.js` builds contours, fits
 the occupied board and maps pointer locations back to cells. Hit testing
-checks visible dice first. Static land is separate from hints and pieces.
+checks the counts, then the visible dice, before the land. Static land is separate from hints and pieces.
 Ordinary moves redraw only changed stacks. `setPreferences` applies visual
 settings and `effects.js` owns short-lived ticker effects.
 
-`DiceRenderer` resolves the stored `diceDisplayMode` value `'dice'` (Auto,
-see `DICE_STYLES` in `PreferencesManager.js`) for the whole board.
-It uses angled counts if the map slot is narrower than 560 CSS pixels or
-shorter than 340. Otherwise it tries stacks and switches to angled counts
-if a die would be narrower than 14 CSS pixels. Explicit styles survive
-resizing, except that Stacks falls back to angled counts when no stack
-layout fits the map. Plain number badges cover slow or failed image loads.
+`DiceRenderer` draws two layers: the dice, and above them a round count for
+every territory. `diceDisplayMode` has two values (`DICE_STYLES` in
+`PreferencesManager.js`). `'dice'`, the default, shows a stack with its count
+at the foot. `'number'` always shows counts alone, up to 44 CSS pixels wide. The whole board
+also switches to counts alone if the map slot is narrower than 560 CSS pixels
+or shorter than 340, if a die would be narrower than 16, or while the dice
+artwork is missing. Saved values from the retired styles load as `'dice'`.
 
 `stackLayout.js` projects the territory contours into screen proportions.
-It fits two columns of four on each land, including the bases and shadows,
-and checks clearance against neighboring towers. All dice share one width.
+It fits two columns of four and the count on each land, including the bases
+and shadows, and checks clearance against neighboring towers and counts. All dice share one width.
 The renderer reuses the placement across captures, reinforcements and
 palette changes. Keyboard navigation follows the fixed bases. The attack
 arrow follows the visible centers and dimensions as the stacks grow.
-Numbered dice can shift within their original hexes to keep labels legible.
+Lone counts can shift within their original hexes to keep labels legible.
 
-The renderer caches a texture per seat, count and column arrangement for
-the active view and palette. `StackIcon` shares those views through
-`stackArt.js`, keeping both counts visible in the forecast even in Stacks mode.
+The renderer caches a stack texture per seat, count and column arrangement
+and a count texture per seat and count, until the palette changes.
+`StackIcon` draws the same pieces through `stackArt.js`. The forecast always
+shows the large counts.
 
 ### Timing and cancellation
 
@@ -178,6 +183,10 @@ with the same engine and `ai_default` to derive the score itself
 (`src/game/verifyDailyReplay.js`, deployed from `server/daily-leaderboard/`).
 See [Daily Conquest](DAILY_CONQUEST.md) for the rules and contracts.
 
+`src/game/gameStats.js` subscribes to the store and reports anonymous game counts
+to a second Worker, [`server/game-stats/`](../server/game-stats/README.md). The
+controller doesn't know about it, and builds without its URL report nothing.
+
 ## Arena, Tournament and Leaderboard
 
 The three screens share a navigation bar in `App.jsx`. The page under it
@@ -190,8 +199,8 @@ validates each request before loading the selected bots from `competitiveBots.js
 Vite keeps the three models in separate chunks. The worker fetches
 the shared decoder alongside the selected models. The game uses the same URLs,
 so the browser can cache them across modes.
-The Node registry in `builtInBots.js` awaits all twelve bots at import, including Example,
-Defensive, Expectimax, BC and PPO.
+The Node registry in `builtInBots.js` awaits the twelve bots in `BUILT_IN_ROSTER` at import,
+including Example, Defensive, Expectimax, BC and PPO. The Standard risk-takers are picker-only.
 
 ```
 BotCompetition → useCompetition → competitionWorker

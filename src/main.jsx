@@ -6,6 +6,7 @@ import { createGameController } from './controller/GameController.js';
 import { openSharedReplay } from './controller/sharedReplay.js';
 import { createTitleAttractMode, ATTRACT_SCREENS } from './controller/TitleAttractMode.js';
 import { createSoundManager } from './audio/SoundManager.js';
+import { reportGameStats } from './game/gameStats.js';
 import { createPreferencesManager } from './store/PreferencesManager.js';
 import { createKeyboardController } from './controller/KeyboardController.js';
 import { createCanvasPointerDown } from './controller/canvasPointer.js';
@@ -31,6 +32,7 @@ async function main() {
   const preferencesManager = createPreferencesManager();
   const preferences = preferencesManager.getAll();
   const store = createGameStore({ preferences });
+  reportGameStats(store, import.meta.env.VITE_GAME_STATS_URL);
   const soundManager = createSoundManager({ enabled: !preferences.muted });
 
   // Honor the saved palette on first paint, including when WebGL is unavailable.

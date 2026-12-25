@@ -40,9 +40,9 @@ describe('Tabletop HUD', () => {
   it('shows the daily difficulty even with a different saved setup', () => {
     mount({
       config: { difficulty: 'custom' },
-      dailyChallenge: { date: '2026-12-19', difficulty: 'standard' },
+      dailyChallenge: { date: '2026-12-19', difficulty: 'hard' },
     });
-    expect(find('.tt-turn .tt-label').textContent).toBe('standard · 4 players');
+    expect(find('.tt-turn .tt-label').textContent).toBe('hard · 4 players');
     expect(find('.tt-daily').textContent).toContain('Daily');
   });
 

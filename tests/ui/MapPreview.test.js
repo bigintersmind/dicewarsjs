@@ -32,7 +32,7 @@ it('focuses Play and keeps warnings and actions outside the renderer slot until 
   expect(boardRef).toHaveBeenLastCalledWith(slot);
   expect(document.activeElement).toBe(button('Play'));
   expect(find('h1').textContent).toBe('Map preview');
-  expect(find('#preview-setup').textContent).toBe('7 players · medium map · standard');
+  expect(find('#preview-setup').textContent).toBe('4 players · medium map · standard');
   for (const label of ['Play', 'New map']) expect(dock.contains(button(label))).toBe(true);
   expect(find('[role="alert"]')).toBeNull();
   act(() =>

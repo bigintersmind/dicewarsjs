@@ -36,6 +36,7 @@
     "new-bot": "node scripts/new-bot.mjs",
     "validate-bot": "node scripts/validate-bot.mjs",
     "benchmark-bot": "node scripts/benchmark-bot.mjs",
+    "stats": "npm --prefix server/game-stats run stats",
     "tournament": "node scripts/run-online-tournament.mjs",
     "selfplay": "node scripts/selfplay.mjs",
     "encode-corpus": "node scripts/encode-corpus.mjs",

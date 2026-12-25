@@ -1,24 +1,16 @@
 /**
- * The board, Settings and the attack preview use the same Blender renders.
+ * The board and Settings use the same Blender renders. The attack preview shows
+ * only the count.
  * All coordinates are relative to the center of the visible piece.
  */
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from './constants.js';
-import {
-  BACK_COLUMNS,
-  COLUMN_LIMIT,
-  DIE_WIDTH,
-  RISE,
-  SHADOW,
-  SINGLE_HEIGHT,
-  SINGLE_WIDTH,
-} from './stackLayout.js';
+import { BACK_COLUMNS, COLUMN_LIMIT, COUNTER, DIE_WIDTH, RISE, SHADOW } from './stackLayout.js';
 import sheetURL from './board-dice.webp';
 
 export { sheetURL };
-// scripts/render-dice.py draws three views per palette, one column per seat.
+// scripts/render-dice.py draws one row per palette, one column per seat.
 export const SHEET_COLUMNS = PLAYER_COLORS_CSS.length;
-export const SHEET_ROWS = 6;
-const VIEWS = { stacks: 0, angled: 1, 'face-on': 2 };
+export const SHEET_ROWS = 2;
 export const STACK_BOX = { x: -25, y: -34, width: 52, height: 72 };
 
 // Projected dimensions of the orthographic die, excluding transparent pixels.
@@ -72,46 +64,50 @@ function columns(count, index) {
   ];
 }
 
-export function stackArt(count, owner, colorBlind, mode, index = 0) {
-  const stacked = mode === 'stacks';
-  const angled = mode === 'angled';
-  const unit = stacked ? DIE : SINGLE_WIDTH;
-  const bases = columns(stacked ? count : 1, index);
+export function stackArt(count, owner, colorBlind, index = 0) {
+  const bases = columns(count, index);
   const base = bases.at(-1);
-  const { top, ink } = stackColors(owner, colorBlind);
   return {
-    unit,
+    unit: DIE,
     base,
-    width: unit + 2 * base.x,
-    height: stacked ? 22.5 + base.y * 2 : SINGLE_HEIGHT,
+    width: DIE + 2 * base.x,
+    height: 22.5 + base.y * 2,
     col: owner % SHEET_COLUMNS,
-    row: mode === 'number' ? null : VIEWS[mode] + (colorBlind ? 3 : 0),
-    // Include the transparent margin around each view in the square crop.
-    size: stacked ? 24.35 : angled ? 46.8 : 56.25,
+    row: colorBlind ? 1 : 0,
+    // Include the transparent margin around the die in the square crop.
+    size: 24.35,
     shadows: bases.map(({ x, y }) => ({
-      x: x + SHADOW.x * unit,
-      y: y + SHADOW.y * unit,
-      rx: SHADOW.rx * unit,
-      ry: SHADOW.ry * unit,
+      x: x + SHADOW.x * DIE,
+      y: y + SHADOW.y * DIE,
+      rx: SHADOW.rx * DIE,
+      ry: SHADOW.ry * DIE,
     })),
-    tiles:
-      mode === 'number'
-        ? []
-        : bases.flatMap(({ x, y, count: n }) =>
-            Array.from({ length: n }, (_, i) => ({ x, y: y - i * PITCH }))
-          ),
-    badge: mode === 'number' ? { fill: ink, stroke: top } : null,
-    // Match the slope of the front edge of the angled die. The face-on
-    // view and the plain number badge are both centered and level.
-    label: stacked
-      ? null
-      : {
-          x: angled ? -5.15 : 0,
-          y: angled ? 13.2 : 8.6,
-          slope: angled ? 0.13 : 0,
-          size: 25.3,
-          fill: '#ffffff',
-          stroke: ink,
-        },
+    tiles: bases.flatMap(({ x, y, count: n }) =>
+      Array.from({ length: n }, (_, i) => ({ x, y: y - i * PITCH }))
+    ),
+  };
+}
+
+/**
+ * The count, at the foot of a stack or alone. Its thin ring takes the top color
+ * of the seat's dice, which also outlines the dark disc on the color-blind
+ * palette's black land.
+ */
+export const COUNTER_ART = {
+  radius: 18, // To the outside of the ring.
+  ring: 1.7,
+  fill: '#14172f',
+  text: '#fff6df',
+  size: 26,
+  baseline: 9.1,
+  shadow: { y: 2, color: 'rgba(16, 10, 38, 0.4)' },
+};
+
+/** Where the count meets a stack, in the units of stackArt. */
+export function counterSpot({ base }) {
+  return {
+    x: base.x,
+    y: base.y + COUNTER.y * ART_SCALE,
+    scale: (COUNTER.radius * ART_SCALE) / COUNTER_ART.radius,
   };
 }

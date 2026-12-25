@@ -10,7 +10,7 @@ import { diceCount } from './spokenName.js';
 const ROSTER_HEADINGS = ['Turn order', 'Land', 'Stock'];
 const ROSTER_NAME = `${ROSTER_HEADINGS.join(', ')}: all player stats`;
 
-// Standard games often seat several copies of the same bot.
+// Presets can seat several copies of the same bot. On Hard, every opponent is the same one.
 export function seatLabel(names, id) {
   const name = playerName(names, id);
   const label = name.replace(/ AI$/, '');

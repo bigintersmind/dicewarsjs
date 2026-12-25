@@ -38,8 +38,14 @@ jobs:
         # DAILY_LEADERBOARD_URL is a repository *variable* (Settings → Secrets and variables →
         # Actions → Variables): the deployed Daily Conquest leaderboard Worker's base URL.
         # Unset → the game builds with the leaderboard disabled (local records only).
+        # WEB_ANALYTICS_TOKEN is the public Cloudflare Web Analytics site token, also a repository
+        # variable. Unset → no visit counting.
+        # GAME_STATS_URL is the deployed server/game-stats Worker's base URL. Unset → games
+        # aren't counted.
         env:
           VITE_DAILY_LEADERBOARD_URL: ${{ vars.DAILY_LEADERBOARD_URL }}
+          VITE_GAME_STATS_URL: ${{ vars.GAME_STATS_URL }}
+          WEB_ANALYTICS_TOKEN: ${{ vars.WEB_ANALYTICS_TOKEN }}
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

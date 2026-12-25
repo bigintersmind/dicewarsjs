@@ -47,6 +47,10 @@ The [Bot Guide](docs/BOT_GUIDE.md) covers the SDK. For built-in opponents, see t
 
 See [setup and conventions](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md).
 
+## Privacy
+
+The live site counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which sets no cookies. Local builds and forks count nothing.
+
 ## License
 
 [MIT](LICENSE)

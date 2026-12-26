@@ -11,7 +11,12 @@ import { MapPreview } from '../../src/ui/MapPreview.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
 import { DAILY_STORAGE_KEY, readDailyRecord } from '../../src/store/dailyRecords.js';
-import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../../src/game/dailyLeaderboard.js';
+import { DAILY_PENDING_KEY, saveDailyPending } from '../../src/store/dailyPending.js';
+import {
+  fetchDailyLeaderboard,
+  isLeaderboardEnabled,
+  leaderboardError,
+} from '../../src/game/dailyLeaderboard.js';
 import { createMatchJournal, finishMatchJournal } from '../../src/game/matchJournal.js';
 import { createGame } from '../../src/engine/index.js';
 
@@ -20,7 +25,8 @@ vi.mock('../../src/store/dailyRecords.js', () => ({
   readDailyRecord: vi.fn(),
 }));
 
-vi.mock('../../src/game/dailyLeaderboard.js', () => ({
+vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
+  ...(await original()),
   isLeaderboardEnabled: vi.fn(() => false),
   fetchDailyLeaderboard: vi.fn(),
 }));
@@ -217,6 +223,150 @@ describe('daily standings', () => {
     finishYesterday(page);
     await flush();
     expect(board()).toBe('Nobody has finished today yet.');
+  });
+});
+
+describe('posting a run later', () => {
+  const yesterday = '2026-09-06';
+  const runOn = date => ({
+    date,
+    replay: {
+      version: 2,
+      config: { seed: createDailyChallenge(date).seed },
+      actions: [{ type: 'END_TURN' }],
+    },
+  });
+  const form = () => find('.daily-post');
+  const field = () => find('#dw-daily-name');
+  const postButton = () => form().querySelector('button');
+  const live = () => find('#dw-daily-status');
+  const write = key => act(() => window.dispatchEvent(new StorageEvent('storage', { key })));
+  const settle = () => act(async () => {});
+  function open(onPost = vi.fn()) {
+    mount(DailyChallengeCard, { onStart: vi.fn(), onPost });
+    click(tile());
+    return onPost;
+  }
+
+  beforeEach(() => {
+    isLeaderboardEnabled.mockReturnValue(true);
+    fetchDailyLeaderboard.mockResolvedValue({
+      date: today,
+      entries: [],
+      totals: { finished: 1, won: 1 },
+    });
+  });
+
+  it('leaves the dialog alone without a pending run or a leaderboard', async () => {
+    open();
+    await settle();
+    expect(form()).toBeNull();
+    const plain = dialog().innerHTML;
+    act(() => render(null, host));
+    saveDailyPending(runOn('2026-09-05'));
+    open();
+    await settle();
+    expect(dialog().innerHTML).toBe(plain);
+    expect(localStorage.getItem(DAILY_PENDING_KEY)).toBeNull();
+
+    isLeaderboardEnabled.mockReturnValue(false);
+    saveDailyPending(runOn(today));
+    act(() => render(null, host));
+    open();
+    expect(form()).toBeNull();
+  });
+
+  it('names the board of a run finished before midnight and posts that run', async () => {
+    localStorage.setItem('dicewars_daily_name', 'ACE');
+    saveDailyPending(runOn(yesterday));
+    const controller = {
+      startDailyGame: vi.fn(),
+      submitPendingScore: vi.fn().mockResolvedValue({ name: 'ACE', rank: 2 }),
+    };
+    mount(App, { store: createGameStore(), controller });
+    click(tile());
+    const title = form().querySelector('h3');
+    expect(title.textContent).toBe('Your Sep 6 result');
+    expect(title.querySelector('time').getAttribute('datetime')).toBe(yesterday);
+    expect(form().getAttribute('aria-labelledby')).toBe(title.id);
+    expect(find('.daily-date time').getAttribute('datetime')).toBe(today);
+    expect(find(`label[for="${field().id}"]`)).toBeTruthy();
+    expect(field().value).toBe('ACE');
+    postButton().focus();
+    click(postButton());
+    await settle();
+    expect(controller.submitPendingScore).toHaveBeenCalledExactlyOnceWith(runOn(yesterday), 'ACE');
+    expect(postButton().textContent).toBe('Posted as ACE · #2');
+  });
+
+  it('explains a failure, then confirms the retry in place and refreshes the standings', async () => {
+    saveDailyPending(runOn(today));
+    readDailyRecord.mockReturnValue(record({ won: true, turns: 9 }));
+    const onPost = open(vi.fn().mockRejectedValueOnce(leaderboardError('network')));
+    await settle();
+    expect(dialog().textContent).toContain('Today: won in 9 turns');
+    const button = postButton();
+    button.focus();
+    click(button);
+    await settle();
+    expect(live().getAttribute('aria-live')).toBe('polite');
+    expect(live().textContent).toContain("Couldn't reach the leaderboard");
+    expect(live().classList.contains('dw-daily-live-error')).toBe(true);
+    expect(button.textContent).toBe('Post');
+    expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
+
+    const submission = { name: 'ACE', rank: 4 };
+    onPost.mockImplementationOnce(async () => {
+      localStorage.removeItem(DAILY_PENDING_KEY);
+      readDailyRecord.mockReturnValue(record({ won: true, turns: 9, submission }));
+      return submission;
+    });
+    click(button);
+    await settle();
+    expect(postButton()).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe('Posted as ACE · #4');
+    expect(live().textContent).toBe('Posted as ACE · #4');
+    expect(field().readOnly).toBe(true);
+    // The button says it. Don't repeat it as a line above.
+    expect(dialog().textContent.match(/Posted as/g)).toHaveLength(2);
+    expect(fetchDailyLeaderboard).toHaveBeenCalledTimes(2);
+
+    // A focus refresh keeps the confirmation. Reopening shows the usual line.
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(postButton()).toBe(button);
+    click(find('[aria-label="Close Daily Conquest"]'));
+    click(tile());
+    expect(form()).toBeNull();
+    expect(dialog().textContent).toContain('Posted as ACE · #4');
+  });
+
+  it('retires the button after a refusal that no retry can change', async () => {
+    saveDailyPending(runOn(today));
+    const refusal = leaderboardError('date_closed');
+    const onPost = open(vi.fn().mockRejectedValue(refusal));
+    click(postButton());
+    await settle();
+    expect(live().textContent).toBe(refusal.message);
+    expect(postButton().textContent).toBe('Not posted');
+    click(postButton());
+    expect(onPost).toHaveBeenCalledOnce();
+  });
+
+  it('follows other tabs: a newly scored run appears, and one posted there is settled', () => {
+    const onPost = open();
+    expect(form()).toBeNull();
+    saveDailyPending(runOn(today));
+    write(DAILY_PENDING_KEY);
+    expect(form()).toBeTruthy();
+    localStorage.removeItem(DAILY_PENDING_KEY);
+    readDailyRecord.mockReturnValue(
+      record({ won: true, turns: 9, submission: { name: 'BEE', rank: 1 } })
+    );
+    write(DAILY_STORAGE_KEY);
+    expect(postButton().textContent).toBe('Posted as BEE · #1');
+    click(postButton());
+    expect(onPost).not.toHaveBeenCalled();
   });
 });
 

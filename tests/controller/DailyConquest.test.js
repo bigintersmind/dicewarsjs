@@ -2,7 +2,12 @@
 import { createGameController, MAX_GAME_TURNS } from '../../src/controller/GameController.js';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { dailyIdForDate } from '../../src/game/dailyChallenge.js';
-import { readDailyRecord } from '../../src/store/dailyRecords.js';
+import { readDailyRecord, saveDailySubmission } from '../../src/store/dailyRecords.js';
+import {
+  DAILY_PENDING_KEY,
+  readDailyPending,
+  saveDailyPending,
+} from '../../src/store/dailyPending.js';
 import { getAIImplementation } from '../../src/ai/aiConfig.js';
 import { createInitialState, getValidMoves } from '../../src/engine/index.js';
 import { createMatchJournal } from '../../src/game/matchJournal.js';
@@ -21,6 +26,7 @@ vi.mock('../../src/game/dailyLeaderboard.js', async original => {
   const actual = await original();
   return {
     ...actual,
+    isLeaderboardEnabled: () => actual.isLeaderboardEnabled(leaderboard.url),
     submitDailyResult: (result, options) =>
       actual.submitDailyResult(result, {
         url: leaderboard.url,
@@ -184,6 +190,10 @@ describe('Daily Conquest controller with the real engine', () => {
     // A loss by elimination is the most common daily result. It must carry the
     // game-so-far replay so it can be posted and re-verified like a win or a draw.
     expect(store.getState().currentReplay).toMatchObject({ actions: expect.any(Array) });
+    // The saved copy and the card must post these moves whatever the bots do next,
+    // or a retry would add a second row to the board.
+    const { replay } = store.getState().dailyResult;
+    expect(readDailyPending()).toEqual({ date, replay });
     const frozen = store.getState().matchJournal;
     const frozenOutcome = store.getState().dailyResult.outcome;
     store.setState({
@@ -199,6 +209,12 @@ describe('Daily Conquest controller with the real engine', () => {
     expect(store.getState().dailyResult.outcome).toEqual(frozenOutcome);
     expect(store.getState().dailyResult.outcome.drew).toBe(false);
     expect(store.getState().dailyResult.outcome.won).toBe(false);
+
+    expect(store.getState().currentReplay.actions.length).toBeGreaterThan(replay.actions.length);
+    expect(readDailyPending()).toEqual({ date, replay });
+    leaderboard.fetch = respondWith({ body: { accepted: true } });
+    await controller.submitDailyScore('Ada');
+    expect(JSON.parse(leaderboard.fetch.mock.calls[0][1].body).replay).toEqual(replay);
   });
 
   it('uses the canonical fair setup, refuses a reroll out loud, and preserves Custom preferences', async () => {
@@ -364,6 +380,7 @@ describe('Daily Conquest controller with the real engine', () => {
       matchJournal: { won: true, finished: true },
       dailyResult: { available: false, official: true, record: null, streak: 0 },
     });
+    expect(readDailyPending()).toBeNull();
     // The result card still has its own outcome, even without a saved record.
     expect(store.getState().dailyResult.outcome).toEqual({
       won: true,
@@ -373,6 +390,30 @@ describe('Daily Conquest controller with the real engine', () => {
       captures: 1,
     });
     expect(warn).toHaveBeenCalled();
+  });
+
+  it('keeps the record and streak when only the replay does not fit', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { setItem } = Storage.prototype;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (key === DAILY_PENDING_KEY) throw new Error('QuotaExceededError');
+      return setItem.call(this, key, value);
+    });
+    const { store, controller } = await finishedDaily();
+    expect(store.getState().dailyResult).toMatchObject({ available: true, streak: 1 });
+    expect(recordForToday().official.won).toBe(true);
+    expect(readDailyPending()).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
+    // The card can still post from memory.
+    leaderboard.fetch = respondWith({ body: { accepted: true, rank: 2 } });
+    await expect(controller.submitDailyScore('Ada')).resolves.toEqual({ name: 'Ada', rank: 2 });
+  });
+
+  it('keeps no replay when the build has no leaderboard', async () => {
+    leaderboard.url = null;
+    await finishedDaily();
+    expect(recordForToday().official.won).toBe(true);
+    expect(localStorage.getItem(DAILY_PENDING_KEY)).toBeNull();
   });
 
   it('demotes to practice when another tab scored the board first', async () => {
@@ -390,7 +431,10 @@ describe('Daily Conquest controller with the real engine', () => {
     // The tab that won the race keeps the flag it started with.
     expect(tabA.store.getState().dailyChallenge.practice).toBe(false);
     const scored = recordForToday().official;
+    const pending = localStorage.getItem(DAILY_PENDING_KEY);
+    expect(pending).not.toBeNull();
 
+    vi.setSystemTime(new Date('2026-09-07T12:01:00Z')); // a distinct replay timestamp
     await winCurrentGame(tabB.store, tabB.controller);
     const late = tabB.store.getState().dailyResult;
     expect(late.official).toBe(false);
@@ -398,6 +442,8 @@ describe('Daily Conquest controller with the real engine', () => {
     expect(late.record.practice).toBe(1);
     // ...and tab A's scored attempt is untouched.
     expect(late.record.official).toEqual(scored);
+    // ...as is the replay kept for posting it.
+    expect(localStorage.getItem(DAILY_PENDING_KEY)).toBe(pending);
     // The card still shows tab B's OWN game, not the record it did not write.
     expect(late.outcome).toMatchObject({ won: true, turns: 1 });
     // Both header and result must report this as practice.
@@ -523,11 +569,17 @@ describe('Daily Conquest controller with the real engine', () => {
       const { store, controller } = await finishedDaily();
       leaderboard.fetch = respondWith({ status: 201, body: posted });
 
-      await expect(controller.submitDailyScore('  Ada  ')).resolves.toEqual(posted);
+      const { replay } = store.getState().dailyResult;
+      expect(readDailyPending()).toEqual({ date, replay });
+      await expect(controller.submitDailyScore('  Ada  ')).resolves.toEqual({
+        name: 'Ada',
+        rank: 4,
+      });
       const [url, init] = leaderboard.fetch.mock.calls[0];
       expect(url).toBe('https://leaderboard.example/daily/2026-09-07/results');
       expect(JSON.parse(init.body)).toMatchObject({ version: 1, name: 'Ada' });
-      expect(JSON.parse(init.body).replay).toEqual(store.getState().currentReplay);
+      expect(JSON.parse(init.body).replay).toEqual(replay);
+      expect(localStorage.getItem(DAILY_PENDING_KEY)).toBeNull();
 
       const submission = { name: 'Ada', rank: 4 };
       expect(store.getState().dailyResult.record.official.submission).toEqual(submission);
@@ -539,6 +591,7 @@ describe('Daily Conquest controller with the real engine', () => {
       const pending = Promise.withResolvers();
       leaderboard.fetch = vi.fn(() => pending.promise);
       const submission = controller.submitDailyScore('Ada');
+      vi.setSystemTime(new Date('2026-09-08T12:00:00Z'));
       await controller.startDailyGame('2026-09-08');
       await winCurrentGame(store, controller);
       const next = store.getState().dailyResult;
@@ -547,6 +600,8 @@ describe('Daily Conquest controller with the real engine', () => {
       expect(recordForToday().official.submission).toEqual({ name: 'Ada', rank: 4 });
       expect(store.getState().dailyResult).toBe(next);
       expect(next.record.official.submission).toBeNull();
+      // The newer run is still waiting for its own post.
+      expect(readDailyPending()).toEqual({ date: '2026-09-08', replay: next.replay });
     });
 
     it('refuses an unusable name before any request', async () => {
@@ -566,8 +621,7 @@ describe('Daily Conquest controller with the real engine', () => {
       });
 
       store.setState({
-        dailyResult: { ...store.getState().dailyResult, official: true },
-        currentReplay: null,
+        dailyResult: { ...store.getState().dailyResult, official: true, replay: null },
       });
       await expect(controller.submitDailyScore('Ada')).rejects.toMatchObject({
         code: 'not_submittable',
@@ -592,11 +646,136 @@ describe('Daily Conquest controller with the real engine', () => {
       expect(store.getState().dailyResult.record.official.submission).toBeNull();
     });
 
+    it.each([
+      ['name_blocked', 400],
+      ['forbidden', 403],
+      ['not_found', 404],
+      ['rate_limited', 429],
+      ['server_error', 500],
+      ['unavailable', 503],
+      ['network', 0],
+    ])('keeps the run for later after %s', async (code, status) => {
+      const { store, controller } = await finishedDaily();
+      leaderboard.fetch = status
+        ? respondWith({ status, body: { error: code } })
+        : vi.fn(async () => Promise.reject(new TypeError('Failed to fetch')));
+      const { replay } = store.getState().dailyResult;
+      await expect(controller.submitDailyScore('Ada')).rejects.toMatchObject({ code });
+      expect(readDailyPending()).toEqual({ date, replay });
+      expect(store.getState().dailyResult.postRefused).toBeUndefined();
+    });
+
+    it.each([
+      'wrong_board',
+      'unverifiable',
+      'not_finished',
+      'date_closed',
+      'invalid_body',
+      'duplicate',
+    ])('stops offering the run after %s', async code => {
+      const { store, controller } = await finishedDaily();
+      leaderboard.fetch = respondWith({ status: 400, body: { error: code } });
+      await expect(controller.submitDailyScore('Ada')).rejects.toMatchObject({ code });
+      expect(localStorage.getItem(DAILY_PENDING_KEY)).toBeNull();
+      expect(store.getState().dailyResult.postRefused).toBe(true);
+      expect(recordForToday().official.submission).toBeNull();
+    });
+
     it('rejects as disabled when the build has no leaderboard configured', async () => {
       const { controller } = await finishedDaily();
       leaderboard.url = null;
       await expect(controller.submitDailyScore('Ada')).rejects.toMatchObject({ code: 'disabled' });
       expect(leaderboard.fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('submitPendingScore', () => {
+    const accepted = { status: 201, body: { accepted: true, won: true, rank: 4 } };
+    const adaPost = { name: 'Ada', rank: 4 };
+
+    // Finish a scored game, close its tab and come back to the title.
+    async function pendingRun() {
+      const { controller, store } = await finishedDaily();
+      const { replay } = store.getState().dailyResult;
+      controller.goToTitle();
+      return { ...setup(), pending: readDailyPending(), replay };
+    }
+
+    it('posts yesterday’s run to its own board after a failed attempt', async () => {
+      const { controller, pending, replay } = await pendingRun();
+      vi.setSystemTime(new Date('2026-09-08T09:00:00Z'));
+      leaderboard.fetch = respondWith({ status: 503, body: { error: 'unavailable' } });
+      await expect(controller.submitPendingScore(pending, 'Ada')).rejects.toMatchObject({
+        code: 'unavailable',
+      });
+      expect(readDailyPending()).toEqual(pending);
+
+      leaderboard.fetch = respondWith(accepted);
+      await expect(controller.submitPendingScore(pending, ' Ada ')).resolves.toEqual(adaPost);
+      const [url, init] = leaderboard.fetch.mock.calls[0];
+      expect(url).toBe('https://leaderboard.example/daily/2026-09-07/results');
+      expect(JSON.parse(init.body)).toEqual({ version: 1, name: 'Ada', replay });
+      expect(recordForToday().official.submission).toEqual(adaPost);
+      expect(readDailyPending()).toBeNull();
+    });
+
+    it('settles its own board when a new game is scored during the request', async () => {
+      const { store, controller, pending } = await pendingRun();
+      const reply = Promise.withResolvers();
+      leaderboard.fetch = vi.fn(() => reply.promise);
+      const posting = controller.submitPendingScore(pending, 'Ada');
+      vi.setSystemTime(new Date('2026-09-08T09:00:00Z'));
+      await controller.startDailyGame('2026-09-08');
+      await winCurrentGame(store, controller);
+      const next = store.getState().dailyResult;
+      reply.resolve(await respondWith(accepted)());
+      await expect(posting).resolves.toEqual(adaPost);
+      expect(recordForToday().official.submission).toEqual(adaPost);
+      expect(store.getState().dailyResult).toBe(next);
+      expect(readDailyRecord(dailyIdForDate('2026-09-08')).record.official.submission).toBeNull();
+      expect(readDailyPending()).toEqual({ date: '2026-09-08', replay: next.replay });
+    });
+
+    it.each(['before', 'during'])(
+      'adopts a post that another tab made %s the request',
+      async when => {
+        const { controller, pending } = await pendingRun();
+        const theirs = { name: 'Bea', rank: 2 };
+        const postElsewhere = () => saveDailySubmission(dailyIdForDate(date), theirs);
+        leaderboard.fetch = vi.fn(async () => {
+          postElsewhere();
+          return respondWith({ status: 400, body: { error: 'duplicate' } })();
+        });
+        if (when === 'before') postElsewhere();
+        await expect(controller.submitPendingScore(pending, 'Ada')).resolves.toEqual(theirs);
+        expect(leaderboard.fetch).toHaveBeenCalledTimes(when === 'before' ? 0 : 1);
+        expect(recordForToday().official.submission).toEqual(theirs);
+        expect(readDailyPending()).toBeNull();
+      }
+    );
+
+    it('checks the name first and leaves a run from another board in place', async () => {
+      const { controller, pending } = await pendingRun();
+      await expect(controller.submitPendingScore(pending, '')).rejects.toMatchObject({
+        code: 'name_rejected',
+      });
+      expect(leaderboard.fetch).not.toHaveBeenCalled();
+      expect(readDailyPending()).toEqual(pending);
+
+      vi.setSystemTime(new Date('2026-09-08T09:00:00Z'));
+      const { controller: other, store } = setup();
+      await other.startDailyGame('2026-09-08');
+      saveDailyPending({
+        date: '2026-09-08',
+        replay: { config: store.getState().gameState.config, actions: [{ type: 'END_TURN' }] },
+      });
+      const newer = readDailyPending();
+      expect(newer.date).toBe('2026-09-08');
+      leaderboard.fetch = respondWith({ status: 400, body: { error: 'date_closed' } });
+      await expect(controller.submitPendingScore(pending, 'Ada')).rejects.toMatchObject({
+        code: 'date_closed',
+      });
+      expect(readDailyPending()).toEqual(newer);
     });
   });
 });

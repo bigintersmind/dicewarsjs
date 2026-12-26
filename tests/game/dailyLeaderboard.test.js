@@ -2,6 +2,7 @@ import {
   LEADERBOARD_MESSAGES,
   NAME_PATTERN,
   fetchDailyLeaderboard,
+  isFinalRejection,
   isLeaderboardEnabled,
   normalizeName,
   submitDailyResult,
@@ -160,6 +161,21 @@ it('uses client copy for every documented Worker code', async () => {
     }
   }
   expect(LEADERBOARD_MESSAGES.rate_limited).toBe('Too many submissions from your network today.');
+});
+
+it('separates refusals that the same replay can never get past from ones worth a retry', () => {
+  const final = Object.keys(LEADERBOARD_MESSAGES).filter(code => isFinalRejection({ code }));
+  expect(final.sort()).toEqual([
+    'date_closed',
+    'duplicate',
+    'invalid_body',
+    'not_finished',
+    'not_submittable',
+    'unverifiable',
+    'wrong_board',
+  ]);
+  for (const err of [{ code: 'from_the_future' }, new TypeError('bug'), undefined])
+    expect(isFinalRejection(err)).toBe(false);
 });
 
 it('clamps unknown server copy and never treats an inherited key as a published message', async () => {

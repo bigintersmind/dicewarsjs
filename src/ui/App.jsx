@@ -124,6 +124,7 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
           settings={settings}
           onStart={controller.startNewGame}
           onDaily={controller.startDailyGame}
+          onPostDaily={controller.submitPendingScore}
           onNavigate={navigate}
           onRules={controller.openRules}
         />

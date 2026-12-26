@@ -4,42 +4,19 @@ import { playerName } from '../store/GameStore.js';
 import { MatchReport } from './MatchReport.jsx';
 import { formatDailyDate } from '../game/dailyChallenge.js';
 import { formatDailyShare } from '../game/dailyShare.js';
-import { isLeaderboardEnabled, normalizeName } from '../game/dailyLeaderboard.js';
+import { isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
+import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
 import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
 import { copyText, useCopyField } from './copyText.js';
 import './results.css';
 
-const NAME_STORAGE_KEY = 'dicewars_daily_name';
-
-function readRememberedName() {
-  try {
-    return localStorage.getItem(NAME_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-// Prefill the form tomorrow where storage is available.
-function rememberName(name) {
-  try {
-    localStorage.setItem(NAME_STORAGE_KEY, name);
-  } catch {
-    // Storage can be blocked even though the post succeeded.
-  }
-}
-
-function confirmationFor(posting) {
-  if (!posting) return null;
-  return `Posted as ${posting.name}${posting.rank ? ` · #${posting.rank}` : ''}`;
-}
-
 // Share only scored runs. Keep one live region outside the buttons so
 // repeated confirmations can be announced without renaming the controls.
-function DailyShareBlock({ shareText, submission, onSubmitScore, firstControlRef }) {
+function DailyShareBlock({ shareText, submission, postRefused, onSubmitScore, firstControlRef }) {
   const [field, showText] = useCopyField(shareText);
-  const [name, setName] = useState(readRememberedName);
-  const [pending, setPending] = useState(false);
-  const [posted, setPosted] = useState(null);
+  // A refusal leaves the form up to explain itself. Coming back from History
+  // must not offer a post that can never work.
+  const [canPost] = useState(() => isLeaderboardEnabled() && !postRefused);
   const [status, setStatus] = useState(null);
   const copiedTimer = useRef(null);
 
@@ -79,35 +56,6 @@ function DailyShareBlock({ shareText, submission, onSubmitScore, firstControlRef
     }
   }
 
-  const alreadyPosted = submission ?? posted;
-  async function submit(event) {
-    event.preventDefault();
-    if (pending || alreadyPosted || !onSubmitScore) return;
-    setPending(true);
-    setStatus(null);
-    try {
-      // The controller validates the original input. Show the normalized
-      // name that the leaderboard stores, including in tomorrow's prefill.
-      const result = await onSubmitScore(name);
-      const posting = { name: normalizeName(name) ?? name, rank: result?.rank };
-      rememberName(posting.name);
-      setPosted(posting);
-      setStatus({ text: confirmationFor(posting), tone: 'quiet' });
-    } catch (err) {
-      // Only coded leaderboard errors carry a player-facing message.
-      if (!err?.code) console.error('[Daily Conquest] Submission failed:', err);
-      setStatus({
-        text: (err?.code && err.message) || 'Could not post your result.',
-        tone: 'error',
-      });
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const liveClass =
-    status?.tone === 'error' ? 'dw-daily-live dw-daily-live-error' : 'dw-daily-live';
-
   return (
     <section className="dw-daily-actions" aria-labelledby="dw-daily-actions-title">
       <div className="dw-daily-row">
@@ -134,39 +82,15 @@ function DailyShareBlock({ shareText, submission, onSubmitScore, firstControlRef
           aria-label="Your result, ready to copy"
         />
       )}
-      {/* Keep the form mounted so a successful post leaves focus on the
-          submit button or the name field, whichever triggered the post. */}
-      {isLeaderboardEnabled() && (
-        <form className="dw-daily-row" onSubmit={submit}>
-          <label htmlFor="dw-daily-name">Name</label>
-          <input
-            id="dw-daily-name"
-            className="dw-daily-name"
-            type="text"
-            maxLength={16}
-            value={alreadyPosted ? alreadyPosted.name : name}
-            readOnly={Boolean(alreadyPosted)}
-            aria-describedby="dw-daily-status"
-            aria-invalid={status?.tone === 'error' ? 'true' : undefined}
-            onInput={event => setName(event.target.value)}
-          />
-          {/* aria-disabled preserves focus. submit() guards repeated submits. */}
-          <button
-            type="submit"
-            className="tt-button dw-share-btn"
-            aria-disabled={pending || alreadyPosted ? 'true' : undefined}
-          >
-            {confirmationFor(alreadyPosted) ?? (pending ? 'Posting…' : 'Post')}
-          </button>
-        </form>
+      {canPost && (
+        <DailyPostForm
+          submission={submission}
+          onSubmitScore={onSubmitScore}
+          status={status}
+          onStatus={setStatus}
+        />
       )}
-      {/* Keep one live line mounted across messages, including confirmations
-          already shown on the button and spoken via the visually hidden span. */}
-      <p id="dw-daily-status" className={liveClass} aria-live="polite">
-        <span className={status?.tone === 'quiet' ? 'sr-only' : undefined}>
-          {status?.text ?? ''}
-        </span>
-      </p>
+      <DailyStatus status={status} />
     </section>
   );
 }
@@ -299,6 +223,7 @@ export function GameOverScreen({
           <DailyShareBlock
             shareText={shareText}
             submission={dailyResult.record?.official?.submission}
+            postRefused={dailyResult.postRefused}
             onSubmitScore={onSubmitScore}
             firstControlRef={shareRef}
           />

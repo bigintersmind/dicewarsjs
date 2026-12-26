@@ -43,6 +43,10 @@ Stored per post: display name, result, turn count, attack counts, a salted, per-
 
 The verifier makes a posted score truthful: it is the result of a real game against the real opponents on the real board. It does not prove the game was the player's first. The date and the seed are both public, so a player can practice a board offline, in another browser, or with a forward-set clock before posting, and the streak in the share text is a local number nobody checks. The leaderboard is for bragging rights among friends, not for prizes.
 
+### Why midnight UTC
+
+A shared leaderboard needs everyone on the same board at the same time, so the day changes at 00:00 UTC everywhere. West of UTC that can fall in the evening, and east of it in the morning. If the leaderboard is ever dropped, local midnight would suit players better. That would mean deriving the date from the player's own calendar in `dailyDate()` and bumping `DAILY_VERSION`, so older records aren't read as local boards.
+
 ## Supply and campaign reports
 
 The board header shows the round and, in a daily game, the date and practice status. Open the turn order to see every player's land, largest connected group and stock. Each territory in the largest group earns one die at turn end. Select the group count to highlight those lands. The attack preview compares this count with the projected value after a win. Placement and stockpile caps still apply.

@@ -11,6 +11,7 @@ import {
 import { getAIImplementation } from '../../src/ai/aiConfig.js';
 import { createInitialState, getValidMoves } from '../../src/engine/index.js';
 import { createMatchJournal } from '../../src/game/matchJournal.js';
+import { RESCORE_DATE } from '../../src/store/dailyRescore.js';
 
 vi.mock('../../src/ai/aiConfig.js', async original => ({
   ...(await original()),
@@ -114,6 +115,92 @@ describe('Daily Conquest controller with the real engine', () => {
     await winCurrentGame(game.store, game.controller);
     return game;
   }
+
+  describe('on the day the leaderboard opened', () => {
+    const id = dailyIdForDate(RESCORE_DATE);
+    const record = () => readDailyRecord(id).record;
+    beforeEach(() => vi.setSystemTime(new Date(`${RESCORE_DATE}T12:00:00Z`)));
+
+    async function play({ store, controller } = setup()) {
+      await controller.startDailyGame(RESCORE_DATE);
+      const { practice } = store.getState().dailyChallenge;
+      await winCurrentGame(store, controller);
+      return { store, controller, practice };
+    }
+
+    /** A run scored while the build had no leaderboard, so no replay was kept. */
+    async function finishedBeforeLaunch() {
+      leaderboard.url = '';
+      await play();
+      leaderboard.url = 'https://leaderboard.example';
+      expect(record().official).toMatchObject({ submission: null });
+      expect(readDailyPending()).toBeNull();
+    }
+
+    it('replaces an early run once, with one that can be posted', async () => {
+      await finishedBeforeLaunch();
+      const early = record().official.at;
+      vi.setSystemTime(new Date(`${RESCORE_DATE}T13:00:00Z`));
+
+      const { store, practice } = await play();
+      expect(practice).toBe(false);
+      expect(store.getState().dailyResult).toMatchObject({ official: true, streak: 1 });
+      const replaced = record();
+      expect(replaced.official.at).not.toBe(early);
+      expect(replaced.practice).toBe(0);
+      expect(readDailyPending().date).toBe(RESCORE_DATE);
+
+      // The new run is saved for posting, so it stands.
+      const again = await play();
+      expect(again.practice).toBe(true);
+      expect(record()).toEqual({ ...replaced, practice: 1 });
+    });
+
+    it('keeps the early result until the new run finishes', async () => {
+      await finishedBeforeLaunch();
+      const before = record();
+      const { controller } = setup();
+      await controller.startDailyGame(RESCORE_DATE);
+      controller.goToTitle();
+      expect(record()).toEqual(before);
+    });
+
+    it('leaves a posted run alone, even if it was posted during the new one', async () => {
+      await finishedBeforeLaunch();
+      const { store, controller } = setup();
+      await controller.startDailyGame(RESCORE_DATE);
+      expect(store.getState().dailyChallenge.practice).toBe(false);
+      const posted = saveDailySubmission(id, { name: 'ACE', rank: 1 }).record;
+      await winCurrentGame(store, controller);
+      expect(store.getState().dailyResult.official).toBe(false);
+      expect(record()).toEqual({ ...posted, practice: 1 });
+      expect((await play()).practice).toBe(true);
+    });
+
+    it('lets another tab’s replacement stand', async () => {
+      await finishedBeforeLaunch();
+      const { store, controller } = setup();
+      await controller.startDailyGame(RESCORE_DATE);
+      await play();
+      const { official } = record();
+      await winCurrentGame(store, controller);
+      expect(store.getState().dailyResult.official).toBe(false);
+      expect(record()).toEqual({ official, practice: 1 });
+    });
+
+    it('does not reopen any other board', async () => {
+      const next = '2026-12-27';
+      vi.setSystemTime(new Date(`${next}T12:00:00Z`));
+      leaderboard.url = '';
+      const first = setup();
+      await first.controller.startDailyGame(next);
+      await winCurrentGame(first.store, first.controller);
+      leaderboard.url = 'https://leaderboard.example';
+      const { store, controller } = setup();
+      await controller.startDailyGame(next);
+      expect(store.getState().dailyChallenge.practice).toBe(true);
+    });
+  });
 
   it('counts a winning partial turn and scores the attempt from the resolved human attack', async () => {
     const { store } = await finishedDaily();

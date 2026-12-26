@@ -9,26 +9,26 @@ import {
   chargeRequest,
   findSubmittedResult,
   insertResult,
+  pruneCounters,
   rankOf,
   readTopWins,
   readTotals,
 } from './db.js';
+import { MAX_BODY_BYTES, MAX_JSON_DEPTH } from './limits.js';
 
-// Re-exported so a test can drive the Worker and read its constants from one
-// module; `SUBMISSION_VERSION` itself is shared with the client, not declared here.
-export { MAX_REQUESTS_PER_IP, MAX_SUBMISSIONS_PER_IP, SUBMISSION_VERSION };
-
-export const DEFAULT_ALLOWED_ORIGINS =
-  'https://dicewars.cc,http://localhost:3000,http://localhost:4173';
-
-// Bound both the input size and nesting before traversing or stringifying a replay.
-export const MAX_BODY_BYTES = 64 * 1024;
-
-export const MAX_JSON_DEPTH = 32;
+// This is the entry module, so export only handlers and functions. The Workers
+// runtime refuses to start a Worker whose entry module exports a plain value.
+const DEFAULT_ALLOWED_ORIGINS = 'https://dicewars.cc,http://localhost:3000,http://localhost:4173';
 
 const MS_PER_DAY = 86400000;
 
-export default { fetch: handleRequest };
+export default { fetch: handleRequest, scheduled: handleScheduled };
+
+// Posting is open for today and yesterday, so keep those counters and one spare
+// day. A rejection here marks the cron run as failed, so don't catch it.
+export async function handleScheduled(_controller, env) {
+  await pruneCounters(env.DB, dateDaysAgo(2));
+}
 
 export async function handleRequest(request, env) {
   const cors = corsHeaders(request, env);
@@ -97,6 +97,15 @@ async function postResult(request, env, date, cors) {
   // CORS alone cannot stop a cross-origin write. Check both origin and type.
   if (!isAllowedOrigin(request, env)) {
     return fail(cors, 403, 'forbidden', 'This leaderboard does not accept results from that page.');
+  }
+  // After the origin check, so another site can't use up a visitor's allowance.
+  if (!(await withinPostLimit(request, env))) {
+    return fail(
+      cors,
+      429,
+      'rate_limited',
+      'Too many submissions from one connection. Wait a minute and try again.'
+    );
   }
   const contentType = request.headers.get('Content-Type') ?? '';
   if (!/^application\/json\b/i.test(contentType.trim())) {
@@ -190,7 +199,7 @@ async function postResult(request, env, date, cors) {
     if (!existing || existing.name !== name) {
       return fail(cors, 400, 'duplicate', 'You have already posted that game to this board.');
     }
-    return acceptedResult(cors, env.DB, date, existing, 200);
+    return acceptedResult(cors, env.DB, date, existing, 200, () => existing);
   }
   const existing = await lookup();
   if (existing) return retry(existing);
@@ -198,16 +207,16 @@ async function postResult(request, env, date, cors) {
   const verdict = verifyDailyReplay(date, body.replay);
   if (!verdict.ok) return fail(cors, 400, verdict.code, verdict.message);
 
-  let inserted;
+  let accepted;
   try {
-    inserted = await insertResult(env.DB, { date, name, ...verdict, ipHash, replayHash });
+    accepted = await insertResult(env.DB, { date, name, ...verdict, ipHash, replayHash });
   } catch (err) {
     // A concurrent request may have committed after the lookup.
     if (!isUniqueViolation(err)) throw err;
     return retry(await lookup());
   }
 
-  if (!inserted.accepted) {
+  if (!accepted) {
     return fail(
       cors,
       429,
@@ -215,15 +224,33 @@ async function postResult(request, env, date, cors) {
       `Only ${MAX_SUBMISSIONS_PER_IP} results per day can be posted from one connection.`
     );
   }
-  return acceptedResult(cors, env.DB, date, { ...inserted, ...verdict }, 201);
+  return acceptedResult(cors, env.DB, date, verdict, 201, lookup);
 }
 
-// A failed read after commit must never make a stored submission look lost.
-async function acceptedResult(cors, db, date, entry, status) {
-  const { won, turns } = entry;
+// The limiter only bounds floods. If it breaks, let the post through: the daily
+// caps in D1 still bound the expensive work, and a player's result isn't lost.
+async function withinPostLimit(request, env) {
+  try {
+    // The address is only a rate limit key here. It is never stored.
+    const { success } = await env.LIMITER.limit({ key: clientAddress(request, env) });
+    return success;
+  } catch (err) {
+    console.error('[daily-leaderboard] rate limiter failed; allowing the post:', err?.stack ?? err);
+    return true;
+  }
+}
+
+// A failed read after commit must never make a stored submission look lost, so
+// every read, including the lookup of the stored row, belongs inside the try.
+async function acceptedResult(cors, db, date, { won, turns }, status, findStored) {
   let position;
   try {
-    const rank = won ? await rankOf(db, date, entry) : null;
+    let rank = null;
+    if (won) {
+      const stored = await findStored();
+      if (!stored) throw new Error('The stored row was not found.');
+      rank = await rankOf(db, date, stored);
+    }
     position = { rank, totals: await readTotals(db, date) };
   } catch (err) {
     console.error(
@@ -286,8 +313,12 @@ function isUniqueViolation(err) {
   return /UNIQUE constraint failed/i.test(text);
 }
 
+function dateDaysAgo(days, now = new Date()) {
+  return dailyDate(new Date(now.getTime() - days * MS_PER_DAY));
+}
+
 export function isOpenBoard(date, now = new Date()) {
-  return date === dailyDate(now) || date === dailyDate(new Date(now.getTime() - MS_PER_DAY));
+  return date === dailyDate(now) || date === dateDaysAgo(1, now);
 }
 
 function clientAddress(request, env) {

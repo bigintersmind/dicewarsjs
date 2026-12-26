@@ -159,7 +159,8 @@ it('uses client copy for every documented Worker code', async () => {
       await expect(post(fetch)).rejects.toMatchObject({ code, message });
     }
   }
-  expect(LEADERBOARD_MESSAGES.rate_limited).toBe('Too many submissions from your network today.');
+  // One code covers the per-minute limit and the daily caps, so the copy must fit both.
+  expect(LEADERBOARD_MESSAGES.rate_limited).toMatch(/wait a minute.*also has a limit/i);
 });
 
 it('clamps unknown server copy and never treats an inherited key as a published message', async () => {

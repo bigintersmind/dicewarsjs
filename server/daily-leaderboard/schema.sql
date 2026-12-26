@@ -45,6 +45,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_results_replay ON results (date, ip_hash, 
 -- count < N`), so the cap is enforced by the write itself: concurrent requests
 -- cannot all read an under-cap value and then all insert, and a failed bump
 -- cannot leave a row behind that nothing was charged for.
+--
+-- A daily cron deletes the rows of closed boards from this table and from
+-- requests_per_ip. It never touches results.
 CREATE TABLE IF NOT EXISTS submissions_per_ip (
   date    TEXT    NOT NULL,
   ip_hash TEXT    NOT NULL,

@@ -106,7 +106,7 @@ it('explains the same win chances, settings and keyboard actions as the board', 
   expect(text).toContain(BOARD_HINTS_LABEL);
   expect(text).toContain(ROLL_ON_RESELECT_LABEL);
   expect(text).toMatch(/compare targets.*select the same target again or choose Roll dice/i);
-  expect(text).toMatch(/one die per territory.*largest connected group/i);
+  expect(text).toMatch(/one new die per territory.*largest connected group/i);
   expect(text).toMatch(/Tab from a previewed target to Roll dice.*Press E for End turn/);
   expect(text).toMatch(/Largest group view.*restores any preview/);
   const [fair, lucky, veryLucky] = [0, 1, 2].map(level =>

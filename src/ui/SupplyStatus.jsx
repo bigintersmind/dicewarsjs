@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { playerName } from '../store/GameStore.js';
 import { SeatBadge, seatColor, TableIcon } from './tabletopIcons.jsx';
-import { diceCount } from './spokenName.js';
+import { newDiceCount } from './spokenName.js';
 
 /**
  * The roster's visible column headings. Its accessible name starts with them, so a
@@ -118,8 +118,8 @@ function TurnOrder({ game, names, current, target, colorBlind }) {
             {order.map(id => row(id, true))}
           </div>
           <p>
-            Each land in your largest connected group earns one die at turn end. Extra dice wait in
-            stock.
+            Each land in your largest connected group earns one new die at turn end, placed at
+            random. Extra dice wait in stock.
           </p>
         </div>
       </dialog>
@@ -174,7 +174,7 @@ export function SupplyStatus({
           </span>{' '}
           <strong>{count} connected</strong>
           <span className="sr-only">
-            {` ${count === 1 ? 'territory' : 'territories'}, ${earner} ${diceCount(count)} at turn end`}
+            {` ${count === 1 ? 'territory' : 'territories'}, ${earner} ${newDiceCount(count)} at turn end`}
           </span>
         </span>
         {onToggle && <TableIcon name="eye" />}

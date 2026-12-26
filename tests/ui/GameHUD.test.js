@@ -190,15 +190,15 @@ describe('Largest group button: label in name (#253)', () => {
   it('keeps the owner, the territory count and the dice it earns after the visible text', () => {
     const store = mount();
     expect(accessibleName(group()).replace(/\s+/g, ' ')).toBe(
-      'Largest group 4 connected territories, you earn 4 dice at turn end'
+      'Largest group 4 connected territories, you earn 4 new dice at turn end'
     );
     act(() => store.setState({ gameState: { ...crossroads(), currentPlayerIndex: 1 } }));
     expect(accessibleName(group()).replace(/\s+/g, ' ')).toBe(
-      'Your largest group 4 connected territories, you earn 4 dice at turn end'
+      'Your largest group 4 connected territories, you earn 4 new dice at turn end'
     );
     act(() => store.setState({ humanPlayerIndex: null }));
     expect(accessibleName(group()).replace(/\s+/g, ' ')).toMatch(
-      /^Largest group \d+ connected territories, Blitz earns \d+ dice at turn end$/
+      /^Largest group \d+ connected territories, Blitz earns \d+ new dice at turn end$/
     );
   });
 
@@ -207,7 +207,7 @@ describe('Largest group button: label in name (#253)', () => {
     game.players[0].largestGroup = 1;
     mount({ gameState: game });
     expect(accessibleName(group()).replace(/\s+/g, ' ')).toBe(
-      'Largest group 1 connected territory, you earn 1 die at turn end'
+      'Largest group 1 connected territory, you earn 1 new die at turn end'
     );
   });
 

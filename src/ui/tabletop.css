@@ -936,6 +936,11 @@
   .tt-forecast .tt-label {
     font-size: 7.8px;
   }
+  /* The longest label wraps here, or it would squeeze the fighters' names. */
+  .tt-impact .tt-label {
+    white-space: normal;
+    text-wrap: balance;
+  }
   .tt-impact small {
     font-size: 0.72em;
   }

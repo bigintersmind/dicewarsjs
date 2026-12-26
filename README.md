@@ -6,9 +6,9 @@ Conquer the map one roll at a time. Choose 2–8 players, a map size and a diffi
 
 ## Your turn
 
-1. Select a stack with at least two dice, then a neighboring enemy. The preview shows your odds and the effect a win would have on your reinforcements.
+1. Select a stack with at least two dice, then a neighboring enemy. The preview shows your odds and how a win would change the number of new dice you earn at turn end.
 2. Choose **Roll dice** or select the same target again. The higher sum wins. Ties go to the defender. If you win, all but one of your dice move into the captured territory. If you lose, one die remains at home.
-3. Keep attacking or **End turn**. Your largest connected group earns one die per territory. Select **Largest group** to see which lands count. The last player standing wins.
+3. Keep attacking or **End turn**. Your largest connected group earns one new die per territory, placed at random. Select **Largest group** to see which lands count. The last player standing wins.
 
 Use **Tab** to visit your stacks and legal targets, the **arrow keys** to move to a neighbor, **Enter** or **Space** to select, and **E** to end your turn. On macOS, try **Option-Tab** if Tab skips buttons. **Escape**, **Clear** or a click on water closes the group view first, then cancels the selection.
 

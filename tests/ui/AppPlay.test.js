@@ -119,7 +119,7 @@ it('leaves focus alone and puts the board after Settings, quit and rules', () =>
     'dw-area-1',
     'dw-area-3',
     'End turn',
-    'Largest group 2 connected territories, you earn 2 dice at turn end',
+    'Largest group 2 connected territories, you earn 2 new dice at turn end',
     'Turn order, Land, Stock: all player stats',
   ]);
   area(3).focus();

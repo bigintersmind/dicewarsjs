@@ -66,6 +66,7 @@ describe('below-board attack preview', () => {
   it('leaves the engine untouched as the player compares two targets', () => {
     const initial = store.getState().gameState;
     expect(prompt()).toContain('Choose your stack');
+    expect(find('.tt-income').textContent).toBe('+4 new dice at turn end');
     expect(roll()).toBeNull();
     click(area(1));
     expect(prompt()).toContain('Choose a target');
@@ -74,19 +75,21 @@ describe('below-board attack preview', () => {
     click(area(16));
     expect(find('.tt-chance strong').textContent).toBe('74%');
     expect([...root.querySelectorAll('.tt-impact strong')].map(el => el.textContent)).toEqual([
-      '4',
-      '7',
+      '+4',
+      '+7',
     ]);
     expect(find('.tt-fighters').textContent).toContain('Survivor');
+    expect(find('.tt-impact .tt-label').textContent).toBe('New dice at turn end');
     expect(find('#dw-forecast').textContent).toContain('4 dice against Survivor with 3 dice');
+    expect(find('#dw-forecast').textContent).toContain('New dice at turn end: 4 now, 7 on a win.');
     expect(find('.tt-guide').textContent).toContain('Connected');
     expect(find('.tt-bridge').textContent).toBe('If captured');
     expect(roll().textContent).toBe('Roll dice');
     click(area(11));
     expect(find('.tt-chance strong').textContent).toBe('94%');
     expect([...root.querySelectorAll('.tt-impact strong')].map(el => el.textContent)).toEqual([
-      '4',
-      '6',
+      '+4',
+      '+6',
     ]);
     expect(find('.tt-fighters').textContent).toContain('Conqueror');
     expect(store.getState().gameState).toBe(initial);
@@ -162,6 +165,7 @@ describe('below-board attack preview', () => {
     const preview = store.getState().attackPreview;
     click(find('.tt-group'));
     expect(prompt()).toContain('4 connected lands');
+    expect(prompt()).toContain('one new die at turn end, placed at random');
     expect(find('.tt-group').getAttribute('aria-pressed')).toBe('true');
     expect(find('.tt-player[data-target]')).toBeNull();
     expect(roll()).toBeNull();

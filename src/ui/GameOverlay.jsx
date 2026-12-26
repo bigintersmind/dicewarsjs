@@ -1,7 +1,7 @@
 import { areaElementId } from '../controller/KeyboardController.js';
 import { formatWinChance } from '../game/attackPreview.js';
 import { useGameStore } from './hooks/useGameStore.js';
-import { diceCount } from './spokenName.js';
+import { diceCount, newDiceCount } from './spokenName.js';
 import { seatLabel } from './SupplyStatus.jsx';
 import { StackIcon } from './StackIcon.jsx';
 import { TableIcon, seatColor } from './tabletopIcons.jsx';
@@ -31,8 +31,8 @@ function Forecast({ preview, names, prefs }) {
     <div className="tt-forecast" role="group" aria-label="Attack preview">
       <span id="dw-forecast" className="sr-only">
         Your {diceCount(attackerDice)} against {name} with {diceCount(defenderDice)}. Win chance{' '}
-        {chance}. Reinforcements at turn end change from {currentReinforcements} to{' '}
-        {projectedReinforcements} on a win.
+        {chance}. New dice at turn end: {currentReinforcements} now, {projectedReinforcements} on a
+        win.
       </span>
       <div className="tt-fighters" aria-hidden="true">
         {fighter(attacker, attackerDice, 'You')}
@@ -49,11 +49,11 @@ function Forecast({ preview, names, prefs }) {
         </span>
       </div>
       <div className="tt-impact" aria-hidden="true">
-        <span className="tt-label">Dice at turn end</span>
+        <span className="tt-label">New dice at turn end</span>
         <div>
-          <strong>{currentReinforcements}</strong>
+          <strong>+{currentReinforcements}</strong>
           <TableIcon name="next" />
-          <strong>{projectedReinforcements}</strong>
+          <strong>+{projectedReinforcements}</strong>
           <small>on win</small>
         </div>
       </div>
@@ -80,7 +80,7 @@ function turnPrompt(props, rolling, noAttacks) {
     return status(
       'link',
       n === 1 ? '1 connected land' : `${n} connected lands`,
-      'Each earns one die at turn end.'
+      'Each earns one new die at turn end, placed at random.'
     );
   }
   if (rolling) return status('roll', 'Rolling dice…', 'Ties go to the defender.');
@@ -211,7 +211,7 @@ export function GameOverlay(props) {
             {own && (!inspecting || pendingAttack) && awaiting && (
               <span className="tt-income">
                 <TableIcon name="roll" />
-                {diceCount(game.players[current].largestGroup)} at turn end
+                {`+${newDiceCount(game.players[current].largestGroup)} at turn end`}
               </span>
             )}
           </>

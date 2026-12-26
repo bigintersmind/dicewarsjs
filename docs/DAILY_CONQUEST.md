@@ -51,7 +51,7 @@ A shared leaderboard needs everyone on the same board at the same time, so the d
 
 ## Supply and campaign reports
 
-The board header shows the round and, in a daily game, the date and practice status. Open the turn order to see every player's land, largest connected group and stock. Each territory in the largest group earns one die at turn end. Select the group count to highlight those lands. The attack preview compares this count with the projected value after a win. Placement and stockpile caps still apply.
+The board header shows the round and, in a daily game, the date and practice status. Open the turn order to see every player's land, largest connected group and stock. Each territory in the largest group earns one new die at turn end. Select the group count to highlight those lands. The attack preview compares this count with the projected value after a win. Placement and stockpile caps still apply.
 
 The end-of-match report shows your turns, attacks won, most land held, and your best reinforcement total. Its chart samples your land at the start, after each of your turns, and at the finish. Peaks count every attack, so a brief mid-turn high can exceed the chart's samples. The chart has a text equivalent for screen readers.
 

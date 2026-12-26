@@ -26,7 +26,7 @@ const RULES_SECTIONS = [
     eyebrow: 'Attack',
     heading: 'Preview before you roll',
     Figure: AttackFigure,
-    body: `Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and dice at turn end before and after a capture. Choose another enemy to compare targets. By default, select the same target again or choose Roll dice to attack. Turn off “${ROLL_ON_RESELECT_LABEL}” in Settings to require the button.`,
+    body: `Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and how many new dice you’d earn at turn end, before and after a capture. Choose another enemy to compare targets. By default, select the same target again or choose Roll dice to attack. Turn off “${ROLL_ON_RESELECT_LABEL}” in Settings to require the button.`,
   },
   {
     id: 'battle',
@@ -44,7 +44,7 @@ const RULES_SECTIONS = [
     eyebrow: 'Reinforce',
     heading: 'Stay connected',
     Figure: ReinforceFigure,
-    body: 'Attack as often as you like. Choose End turn to earn one die per territory in your largest connected group. Select Largest group to highlight it. New dice land at random. Each territory holds 8 dice at most. Extras wait in Stock.',
+    body: 'Attack as often as you like. Choose End turn to earn one new die per territory in your largest connected group. Select Largest group to highlight it. New dice land at random. Each territory holds 8 dice at most. Extras wait in Stock.',
   },
   {
     id: 'tips',

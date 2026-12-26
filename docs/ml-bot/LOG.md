@@ -21,6 +21,18 @@ Entry template:
 
 ---
 
+## 2026-12-25 — Why the Epic bots attack Survivor less
+
+**Phase** Maintenance · **Who** Claude
+
+Followed up a Reddit question about bots teaming up on the human. Late in Epic games the nets attack
+Survivor about a quarter less than its win odds predict. The cause is its position: a border of full
+stacks, and usually less land and fewer dice than the rivals the v3 nets prefer to press. When Survivor
+was the smaller rival, exchanging only the owner-size inputs raised attacks on it from 8% to 60%.
+See RESULTS. No weight, gate or code change.
+
+---
+
 ## 2026-12-20 — Runtime and evaluation cleanup
 
 **Phase** Maintenance · **Who** Codex

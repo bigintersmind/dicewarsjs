@@ -33,6 +33,8 @@ https://dicewars.cc/
 
 ## Leaderboard
 
+The leaderboard opened partway through the December 26, 2026 board. On that board only, a run that was finished too early to be posted can be played again, and the new run replaces it (`src/store/dailyRescore.js`). Delete that exception once the date has passed.
+
 Each day's leaderboard ranks scored **wins** by fewest turns; ties go to the earlier post. Losses and draws can be posted too and count toward the day's totals. Post from the result screen with a display name (1–16 characters, no account). If you leave without posting, or the post fails, **Daily Conquest** on the home screen offers the same run, labelled with its date, until its board closes. Only your latest scored run is kept for this. Open **Daily Conquest** on the home screen to see the top three and the day’s totals when the leaderboard is enabled. **Daily standings** at the foot of the home screen, **Full standings** in that dialog and **Standings** on the result screen all list up to 50 wins for today's and yesterday's boards and mark yours. The **Bot leaderboard** link is separate: it ranks the bots.
 
 The server never trusts a claimed score. A post is the game's replay, and the server rebuilds the game from the daily seed, replays your moves through the same engine, runs the same opponents itself, and derives the result. A replay with an illegal move, altered opponent moves, a different board, or an unfinished game is rejected. Posting is open for the current and previous UTC date.

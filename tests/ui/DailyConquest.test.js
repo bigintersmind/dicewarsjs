@@ -257,6 +257,32 @@ describe('daily standings', () => {
   });
 });
 
+describe('a run finished before the leaderboard opened', () => {
+  const early = record({ won: true, turns: 9 });
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-26T12:00:00Z'));
+    readDailyRecord.mockReturnValue(early);
+    fetchDailyLeaderboard.mockResolvedValue(null);
+  });
+
+  it('offers a scored replay and says that it replaces the old result', async () => {
+    isLeaderboardEnabled.mockReturnValue(true);
+    openDaily();
+    await act(async () => {});
+    expect(subtitle()).toBe('Play again for the leaderboard');
+    expect(play().textContent).toBe('Play daily');
+    expect(dialog().textContent).toContain('Today: won in 9 turns.');
+    expect(dialog().textContent).toContain('your next finished run replaces this one');
+    expect(dialog().textContent).not.toContain('Practice runs');
+  });
+
+  it('stays practice in a build without a leaderboard', () => {
+    openDaily();
+    expect(subtitle()).toBe('Won in 9 turns · Practice');
+    expect(play().textContent).toBe('Practice');
+  });
+});
+
 describe('posting a run later', () => {
   const yesterday = '2026-09-06';
   const runOn = date => ({

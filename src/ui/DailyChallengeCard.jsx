@@ -11,6 +11,7 @@ import {
 } from '../game/dailyChallenge.js';
 import { DAILY_STORAGE_KEY, readDailyRecord } from '../store/dailyRecords.js';
 import { DAILY_PENDING_KEY, readDailyPending } from '../store/dailyPending.js';
+import { canRescoreDaily } from '../store/dailyRescore.js';
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
 import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
@@ -22,7 +23,8 @@ function formatTurns(count) {
   return `${count} ${count === 1 ? 'turn' : 'turns'}`;
 }
 
-function tileSubtitle(official) {
+function tileSubtitle(official, rescore) {
+  if (rescore) return 'Play again for the leaderboard';
   if (!official) return 'One map for everyone';
   if (official.won) return `Won in ${formatTurns(official.turns)} · Practice`;
   return official.drew ? 'Draw · Practice' : 'Eliminated · Practice';
@@ -110,7 +112,8 @@ function DailyPendingPost({ pending, submission, onPost, onPosted }) {
 }
 
 function readBoard(date = dailyDate()) {
-  return { date, ...readDailyRecord(createDailyChallenge(date).id) };
+  const board = readDailyRecord(createDailyChallenge(date).id);
+  return { date, ...board, rescore: canRescoreDaily(date, board.record) };
 }
 
 /**
@@ -124,7 +127,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
   const [open, setOpen] = useState(false);
   const [standings, setStandings] = useState(false);
   const [pending, setPending] = useState(null);
-  const [{ date, record, available, streak }, setBoard] = useState(readBoard);
+  const [{ date, record, available, streak, rescore }, setBoard] = useState(readBoard);
 
   // A timer tick only checks the date. Focus and storage events can mean
   // another tab completed the same board, so they also refresh the record.
@@ -188,7 +191,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
         </span>
         <div>
           <h2 id="dw-daily-title">Daily Conquest</h2>
-          <span id="dw-daily-subtitle">{tileSubtitle(official)}</span>
+          <span id="dw-daily-subtitle">{tileSubtitle(official, rescore)}</span>
         </div>
         <TableIcon name="chevron" />
       </div>
@@ -198,7 +201,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
           onClose={() => setOpen(false)}
           actions={
             <button type="button" className="home-primary" onClick={start}>
-              {official ? 'Practice' : 'Play daily'}
+              {official && !rescore ? 'Practice' : 'Play daily'}
             </button>
           }
         >
@@ -216,7 +219,11 @@ export function DailyChallengeCard({ onStart, onPost }) {
                     {submission.rank ? ` · #${submission.rank}` : ''}
                   </p>
                 )}
-                <p>Practice runs don’t count.</p>
+                <p>
+                  {rescore
+                    ? 'The leaderboard opened after you finished. Play again: your next finished run replaces this one, and you can post it.'
+                    : 'Practice runs don’t count.'}
+                </p>
               </>
             ) : (
               <>

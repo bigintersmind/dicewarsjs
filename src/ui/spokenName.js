@@ -11,6 +11,11 @@ export function diceCount(dice) {
   return dice === 1 ? '1 die' : `${dice} dice`;
 }
 
+/** Dice earned at turn end. “New” keeps the count from reading as a total. */
+export function newDiceCount(dice) {
+  return dice === 1 ? '1 new die' : `${dice} new dice`;
+}
+
 export function territoryCount(count) {
   return count === 1 ? '1 territory' : `${count} territories`;
 }

@@ -91,14 +91,14 @@ it('describes preview odds, the roll preference, group inspection and retargetin
   });
   const first = line();
   expect(first).toBe(
-    'Preview. Territory 1 with 3 dice against territory 2 with 2 dice. Your chance to win is 78%. On a win, reinforcements rise from 2 to 3 dice. Select this target again to attack, or press Tab to reach Roll dice.'
+    'Preview. Territory 1 with 3 dice against territory 2 with 2 dice. Your chance to win is 78%. On a win, new dice at turn end rise from 2 to 3. Select this target again to attack, or press Tab to reach Roll dice.'
   );
   update({ supplyGroup: { ids: [1, 3] } });
   expect(line()).toBe(
-    'Largest connected group. 2 territories would earn 2 dice at turn end. Press Escape to return to play.'
+    'Largest connected group. 2 territories would earn 2 new dice at turn end. Press Escape to return to play.'
   );
   update({ supplyGroup: { ids: [1] } });
-  expect(line()).toContain('1 territory would earn 1 die');
+  expect(line()).toContain('1 territory would earn 1 new die');
   update({ supplyGroup: null });
   expect(line()).toBe(first);
   update({ preferences: { rollOnReselect: 'off' } });
@@ -114,7 +114,7 @@ it('describes preview odds, the roll preference, group inspection and retargetin
     },
   });
   expect(line()).toBe(
-    'Preview. Territory 1 with 3 dice against territory 4 with 1 die. Your chance to win is over 99%. On a win, reinforcements stay at 2 dice. Choose another target or press Tab to reach Roll dice.'
+    'Preview. Territory 1 with 3 dice against territory 4 with 1 die. Your chance to win is over 99%. On a win, new dice at turn end stay at 2. Choose another target or press Tab to reach Roll dice.'
   );
   update({ attackPreview: { ...preview, probability: 0.001 } });
   expect(line()).toContain('Your chance to win is less than 1%');

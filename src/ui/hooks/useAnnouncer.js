@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { formatWinChance } from '../../game/attackPreview.js';
 import { useGameStore } from './useGameStore.js';
-import { spokenName, diceCount, territoryCount } from '../spokenName.js';
+import { spokenName, diceCount, newDiceCount, territoryCount } from '../spokenName.js';
 
 /** Speak the same rounded odds and turn-end income as the preview panel. */
 function describePreview(preview, rollOnReselect) {
@@ -9,14 +9,13 @@ function describePreview(preview, rollOnReselect) {
   const { currentReinforcements: now, projectedReinforcements: after } = preview;
   // Readers can omit the punctuation in <1% or >99%.
   const chance = formatWinChance(probability).replace('<', 'less than ').replace('>', 'over ');
-  const reward =
-    now === after ? `stay at ${diceCount(now)}` : `rise from ${now} to ${diceCount(after)}`;
+  const reward = now === after ? `stay at ${now}` : `rise from ${now} to ${after}`;
   const action = rollOnReselect
     ? 'Select this target again to attack, or press Tab to reach Roll dice.'
     : 'Choose another target or press Tab to reach Roll dice.';
   return (
     `Preview. Territory ${from} with ${diceCount(attackerDice)} against territory ${to} with ${diceCount(defenderDice)}. ` +
-    `Your chance to win is ${chance}. On a win, reinforcements ${reward}. ${action}`
+    `Your chance to win is ${chance}. On a win, new dice at turn end ${reward}. ${action}`
   );
 }
 
@@ -86,7 +85,7 @@ export function useAnnouncer(store) {
 
     if (supplyGroup) {
       const count = supplyGroup.ids.length;
-      return `Largest connected group. ${territoryCount(count)} would earn ${diceCount(count)} at turn end. Press Escape to return to play.`;
+      return `Largest connected group. ${territoryCount(count)} would earn ${newDiceCount(count)} at turn end. Press Escape to return to play.`;
     }
     if (awaitingInput === 'selectFrom') {
       const count = gameState.players[humanPlayerIndex]?.territoryCount || 0;

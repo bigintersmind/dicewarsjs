@@ -8,13 +8,13 @@ import { loadCompetitiveBots } from './competitiveBots.js';
 import { COMPETITIVE_ROSTER } from './competitiveRoster.js';
 import { assertNoHandicap } from './matchRunner.js';
 import { createReplay } from './replayFormat.js';
-import { runRoundRobin, runSingleElimination } from './tournament.js';
+import { runSingleElimination } from './tournament.js';
 
 /**
  * @param {Object} request
- * @param {'arena'|'round-robin'|'single-elimination'} request.mode
+ * @param {'arena'|'single-elimination'} request.mode
  * @param {string[]} request.botIds - Selected bots in any order
- * @param {number} request.games - Arena games or tournament games per matchup
+ * @param {number} request.games - Arena games or elimination games per matchup
  * @param {number} request.baseSeed
  * @param {(completed: number) => void} [onProgress] - Attempt count, including failures
  */
@@ -28,7 +28,7 @@ export async function runCompetition(request, onProgress) {
   if (!Number.isSafeInteger(games) || games < 1) throw new Error('Choose a positive game count.');
   if (!Number.isSafeInteger(baseSeed)) throw new Error('Invalid competition seed.');
 
-  if (!['arena', 'round-robin', 'single-elimination'].includes(mode)) {
+  if (!['arena', 'single-elimination'].includes(mode)) {
     throw new Error('Unknown competition format.');
   }
   const bots = await loadCompetitiveBots(selected);
@@ -76,15 +76,11 @@ export async function runCompetition(request, onProgress) {
     return { bots: rows, flagged, totalGames, failedGames, aborted, avgTurns, replay };
   }
 
-  const tournament = {
+  const { standings, flagged, totalGames, failedGames, champion } = runSingleElimination({
     ...config,
+    gamesPerRound: games,
     onMatchComplete: (_round, _index, match) => complete(match),
     onMatchFailed: () => complete(null),
-  };
-  // Round-robin uses the runner's all-player default. Only elimination pairs bots.
-  const { standings, flagged, totalGames, failedGames, champion } =
-    mode === 'round-robin'
-      ? runRoundRobin({ ...tournament, gamesPerPairing: games })
-      : runSingleElimination({ ...tournament, gamesPerRound: games });
+  });
   return { bots: standings, flagged, totalGames, failedGames, champion, replay };
 }

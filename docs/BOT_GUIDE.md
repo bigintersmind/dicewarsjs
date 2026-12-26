@@ -39,7 +39,7 @@ npm run benchmark-bot -- bots/my-bot.js  # win rate, ELO, placement
 npm run arena                        # free-for-all with the seven competitive bots
 ```
 
-The in-game **Arena** and **Tournament** screens let you watch the built-in bots compete. They and the daily online tournament run the built-in bots only, so use `benchmark-bot` to rank your own bot against them.
+The in-game **Arena** screen lets you watch the built-in bots compete. It and the daily online tournament run the built-in bots only, so use `benchmark-bot` to rank your own bot against them.
 
 ## BotState reference
 

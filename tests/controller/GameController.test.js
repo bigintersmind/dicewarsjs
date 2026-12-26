@@ -1139,7 +1139,6 @@ describe('end of turn', () => {
     ['goToTitle', 'title'],
     ['goToArena', 'arena'],
     ['goToOnlineLeaderboard', 'onlineLeaderboard'],
-    ['goToTournament', 'tournament'],
     ['goToReplay', 'replay'],
   ])('drops the reinforcing seat and ignores a late flash after %s', async (route, screen) => {
     const flash = hold(renderer.animateReinforcements);
@@ -1554,20 +1553,17 @@ describe('replay navigation', () => {
   const b = { grid, step: 1 };
   const c = { grid, step: 2 };
 
-  it.each(['arena', 'tournament', 'onlineLeaderboard'])(
-    'returns a replay to its opening %s screen',
-    screen => {
-      store.setState({ screen });
-      controller.goToReplay(replay);
-      expect(state()).toMatchObject({
-        screen: 'replay',
-        replayOrigin: screen,
-        currentReplay: replay,
-      });
-      controller.goBackFromReplay();
-      expect(state()).toMatchObject({ screen, currentReplay: null, replayOrigin: null });
-    }
-  );
+  it.each(['arena', 'onlineLeaderboard'])('returns a replay to its opening %s screen', screen => {
+    store.setState({ screen });
+    controller.goToReplay(replay);
+    expect(state()).toMatchObject({
+      screen: 'replay',
+      replayOrigin: screen,
+      currentReplay: replay,
+    });
+    controller.goBackFromReplay();
+    expect(state()).toMatchObject({ screen, currentReplay: null, replayOrigin: null });
+  });
 
   it('diffs against the last frame and redraws after a grid change or a return home', () => {
     controller.goToReplay(replay);

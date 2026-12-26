@@ -13,9 +13,11 @@ import {
   resolveLuck,
 } from '../utils/config.js';
 import { DIFFICULTY_MODES, LINEUP_SLOTS, lineupForMode } from '../ai/difficultyModes.js';
+import { isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { useGameStore } from './hooks/useGameStore.js';
 import { FooterNav } from './menuChrome.jsx';
 import { DailyChallengeCard } from './DailyChallengeCard.jsx';
+import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupArt, MapSizeArt } from './SetupArt.jsx';
 import { CustomGameDialog } from './CustomGameDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
@@ -84,6 +86,7 @@ export function TitleScreen({
   const [luck, setLuck] = useState(() => initialLuck(config));
   const [customBots, setCustomBots] = useState(config.aiAssignments ?? []);
   const [editing, setEditing] = useState(false);
+  const [standings, setStandings] = useState(false);
   // Keys the alert, so a refused start announces the same message again.
   const [attempt, setAttempt] = useState(0);
   const startRef = useMountFocus();
@@ -221,9 +224,20 @@ export function TitleScreen({
           )}
         </div>
         <footer className="home-footer">
+          {onDaily && isLeaderboardEnabled() && (
+            <button
+              type="button"
+              className="home-link"
+              aria-haspopup="dialog"
+              onClick={() => setStandings(true)}
+            >
+              <TableIcon name="podium" />
+              Daily standings
+            </button>
+          )}
           <button
             type="button"
-            className="home-spectate"
+            className="home-link"
             onClick={() => preview(true)}
             aria-label="AI vs AI: watch the bots play your setup"
             title="Watch the bots play your setup"
@@ -234,6 +248,7 @@ export function TitleScreen({
           {onNavigate && <FooterNav onNavigate={onNavigate} />}
         </footer>
       </div>
+      {standings && <DailyStandingsDialog onClose={() => setStandings(false)} />}
       {editing && (
         <CustomGameDialog
           playerCount={playerCount}

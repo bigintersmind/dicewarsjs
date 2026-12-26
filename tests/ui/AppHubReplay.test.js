@@ -57,7 +57,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('terminates an active arena worker and opens a fresh tournament when switching tabs', async () => {
+it('terminates an active arena worker and opens a fresh setup when switching tabs', async () => {
   const worker = { postMessage: vi.fn(), terminate: vi.fn() };
   vi.stubGlobal(
     'Worker',
@@ -66,63 +66,59 @@ it('terminates an active arena worker and opens a fresh tournament when switchin
   mountAt('arena');
   await vi.waitFor(() => expect(button('Run arena')).toBeDefined());
   click(button('Run arena'));
-  click(button('Tournament'));
+  click(button('Bot leaderboard'));
   expect(worker.terminate).toHaveBeenCalledOnce();
-  expect(button('Start tournament')).toBeDefined();
+  click(button('Arena'));
+  await vi.waitFor(() => expect(button('Run arena')).toBeDefined());
 });
 
-describe.each([
-  ['arena', 'Arena', 'Run arena'],
-  ['tournament', 'Tournament', 'Start tournament'],
-])('the %s hub behind its replay', (screen, title, launch) => {
-  it('keeps the finished run, sort and Settings ownership, then restores focus and scroll', async () => {
-    const worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    vi.stubGlobal(
-      'Worker',
-      vi.fn(() => worker)
-    );
-    mountAt(screen);
-    await vi.waitFor(() => expect(container.querySelector('#hub-title')?.textContent).toBe(title), {
-      timeout: 3000,
-    });
-
-    click(button(launch));
-    act(() => worker.onmessage({ data: { result: standings } }));
-    expect(worker.terminate).toHaveBeenCalledTimes(1);
-
-    // Sort by name, so the order on the way back is state the table holds, not its default.
-    click(button('Bot'));
-    const sorted = rows();
-    expect(sorted).toHaveLength(2);
-    expect(sorted[0]).toContain('Blitz');
-
-    const page = hubPage();
-    const view = button('View last replay');
-    view.scrollIntoView = vi.fn();
-    page.scrollTop = 120;
-    click(view);
-
-    const { replay } = standings;
-    expect(store.getState().currentReplay).toEqual({
-      ...replay,
-      metadata: { ...replay.metadata, competition: true },
-    });
-    expect(replay.metadata).not.toHaveProperty('competition');
-    // Changing Settings re-renders App but shouldn't reconstruct an unchanged board.
-    act(() => store.setState({ preferences: { ...store.getState().preferences, muted: true } }));
-    expect(controller.updateReplayBoard).toHaveBeenCalledOnce();
-
-    expect(rows()).toEqual(sorted);
-    returnFromReplay(screen, page, view, 120);
-    expect(rows()).toEqual(sorted);
-    const sortedBy = hubPage().querySelector('th[aria-sort]');
-    expect(sortedBy.textContent).toContain('Bot');
-    expect(sortedBy.getAttribute('aria-sort')).toBe('ascending');
-    expect(button('View last replay')).toBe(view);
-    expect(view.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-    expect(Worker).toHaveBeenCalledOnce();
-    expect(worker.terminate).toHaveBeenCalledTimes(1);
+it('keeps the finished arena run, sort and Settings ownership, then restores focus and scroll', async () => {
+  const worker = { postMessage: vi.fn(), terminate: vi.fn() };
+  vi.stubGlobal(
+    'Worker',
+    vi.fn(() => worker)
+  );
+  mountAt('arena');
+  await vi.waitFor(() => expect(container.querySelector('#hub-title')?.textContent).toBe('Arena'), {
+    timeout: 3000,
   });
+
+  click(button('Run arena'));
+  act(() => worker.onmessage({ data: { result: standings } }));
+  expect(worker.terminate).toHaveBeenCalledTimes(1);
+
+  // Sort by name, so the order on the way back is state the table holds, not its default.
+  click(button('Bot'));
+  const sorted = rows();
+  expect(sorted).toHaveLength(2);
+  expect(sorted[0]).toContain('Blitz');
+
+  const page = hubPage();
+  const view = button('View last replay');
+  view.scrollIntoView = vi.fn();
+  page.scrollTop = 120;
+  click(view);
+
+  const { replay } = standings;
+  expect(store.getState().currentReplay).toEqual({
+    ...replay,
+    metadata: { ...replay.metadata, competition: true },
+  });
+  expect(replay.metadata).not.toHaveProperty('competition');
+  // Changing Settings re-renders App but shouldn't reconstruct an unchanged board.
+  act(() => store.setState({ preferences: { ...store.getState().preferences, muted: true } }));
+  expect(controller.updateReplayBoard).toHaveBeenCalledOnce();
+
+  expect(rows()).toEqual(sorted);
+  returnFromReplay('arena', page, view, 120);
+  expect(rows()).toEqual(sorted);
+  const sortedBy = hubPage().querySelector('th[aria-sort]');
+  expect(sortedBy.textContent).toContain('Bot');
+  expect(sortedBy.getAttribute('aria-sort')).toBe('ascending');
+  expect(button('View last replay')).toBe(view);
+  expect(view.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  expect(Worker).toHaveBeenCalledOnce();
+  expect(worker.terminate).toHaveBeenCalledTimes(1);
 });
 
 it('keeps an expanded notable match open behind its replay and refocuses its Watch button', async () => {

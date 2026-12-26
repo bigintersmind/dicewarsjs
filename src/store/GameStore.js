@@ -2,7 +2,7 @@ import { DIFFICULTY_MODES } from '../ai/difficultyModes.js';
 import { DEFAULTS } from './PreferencesManager.js';
 import { DEFAULT_LUCK } from '../utils/config.js';
 
-/** @typedef {'title' | 'mapPreview' | 'playing' | 'gameOver' | 'arena' | 'tournament' | 'replay' | 'onlineLeaderboard'} Screen */
+/** @typedef {'title' | 'mapPreview' | 'playing' | 'gameOver' | 'arena' | 'replay' | 'onlineLeaderboard'} Screen */
 /** @typedef {'idle' | 'battle'} AnimationPhase */
 /** @typedef {'selectFrom' | 'selectTo' | null} AwaitingInput */
 

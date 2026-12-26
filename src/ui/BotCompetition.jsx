@@ -6,26 +6,22 @@ import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
 import { Leaderboard } from './Leaderboard.jsx';
 import './competition.css';
 
-const SETUPS = {
-  arena: {
-    title: 'Arena',
-    subtitle: 'Run a series of games to compare bot ratings and win rates.',
-    action: 'Run arena',
+const FORMATS = [
+  {
+    id: 'arena',
+    name: 'Free-for-all',
+    countLabel: 'Number of games',
     counts: [5, 10, 25, 50, 100],
     defaultCount: 25,
   },
-  tournament: {
-    title: 'Tournament',
-    subtitle: 'Pick a format and see which bot takes the crown.',
-    action: 'Start tournament',
+  {
+    id: 'single-elimination',
+    name: 'Elimination',
+    countLabel: 'Games per matchup',
     counts: [1, 3, 5, 7],
     defaultCount: 3,
-    formats: [
-      { id: 'round-robin', name: 'Round robin' },
-      { id: 'single-elimination', name: 'Elimination' },
-    ],
   },
-};
+];
 
 const GROUPS = [
   { label: 'Self-play bots', bots: COMPETITIVE_ROSTER.filter(bot => bot.persona) },
@@ -139,14 +135,15 @@ function MatchResults({ result, onViewReplay, onReset, colorBlind }) {
   );
 }
 
-export default function BotCompetition({ screen, onViewReplay, colorBlind }) {
-  const { title, subtitle, action, formats, counts, defaultCount } = SETUPS[screen];
+export default function BotCompetition({ onViewReplay, colorBlind }) {
   const [selected, setSelected] = useState(() => new Set(COMPETITIVE_ROSTER.map(bot => bot.id)));
-  const [mode, setMode] = useState(formats?.[0].id ?? 'arena');
-  const [games, setGames] = useState(defaultCount);
+  const [mode, setMode] = useState(FORMATS[0].id);
+  const [games, setGames] = useState(FORMATS[0].defaultCount);
   const { result, progress, error, start, reset } = useCompetition();
   const running = progress != null;
-  const total = mode === 'single-elimination' ? (selected.size - 1) * games : games;
+  const { counts, countLabel } = FORMATS.find(format => format.id === mode);
+  const knockout = mode === 'single-elimination';
+  const total = knockout ? (selected.size - 1) * games : games;
   const launch = useRef(null);
   const returnToSetup = useRef(false);
 
@@ -159,13 +156,23 @@ export default function BotCompetition({ screen, onViewReplay, colorBlind }) {
     }
   }, [result]);
 
+  // The formats offer different counts, so each starts from its own default.
+  function pickFormat(id) {
+    if (id === mode) return;
+    setMode(id);
+    setGames(FORMATS.find(format => format.id === id).defaultCount);
+  }
+
   function run() {
     if (running) reset();
     else start({ mode, games, botIds: [...selected] });
   }
 
   return (
-    <MenuScreen title={title} subtitle={!result && subtitle}>
+    <MenuScreen
+      title="Arena"
+      subtitle={!result && 'Pick the bots and a format, then see who comes out on top.'}
+    >
       {result ? (
         <MatchResults
           result={result}
@@ -184,31 +191,14 @@ export default function BotCompetition({ screen, onViewReplay, colorBlind }) {
           <section className="tt-card bot-config">
             <h2>Match settings</h2>
             <fieldset disabled={running} className="bot-field bot-options">
-              {formats && (
-                <ChoiceRow
-                  label="Tournament format"
-                  options={formats}
-                  value={mode}
-                  onChange={setMode}
-                />
-              )}
+              <ChoiceRow label="Format" options={FORMATS} value={mode} onChange={pickFormat} />
               <ChoiceRow
-                label={formats ? 'Games per matchup' : 'Number of games'}
+                label={countLabel}
                 options={counts.map(n => ({ id: n, name: n }))}
                 value={games}
                 onChange={setGames}
               />
             </fieldset>
-            {!formats && (
-              <div className="bot-lineup" aria-hidden="true">
-                {COMPETITIVE_ROSTER.map(
-                  (bot, id) =>
-                    selected.has(bot.id) && (
-                      <SeatBadge key={bot.id} id={id} colorBlind={colorBlind} />
-                    )
-                )}
-              </div>
-            )}
             {error && (
               <p className="hub-error" role="alert">
                 {error}
@@ -223,8 +213,8 @@ export default function BotCompetition({ screen, onViewReplay, colorBlind }) {
               </div>
             ) : (
               <p className="bot-summary">
-                <TableIcon name={mode === 'single-elimination' ? 'swords' : 'roll'} />
-                {mode === 'single-elimination' ? 'Head to head' : `${selected.size} bots per game`}
+                <TableIcon name={knockout ? 'swords' : 'roll'} />
+                {knockout ? 'Head to head' : `${selected.size} bots per game`}
                 {' · '}
                 {total} {total === 1 ? 'game' : 'games'}
               </p>
@@ -235,7 +225,7 @@ export default function BotCompetition({ screen, onViewReplay, colorBlind }) {
               ref={launch}
               onClick={run}
             >
-              {running ? 'Stop' : action}
+              {running ? 'Stop' : 'Run arena'}
               <TableIcon name={running ? 'clear' : 'next'} />
             </button>
           </section>

@@ -75,7 +75,6 @@ it('shares one board across the hubs and leaves the title, preview and play alon
 
   store.setState({ screen: 'arena' });
   await vi.advanceTimersByTimeAsync(0);
-  store.setState({ screen: 'tournament' });
   store.setState({ screen: 'onlineLeaderboard' });
   store.setState({ rulesOpen: true });
   vi.advanceTimersByTime(ATTACK_STEP_MS);
@@ -114,7 +113,7 @@ it.each(['resolve', 'reject'])(
     setup({ botLoader });
     mode.attach();
     store.setState({ screen: 'title' });
-    store.setState({ screen: 'tournament' });
+    store.setState({ screen: 'onlineLeaderboard' });
     await vi.advanceTimersByTimeAsync(0);
     if (outcome === 'resolve') stale.resolve([() => 0]);
     else stale.reject(new Error('old request'));

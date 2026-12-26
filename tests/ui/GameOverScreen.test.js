@@ -4,16 +4,23 @@ import { act } from 'preact/test-utils';
 import { App } from '../../src/ui/App.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
-import { isLeaderboardEnabled, leaderboardError } from '../../src/game/dailyLeaderboard.js';
+import {
+  fetchDailyLeaderboard,
+  isLeaderboardEnabled,
+  leaderboardError,
+} from '../../src/game/dailyLeaderboard.js';
 import { formatDailyShare } from '../../src/game/dailyShare.js';
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
 import { declaredOnce } from '../helpers/cssSheets.js';
+import { mockDialogs } from '../helpers/dialog.js';
 import { click, uiHost, makeGameState } from './fixtures.js';
 
 vi.mock('../../src/game/dailyLeaderboard.js', async importOriginal => ({
   ...(await importOriginal()),
   isLeaderboardEnabled: vi.fn(),
+  fetchDailyLeaderboard: vi.fn(() => new Promise(() => {})),
 }));
+mockDialogs();
 
 const host = uiHost();
 const find = selector => host.querySelector(selector);
@@ -276,6 +283,36 @@ function typeName(value) {
 
 describe('Daily leaderboard', () => {
   beforeEach(() => isLeaderboardEnabled.mockReturnValue(true));
+
+  it.each([false, true])(
+    'opens the standings for the board just played (practice %s)',
+    practice => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // The game ran past midnight, so its board is now yesterday's.
+      vi.setSystemTime(new Date('2026-09-08T00:20:00Z'));
+      fetchDailyLeaderboard.mockClear();
+      scored({
+        dailyChallenge: { ...dailyChallenge, practice },
+        dailyResult: practice ? { official: false } : dailyResult,
+      });
+      press('Standings');
+      expect(fetchDailyLeaderboard).toHaveBeenCalledExactlyOnceWith(dailyChallenge.date);
+      const dialog = find('dialog[open]');
+      expect(dialog.getAttribute('aria-label')).toBe('Daily standings');
+      expect(dialog.querySelector('[aria-pressed="true"]').textContent).toBe('Yesterday Sep 7');
+      click(find('[aria-label="Close Daily standings"]'));
+      expect(find('dialog')).toBeNull();
+    }
+  );
+
+  it('offers standings only for a daily game with a leaderboard', () => {
+    mount();
+    expect(button('Standings')).toBeUndefined();
+    act(() => render(null, host));
+    isLeaderboardEnabled.mockReturnValue(false);
+    scored();
+    expect(button('Standings')).toBeUndefined();
+  });
 
   it.each(['button', 'name field'])(
     'posts from the %s once, normalizes the name and preserves focus',

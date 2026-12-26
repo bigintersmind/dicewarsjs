@@ -1,0 +1,97 @@
+/* The dialog also opens from the result card, outside .dw-home and its variables. */
+/* A fixed height keeps the day buttons still while boards load and change. */
+.home-sheet:has(.daily-standings) {
+  height: 32em;
+}
+.daily-standings {
+  display: grid;
+  align-content: start;
+  gap: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+.daily-standings p {
+  margin: 0;
+}
+.standings-days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4em;
+}
+.standings-days button {
+  min-height: 44px;
+  padding: 0.3em;
+  border: 1px solid var(--line);
+  border-radius: 0.6em;
+  background: none;
+  color: var(--sub);
+  font: 850 max(14px, 0.95em) / 1.2 var(--copy);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.standings-days time {
+  font-weight: 700;
+}
+.standings-days button[aria-pressed='true'] {
+  color: var(--ui-text);
+  background: color-mix(in srgb, var(--lilac) 17%, transparent);
+  border-color: var(--lilac);
+}
+.standings-days button:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 2px;
+}
+.standings-status {
+  color: var(--sub);
+}
+.daily-standings .tt-button {
+  justify-self: start;
+  font-family: var(--display);
+}
+.daily-standings table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.daily-standings :is(th, td) {
+  padding: 0.45em 0.5em;
+  text-align: left;
+  font-weight: 800;
+}
+.daily-standings :is(th, td):last-child {
+  text-align: right;
+}
+.daily-standings thead th {
+  color: var(--sub);
+  font-size: 0.85em;
+}
+.daily-standings tbody tr {
+  border-top: 1px solid var(--line);
+}
+.daily-standings tbody th {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.daily-standings tbody td:first-child {
+  color: var(--gold);
+}
+.daily-standings tr[data-own] {
+  background: color-mix(in srgb, var(--lilac) 17%, transparent);
+}
+/* Gold on the tint falls short of 4.5:1 in the light theme. */
+.daily-standings tr[data-own] td {
+  color: var(--ui-text);
+}
+.standings-you {
+  color: var(--lilac);
+  font-size: 0.85em;
+}
+@media (hover: hover) {
+  .standings-days button[aria-pressed='false']:hover {
+    border-color: var(--lilac);
+    color: var(--ui-text);
+  }
+}
+@media (forced-colors: active) {
+  .standings-days button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

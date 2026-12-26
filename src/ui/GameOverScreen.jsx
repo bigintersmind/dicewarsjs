@@ -6,6 +6,7 @@ import { formatDailyDate } from '../game/dailyChallenge.js';
 import { formatDailyShare } from '../game/dailyShare.js';
 import { isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
+import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
 import { copyText, useCopyField } from './copyText.js';
 import './results.css';
@@ -121,6 +122,7 @@ export function GameOverScreen({
     s.dailyResult,
   ]);
 
+  const [standings, setStandings] = useState(false);
   const homeRef = useRef(null);
   const shareRef = useRef(null);
   const focusClaimed = useRef(false);
@@ -139,6 +141,7 @@ export function GameOverScreen({
 
   const isHumanWinner = winner !== null && winner === humanPlayerIndex;
   const canSpectate = humanEliminated && Boolean(onSpectate);
+  const showStandings = Boolean(daily) && isLeaderboardEnabled();
   const showRules = !isHumanWinner && Boolean(onRules);
   const heading = isHumanWinner ? 'You win!' : 'Game over';
 
@@ -237,9 +240,20 @@ export function GameOverScreen({
           </button>
           {nextToHome}
         </div>
-        {(below || canSpectate || showRules) && (
+        {(below || canSpectate || showRules || showStandings) && (
           <div className="result-links">
             {below}
+            {showStandings && (
+              <button
+                type="button"
+                className="tt-button"
+                aria-haspopup="dialog"
+                onClick={() => setStandings(true)}
+              >
+                <TableIcon name="podium" />
+                Standings
+              </button>
+            )}
             {canSpectate && (
               <button type="button" className="tt-button" onClick={onSpectate}>
                 <TableIcon name="eye" />
@@ -260,6 +274,9 @@ export function GameOverScreen({
           </div>
         )}
       </div>
+      {standings && (
+        <DailyStandingsDialog initialDate={daily.date} onClose={() => setStandings(false)} />
+      )}
     </main>
   );
 }

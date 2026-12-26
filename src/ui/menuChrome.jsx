@@ -9,7 +9,7 @@ export const NAV_TABS = [
   { id: 'title', label: 'Battle', icon: 'home' },
   { id: 'arena', label: 'Arena', icon: 'swords' },
   { id: 'tournament', label: 'Tournament', icon: 'trophy' },
-  { id: 'onlineLeaderboard', label: 'Leaderboard', icon: 'podium' },
+  { id: 'onlineLeaderboard', label: 'Bot leaderboard', icon: 'podium' },
 ];
 
 const HUB_LINKS = NAV_TABS.filter(tab => tab.id !== 'title');

@@ -1,24 +1,24 @@
 // Drive real HTTP requests, recorded games and the production schema through the Worker.
+import { readFileSync } from 'node:fs';
+import * as entryModule from '../../server/daily-leaderboard/src/index.js';
 import {
-  handleRequest,
-  isOpenBoard,
-  MAX_BODY_BYTES,
-  MAX_JSON_DEPTH,
   MAX_REQUESTS_PER_IP,
   MAX_SUBMISSIONS_PER_IP,
-  SUBMISSION_VERSION,
-  sha256,
-} from '../../server/daily-leaderboard/src/index.js';
-import { SQL, insertResult } from '../../server/daily-leaderboard/src/db.js';
+  SQL,
+  insertResult,
+} from '../../server/daily-leaderboard/src/db.js';
+import { MAX_BODY_BYTES, MAX_JSON_DEPTH } from '../../server/daily-leaderboard/src/limits.js';
+import { SUBMISSION_VERSION } from '../../src/game/dailySubmission.js';
 import { createTestDatabase } from './d1Sqlite.js';
 import { BOARD, playDailyGame, throughTurn } from './dailyReplayFixture.js';
 
+const { default: worker, handleRequest, isOpenBoard, sha256 } = entryModule;
 const NOW = new Date(`${BOARD}T12:00:00Z`);
 const ORIGIN = 'https://dicewars.cc';
 const BASE = 'https://daily.example.workers.dev';
 const IP = '203.0.113.7';
 const OTHER = '198.51.100.200';
-let db, env, fastWin, slowWin, loss, otherLoss;
+let db, env, limit, fastWin, slowWin, loss, otherLoss;
 beforeAll(async () => {
   fastWin = await playDailyGame();
   slowWin = await playDailyGame({ margin: 2 });
@@ -28,7 +28,13 @@ beforeAll(async () => {
 
 beforeEach(() => {
   db = createTestDatabase();
-  env = { DB: db.DB, IP_SALT: 'test-salt', ALLOWED_ORIGINS: `${ORIGIN},http://localhost:3000` };
+  limit = vi.fn(async () => ({ success: true }));
+  env = {
+    DB: db.DB,
+    LIMITER: { limit },
+    IP_SALT: 'test-salt',
+    ALLOWED_ORIGINS: `${ORIGIN},http://localhost:3000`,
+  };
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
 });
@@ -386,6 +392,98 @@ describe('rate limiting', () => {
   });
 });
 
+describe('per-minute flood limit', () => {
+  it('refuses a limited post before reading the body or charging a daily attempt', async () => {
+    limit.mockResolvedValue({ success: false });
+    const req = request();
+    const response = await handleRequest(req, env);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+    expect(await expectError(response, 429, 'rate_limited')).toMatch(/wait a minute/i);
+    expect(limit).toHaveBeenCalledExactlyOnceWith({ key: IP });
+    expect(req.bodyUsed).toBe(false);
+    expect(await attempts()).toBe(0);
+    expect(rowCount()).toBe(0);
+  });
+
+  it('counts malformed posts, which cost no daily attempt', async () => {
+    let left = 2;
+    limit.mockImplementation(async () => ({ success: left-- > 0 }));
+    await expectError(post({ body: '{ not json' }), 400, 'invalid_body');
+    await expectError(post({ contentLength: null }), 400, 'invalid_body');
+    await expectError(post({ body: '{ not json' }), 429, 'rate_limited');
+    expect(await attempts()).toBe(0);
+  });
+
+  it('leaves reads, preflights and posts from other sites out of the count', async () => {
+    limit.mockResolvedValue({ success: false });
+    expect((await get()).status).toBe(200);
+    const preflight = new Request(`${BASE}/daily/${BOARD}/results`, { method: 'OPTIONS' });
+    expect((await handleRequest(preflight, env)).status).toBe(204);
+    await expectError(post({ origin: 'https://evil.example' }), 403, 'forbidden');
+    expect(limit).not.toHaveBeenCalled();
+  });
+
+  it('accepts the post, logs and still charges the daily attempt if the limiter breaks', async () => {
+    const log = captureErrors();
+    limit.mockRejectedValue(new Error('limiter down'));
+    expect((await post()).status).toBe(201);
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('rate limiter failed'),
+      expect.stringContaining('limiter down')
+    );
+    expect(await attempts()).toBe(1);
+  });
+});
+
+describe('daily cron', () => {
+  const DATES = ['2026-09-12', '2026-09-13', '2026-09-14', '2026-09-15', BOARD];
+  const seed = () => {
+    for (const date of DATES) {
+      for (const table of ['requests_per_ip', 'submissions_per_ip']) {
+        db.sqlite.prepare(`INSERT INTO ${table} VALUES (?, 'someone', 1)`).run(date);
+      }
+      db.sqlite
+        .prepare(
+          `INSERT INTO results
+            (date, name, won, turns, attacks, captures, ip_hash, replay_hash, created_at)
+          VALUES (?, 'Ada', 1, 9, 1, 1, 'someone', 'game', ?)`
+        )
+        .run(date, NOW.toISOString());
+    }
+  };
+  const dates = table =>
+    db.sqlite
+      .prepare(`SELECT date FROM ${table} ORDER BY date`)
+      .all()
+      .map(row => row.date);
+
+  it.each(['T00:00:00Z', 'T03:17:00Z', 'T23:59:59Z'])(
+    'at %s deletes old counters but keeps the open boards, a spare day and every result',
+    async time => {
+      seed();
+      vi.setSystemTime(new Date(`${BOARD}${time}`));
+      await worker.scheduled({ cron: '17 3 * * *' }, env);
+      expect(dates('requests_per_ip')).toEqual(DATES.slice(2));
+      expect(dates('submissions_per_ip')).toEqual(DATES.slice(2));
+      expect(dates('results')).toEqual(DATES);
+    }
+  );
+
+  it('fails the run if either delete fails', async () => {
+    seed();
+    db.sqlite.exec('DROP TABLE submissions_per_ip');
+    await expect(worker.scheduled({ cron: '17 3 * * *' }, env)).rejects.toThrow(/no such table/);
+  });
+
+  it('is scheduled in wrangler.toml, with a rate limit namespace of its own', () => {
+    const config = name =>
+      readFileSync(new URL(`../../server/${name}/wrangler.toml`, import.meta.url), 'utf8');
+    const namespace = name => config(name).match(/^namespace_id = "(\d+)"$/m)[1];
+    expect(config('daily-leaderboard')).toMatch(/^\[triggers\]\ncrons = \["17 3 \* \* \*"\]$/m);
+    expect(namespace('daily-leaderboard')).not.toBe(namespace('game-stats'));
+  });
+});
+
 // Replace one D1 statement while letting all the others run in SQLite.
 function intercept(statement, replacement) {
   env.DB = {
@@ -434,6 +532,55 @@ describe('transaction failures and retries', () => {
     expect(rowCount()).toBe(1);
   });
 
+  it.each([undefined, 0, 1, 999])(
+    'ranks an exact tie by the stored row when the batch reports last_row_id %s',
+    async reported => {
+      env.DB = {
+        ...db.DB,
+        batch: async statements => {
+          const results = await db.DB.batch(statements);
+          for (const { meta } of results) meta.last_row_id = reported;
+          return results;
+        },
+      };
+      const ranks = [];
+      for (const ip of [IP, OTHER, '192.0.2.1']) {
+        ranks.push((await (await post({ ip })).json()).rank);
+      }
+      expect(ranks).toEqual([1, 2, 3]);
+    }
+  );
+
+  it.each(['fails', 'finds nothing'])(
+    'keeps the result accepted if the lookup after commit %s',
+    async outcome => {
+      const log = captureErrors();
+      let lookups = 0;
+      intercept(SQL.findReplay, () => ({
+        first: async () => {
+          if (++lookups > 1 && outcome === 'fails') throw new Error('D1_ERROR: read failed');
+          return null;
+        },
+      }));
+      const response = await post();
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual({
+        accepted: true,
+        won: true,
+        turns: fastWin.journal.turns,
+        rank: null,
+        totals: { finished: 0, won: 0 },
+      });
+      expect(lookups).toBe(2);
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('result stored'),
+        expect.stringMatching(outcome === 'fails' ? /read failed/ : /not found/)
+      );
+      expect(rowCount()).toBe(1);
+      expect(await submissions()).toBe(1);
+    }
+  );
+
   it('recognizes both direct and wrapped D1 unique violations', async () => {
     const duplicate = new Error('D1_ERROR: UNIQUE constraint failed: results.replay_hash');
     for (const error of [duplicate, new Error('D1_ERROR: DB operation', { cause: duplicate })]) {
@@ -462,6 +609,13 @@ describe('transaction failures and retries', () => {
       expect(await submissions()).toBe(1);
     }
   );
+});
+
+it('exports only what the Workers runtime accepts from an entry module', () => {
+  // A plain value, such as an exported constant, stops the Worker from starting.
+  const { default: handlers, ...named } = entryModule;
+  expect(handlers).toEqual({ fetch: expect.any(Function), scheduled: expect.any(Function) });
+  expect(Object.entries(named).filter(([, value]) => typeof value !== 'function')).toEqual([]);
 });
 
 describe('routing and browser access', () => {

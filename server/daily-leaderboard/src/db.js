@@ -50,6 +50,10 @@ export const SQL = {
     FROM results
     WHERE date = ? AND ip_hash = ? AND replay_hash = ?
     LIMIT 1`,
+
+  pruneRequests: 'DELETE FROM requests_per_ip WHERE date < ?',
+
+  pruneSubmissions: 'DELETE FROM submissions_per_ip WHERE date < ?',
 };
 
 // Only a write that changed a row consumed an allowance.
@@ -88,7 +92,17 @@ export async function chargeRequest(db, date, ipHash, limit = MAX_REQUESTS_PER_I
   return changed(await db.prepare(SQL.bumpRequestCount).bind(date, ipHash, limit).run());
 }
 
+// Delete the counters of boards before a date. Results are the leaderboard, so they stay.
+export async function pruneCounters(db, before) {
+  await db.batch([
+    db.prepare(SQL.pruneRequests).bind(before),
+    db.prepare(SQL.pruneSubmissions).bind(before),
+  ]);
+}
+
 // D1 runs the batch atomically. A uniqueness conflict rolls back the count.
+// Returns whether the result was stored. Read its id with findSubmittedResult:
+// D1 doesn't document whose row a batch reports in meta.last_row_id.
 export async function insertResult(db, entry, limit = MAX_SUBMISSIONS_PER_IP) {
   const createdAt = entry.createdAt ?? new Date().toISOString();
   const [inserted] = await db.batch([
@@ -112,8 +126,7 @@ export async function insertResult(db, entry, limit = MAX_SUBMISSIONS_PER_IP) {
     db.prepare(SQL.bumpIpCount).bind(entry.date, entry.ipHash, limit),
   ]);
 
-  if (!changed(inserted)) return { accepted: false, id: 0, createdAt };
-  return { accepted: true, id: Number(inserted?.meta?.last_row_id ?? 0), createdAt };
+  return changed(inserted);
 }
 
 // Use the same tie breakers as topWins, including id for a timestamp tie.

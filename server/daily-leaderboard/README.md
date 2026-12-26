@@ -46,27 +46,28 @@ A different name on that retry gets `400 duplicate`.
 
 All errors are `{ "error": "<code>", "message": "<player-readable>" }`.
 
-| Status | Code                 | Meaning                                                                  |
-| ------ | -------------------- | ------------------------------------------------------------------------ |
-| 400    | `invalid_body`       | Malformed date, bad JSON, JSON nested >32 deep, wrong `version`          |
-| 400    | `name_rejected`      | Name fails the length/charset rules                                      |
-| 400    | `name_blocked`       | Name is well formed but reserved or on the blocklist                     |
-| 400    | `wrong_board`        | Replay is not this date's board (seed, size, or a handicap)              |
-| 400    | `unverifiable`       | Illegal human move, edited opponent turn, or a torn replay               |
-| 400    | `not_finished`       | The game was abandoned rather than finished                              |
-| 400    | `duplicate`          | Someone at this address already posted this replay under another name    |
-| 400    | `date_closed`        | Not today's or yesterday's board (UTC)                                   |
-| 403    | `forbidden`          | POST without a listed `Origin` header                                    |
-| 415    | `invalid_body`       | POST whose `Content-Type` is not `application/json`                      |
-| 400    | `invalid_body`       | Body over 64 KB, or with no `Content-Length` at all (bytes, not chars)   |
-| 429    | `rate_limited`       | 12 submission attempts, or 3 accepted results, already from this address |
-| 404    | `not_found`          | No such endpoint                                                         |
-| 405    | `method_not_allowed` | Wrong verb for the route                                                 |
-| 503    | `unavailable`        | Database error, or `IP_SALT` is not configured                           |
+| Status | Code                 | Meaning                                                                |
+| ------ | -------------------- | ---------------------------------------------------------------------- |
+| 400    | `invalid_body`       | Malformed date, bad JSON, JSON nested >32 deep, wrong `version`        |
+| 400    | `name_rejected`      | Name fails the length/charset rules                                    |
+| 400    | `name_blocked`       | Name is well formed but reserved or on the blocklist                   |
+| 400    | `wrong_board`        | Replay is not this date's board (seed, size, or a handicap)            |
+| 400    | `unverifiable`       | Illegal human move, edited opponent turn, or a torn replay             |
+| 400    | `not_finished`       | The game was abandoned rather than finished                            |
+| 400    | `duplicate`          | Someone at this address already posted this replay under another name  |
+| 400    | `date_closed`        | Not today's or yesterday's board (UTC)                                 |
+| 403    | `forbidden`          | POST without a listed `Origin` header                                  |
+| 415    | `invalid_body`       | POST whose `Content-Type` is not `application/json`                    |
+| 400    | `invalid_body`       | Body over 64 KB, or with no `Content-Length` at all (bytes, not chars) |
+| 429    | `rate_limited`       | Over 20 posts a minute, 12 attempts or 3 accepted results per address  |
+| 404    | `not_found`          | No such endpoint                                                       |
+| 405    | `method_not_allowed` | Wrong verb for the route                                               |
+| 503    | `unavailable`        | Database error, or `IP_SALT` is not configured                         |
 
 The browser uses `LEADERBOARD_MESSAGES` in `src/game/dailyLeaderboard.js`.
 Unknown codes fall back to a single line of server copy up to 200 characters,
-or a generic rate-limit or server error for `429` and `5xx`.
+or a generic rate-limit or server error for `429` and `5xx`. `rate_limited` has
+one line of browser copy, so it must fit both the minute limit and the daily caps.
 
 ### Validation and browser access
 
@@ -85,16 +86,30 @@ and rate limits apply to every caller.
 
 ### Rate limits
 
-Conditional SQL writes enforce both limits per UTC board and address.
+| Limit                | Cap         | Counted                       | Bounds            |
+| -------------------- | ----------- | ----------------------------- | ----------------- |
+| `LIMITER` binding    | 20 a minute | before the body is read       | malformed floods  |
+| `requests_per_ip`    | 12 a board  | before the replay is verified | CPU spend         |
+| `submissions_per_ip` | 3 a board   | with the insert, in one batch | rows on the board |
 
-| Counter              | Cap | Charged                          | Bounds            |
-| -------------------- | --- | -------------------------------- | ----------------- |
-| `requests_per_ip`    | 12  | before the replay is verified    | CPU spend         |
-| `submissions_per_ip` | 3   | by the insert, in the same batch | rows on the board |
+All three are per address. The first is a Workers
+[rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/),
+set in `wrangler.toml`. It counts every `POST` from a listed origin, valid or not.
+Cloudflare counts separately in each of its locations and only approximately, so
+it stops floods but isn't an exact quota. If the limiter fails, the Worker logs
+the error and accepts the post, because the caps in D1 still apply. `GET` has no limit.
 
-Malformed submissions and disallowed origins or names cost no attempt.
-Failed verification and retries count as attempts. D1 commits a result and
-its submission count in one batch.
+The other two are D1 counters, enforced by conditional SQL writes. Malformed
+submissions and disallowed origins or names cost no attempt. Failed verification
+and retries count as attempts. D1 commits a result and its submission count in
+one batch.
+
+### Retention
+
+A cron trigger runs daily at 03:17 UTC and deletes old rows from
+`requests_per_ip` and `submissions_per_ip`. It keeps today, yesterday and one
+spare day. It never deletes from `results`. If a delete fails, the run shows as
+failed and the next one catches up.
 
 ## Stored data and limitations
 
@@ -102,7 +117,8 @@ Each row stores date, time, display name, verified win and draw flags, turns,
 attacks, captures and two SHA-256 digests. The address digest includes a secret
 salt and board date (`${IP_SALT}:${date}:${address}`). The replay digest covers
 the date, board fields in a stable order and actions, excluding metadata such
-as timestamps. The database stores neither the replay nor the raw address.
+as timestamps. The database stores neither the replay nor the raw address. The
+Worker passes the raw address to Cloudflare's rate limiter as a key and doesn't store it.
 
 The browser uses `localStorage` to score the first completed attempt. A player
 can still practice offline and submit a better run. The blocklist also requires
@@ -135,6 +151,16 @@ npx wrangler secret put IP_SALT
 npm run deploy
 ```
 
+The deploy also creates the cron trigger and the rate limiter, so there is
+nothing to set up in the dashboard. The limiter's `namespace_id` must be unique
+in the Cloudflare account. `dicewars-game-stats` uses `28501` and this Worker
+uses `28502`.
+
+Check that the printed URL answers `/daily/<today>` (UTC) with an empty board. The next
+day, open the Worker's **Cron Events** in the dashboard and check that the 03:17
+run succeeded. A new trigger can take 15 minutes to start and its first event
+another 30 to appear.
+
 After raising the [CPU budget](#cost-and-limits), set the GitHub repository
 variable to the printed Worker URL without a trailing slash. The Pages build
 passes this to Vite. Leaving the variable unset keeps daily results local.
@@ -163,6 +189,12 @@ distinct identifiers.
 npm run dev              # wrangler dev on http://localhost:8787
 npm run migrate:local    # apply the schema to the local D1
 ```
+
+To run the cron handler locally, open
+`http://localhost:8787/cdn-cgi/local/scheduled` while `npm run dev` is running.
+
+Export only functions and the default handlers from `src/index.js`. The Workers
+runtime won't start a Worker whose entry module exports a plain constant.
 
 Without `CF-Connecting-IP`, local requests share the `unknown` rate limit bucket.
 To test per-address limits locally, put these values in a git-ignored

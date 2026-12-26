@@ -19,7 +19,8 @@ export const LEADERBOARD_MESSAGES = {
   date_closed: 'That board is closed to new results.',
   duplicate: 'You already posted this result today.',
   forbidden: 'This build is not allowed to post to the leaderboard.',
-  rate_limited: 'Too many submissions from your network today.',
+  rate_limited:
+    'Too many submissions from your network. Wait a minute and try again. Each board also has a limit.',
   not_found: "The leaderboard isn't where this build expects it to be.",
   method_not_allowed: "The leaderboard didn't understand that request.",
   unavailable: 'The leaderboard is temporarily unavailable. Try again later.',

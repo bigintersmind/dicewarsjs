@@ -12,6 +12,20 @@ database_name = "dicewars-daily"
 # Filled in by `wrangler d1 create dicewars-daily` — see README.md.
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
+# Bounds POSTs per address, including the ones refused before a daily attempt is charged.
+# The namespace id is unique in the account, and dicewars-game-stats uses 28501.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "28502"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# Once a day (UTC), delete the rate limit counters of closed boards.
+[triggers]
+crons = ["17 3 * * *"]
+
 # Set IP_SALT with "npx wrangler secret put IP_SALT". POST fails closed without it.
 # TRUST_FORWARDED_FOR belongs only in local .dev.vars. Clients can spoof that header.
 

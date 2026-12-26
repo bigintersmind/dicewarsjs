@@ -20,7 +20,6 @@ function mount(screen, preferences) {
     startNewGame: vi.fn(),
     goToTitle: goTo('title'),
     goToArena: goTo('arena'),
-    goToTournament: goTo('tournament'),
     goToOnlineLeaderboard: goTo('onlineLeaderboard'),
   };
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
@@ -33,7 +32,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const hubs = ['Arena', 'Tournament', 'Bot leaderboard'];
+const hubs = ['Arena', 'Bot leaderboard'];
 const waitForTitle = label =>
   vi.waitFor(() => expect(host.querySelector('h1')?.textContent).toBe(label), { timeout: 5000 });
 
@@ -53,19 +52,14 @@ it('loads the competition UI on demand and keeps navigation and focus when switc
   click(button('Arena'));
   expect(controller.goToArena).toHaveBeenCalledOnce();
 
-  // Any rerender that remounts the rail would drop focus or move it to Tournament.
+  // Any rerender that remounts the rail would drop focus or move it to the new tab.
   button('Battle').focus();
-  click(button('Tournament'));
-  await waitForTitle('Tournament');
-  expect(rail()).toBe(nav);
-  expect(document.activeElement).toBe(button('Battle'));
-  expect(nav.querySelector('[aria-current="page"]')).toBe(button('Tournament'));
-  expect(controller.goToTournament).toHaveBeenCalledOnce();
-
   click(button('Bot leaderboard'));
   await waitForTitle('Bot leaderboard');
-  expect(controller.goToOnlineLeaderboard).toHaveBeenCalledOnce();
   expect(rail()).toBe(nav);
+  expect(document.activeElement).toBe(button('Battle'));
+  expect(nav.querySelector('[aria-current="page"]')).toBe(button('Bot leaderboard'));
+  expect(controller.goToOnlineLeaderboard).toHaveBeenCalledOnce();
   const guide = host.querySelector('a.hub-guide');
   expect(guide.textContent).toBe('Write your own bot');
   expect(guide.href).toBe(`${REPO_URL}/blob/master/docs/BOT_GUIDE.md`);
@@ -98,7 +92,7 @@ it('keeps navigation out of map preview', () => {
   expect(footer()).toBeNull();
 });
 
-it('only animates the backdrop behind the three bot screens', () => {
+it('only animates the backdrop behind the bot screens', () => {
   expect(ATTRACT_SCREENS).toEqual(NAV_TABS.map(tab => tab.id).filter(id => id !== 'title'));
 });
 

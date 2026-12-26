@@ -1153,7 +1153,6 @@ export function createGameController(store, renderer, soundManager, preferencesM
     openRules,
     closeRules,
     goToArena: () => openMenu('arena'),
-    goToTournament: () => openMenu('tournament'),
     goToOnlineLeaderboard: () => openMenu('onlineLeaderboard'),
     goToReplay,
     handleTerritoryClick,

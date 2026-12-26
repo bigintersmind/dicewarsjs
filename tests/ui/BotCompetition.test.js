@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The worker's seeded matches, flags and failure behavior are covered in
- * tests/arena/competition.test.js. These tests drive both launchers across
+ * tests/arena/competition.test.js. These tests drive both formats across
  * the message boundary, including cancellation with late messages in flight.
  */
 import { h, render } from 'preact';
@@ -16,9 +16,9 @@ const button = text => [...container.querySelectorAll('button')].find(b => b.tex
 const click = label => act(() => button(label).click());
 const message = data => act(() => worker.onmessage({ data }));
 
-function mount(screen = 'arena') {
+function mount() {
   const onViewReplay = vi.fn();
-  act(() => render(h(BotCompetition, { screen, onViewReplay }), container));
+  act(() => render(h(BotCompetition, { onViewReplay }), container));
   return onViewReplay;
 }
 
@@ -53,16 +53,17 @@ it('groups just the playable bots and reflects selection changes', () => {
 });
 
 it.each([
-  ['arena', 'Run arena', 'arena', 25],
-  ['tournament', 'Start tournament', 'round-robin', 3],
+  ['Free-for-all', 'arena', 25],
+  ['Elimination', 'single-elimination', 3],
 ])(
   '%s sends the selected roster and shows progress until the worker finishes',
-  (screen, launch, format, games) => {
-    const view = mount(screen);
+  (format, mode, games) => {
+    const view = mount();
     click('Default');
-    click(launch);
+    click(format);
+    click('Run arena');
     expect(worker.postMessage).toHaveBeenCalledWith({
-      mode: format,
+      mode,
       games,
       baseSeed: expect.any(Number),
       botIds: [
@@ -87,7 +88,8 @@ it.each([
     click('View last replay');
     expect(view).toHaveBeenCalledWith(standings.replay, expect.any(HTMLButtonElement));
     click('Change setup');
-    expect(document.activeElement).toBe(button(launch));
+    expect(document.activeElement).toBe(button('Run arena'));
+    expect(button(format).getAttribute('aria-pressed')).toBe('true');
     expect(button('Default').getAttribute('aria-pressed')).toBe('false');
   }
 );
@@ -186,11 +188,26 @@ it('shows partial arena results, average turns and early stops without a replay'
   expect(button('View last replay')).toBeUndefined();
 });
 
+it('starts each format from its own game count, and keeps a count when its format is pressed again', () => {
+  mount();
+  const picked = label =>
+    container.querySelector(`[role="group"][aria-label="${label}"] [aria-pressed="true"]`)
+      .textContent;
+  expect(picked('Number of games')).toBe('25');
+  click('100');
+  click('Free-for-all');
+  expect(picked('Number of games')).toBe('100');
+  click('Elimination');
+  expect(picked('Games per matchup')).toBe('3');
+  click('Free-for-all');
+  expect(picked('Number of games')).toBe('25');
+});
+
 it('reports a full elimination bracket and displays its champion', () => {
-  mount('tournament');
+  mount();
   click('Elimination');
   click('7');
-  click('Start tournament');
+  click('Run arena');
   expect(worker.postMessage).toHaveBeenCalledWith(
     expect.objectContaining({ mode: 'single-elimination', games: 7 })
   );
@@ -200,9 +217,10 @@ it('reports a full elimination bracket and displays its champion', () => {
   expect(container.textContent).toContain('The bracket decides the winner');
 });
 
-it('does not crown an arbitrary winner when all tournament games fail', () => {
-  mount('tournament');
-  click('Start tournament');
+it('does not crown an arbitrary winner when all games fail', () => {
+  mount();
+  click('Elimination');
+  click('Run arena');
   message({
     result: { ...standings, champion: 'Blitz', totalGames: 0, failedGames: 3, replay: null },
   });

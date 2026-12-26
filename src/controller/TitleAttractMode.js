@@ -12,7 +12,7 @@ import { AI_STRATEGIES } from '../ai/aiConfig.js';
 
 // Heuristic bots keep the neural weight chunks out of the backdrop.
 export const ATTRACT_BOT_IDS = ['ai_default', 'ai_defensive', 'ai_adaptive', 'ai_strategist'];
-export const ATTRACT_SCREENS = ['arena', 'tournament', 'onlineLeaderboard'];
+export const ATTRACT_SCREENS = ['arena', 'onlineLeaderboard'];
 export const ATTACK_STEP_MS = 700;
 export const END_TURN_STEP_MS = 250;
 export const ROUND_RESTART_MS = 6000;

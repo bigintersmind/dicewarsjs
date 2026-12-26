@@ -21,6 +21,7 @@ describe('Tabletop touch targets', () => {
     ['home', '.home-options .home-primary', 44],
     ['home', '.home-sizes', 40],
     ['home', '.home-footer .dw-footlink', 40],
+    ['home', '.home-footer .home-link', 40],
     ['home', '.home-help', 40],
     ['home', '.home-close', 40],
     ['dailyChallenge', '.home-daily .daily-tile', 44],

@@ -33,7 +33,6 @@ import { TopNav } from './menuChrome.jsx';
 const BotCompetition = lazy(() => import('./BotCompetition.jsx'));
 const HUBS = {
   arena: BotCompetition,
-  tournament: BotCompetition,
   onlineLeaderboard: OnlineLeaderboardScreen,
 };
 
@@ -41,7 +40,6 @@ const HUBS = {
 const NAV_METHODS = {
   title: 'goToTitle',
   arena: 'goToArena',
-  tournament: 'goToTournament',
   onlineLeaderboard: 'goToOnlineLeaderboard',
 };
 
@@ -89,7 +87,7 @@ function BotHub({ active, watching, prefs, settings, onNavigate, controller }) {
       </header>
       <ErrorBoundary key={active}>
         <Suspense fallback={<ScreenLoading />}>
-          <Screen screen={active} onViewReplay={watch} colorBlind={prefs?.colorBlindMode} />
+          <Screen onViewReplay={watch} colorBlind={prefs?.colorBlindMode} />
         </Suspense>
       </ErrorBoundary>
     </div>

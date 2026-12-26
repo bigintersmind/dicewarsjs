@@ -3,9 +3,9 @@ import { PLAYER_VISIBLE_BOTS } from '../../src/arena/builtInBots.js';
 import { runCompetition } from '../../src/arena/competition.js';
 import * as matchRunner from '../../src/arena/matchRunner.js';
 import * as replayFormat from '../../src/arena/replayFormat.js';
-import { runRoundRobin, runSingleElimination } from '../../src/arena/tournament.js';
+import { runSingleElimination } from '../../src/arena/tournament.js';
 
-// Three players exercise both an all-player round and an elimination bye.
+// Three players exercise both a free-for-all and an elimination bye.
 // Reversed selection order simulates removing a seat and then toggling it back on.
 const bots = PLAYER_VISIBLE_BOTS.slice(-3);
 const botIds = bots.map(bot => bot.id).reverse();
@@ -19,7 +19,6 @@ afterEach(() => {
 describe('browser competition', () => {
   it.each([
     ['arena', runArena, 'gameCount', 2],
-    ['round-robin', runRoundRobin, 'gamesPerPairing', 2],
     ['single-elimination', runSingleElimination, 'gamesPerRound', 4],
   ])(
     'matches the seeded %s runner and sends only the last replay',
@@ -52,7 +51,6 @@ describe('browser competition', () => {
 
   it.each([
     ['arena', runArena, 'gameCount'],
-    ['round-robin', runRoundRobin, 'gamesPerPairing'],
     ['single-elimination', runSingleElimination, 'gamesPerRound'],
   ])('lets %s stream completed matches without retaining their histories', (_mode, run, count) => {
     const streamed = run({ bots, [count]: 1, maxTurns: 4, retainMatches: false });
@@ -60,7 +58,7 @@ describe('browser competition', () => {
     expect(streamed.matches ?? streamed.rounds.flat()).toEqual([]);
   });
 
-  it.each(['arena', 'round-robin', 'single-elimination'])(
+  it.each(['arena', 'single-elimination'])(
     'reports unreliable %s standings when a bot repeatedly fails',
     async mode => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -73,7 +71,7 @@ describe('browser competition', () => {
     }
   );
 
-  it.each(['arena', 'round-robin', 'single-elimination'])(
+  it.each(['arena', 'single-elimination'])(
     'counts failed %s attempts and keeps the last successful game',
     async mode => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -132,7 +130,7 @@ describe('browser competition', () => {
     [{ botIds: ['ai_default', 'ai_default'] }, /distinct/],
     [{ games: 0 }, /game count/],
     [{ baseSeed: NaN }, /seed/],
-    [{ mode: 'unknown' }, /format/],
+    [{ mode: 'round-robin' }, /format/],
     [{ handicap: { playerId: 0, level: 1 } }, /handicap/],
   ])('rejects invalid competition options %j before starting', async (overrides, message) => {
     const progress = vi.fn();

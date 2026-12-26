@@ -34,7 +34,7 @@ focus changes leave unrelated components alone.
 
 The title uses its own artwork. `main.jsx` hides the canvas and detaches
 Pixi's draw callback there, letting any remaining animation callbacks finish.
-`TitleAttractMode` runs only on Arena, Tournament and Leaderboard. The
+`TitleAttractMode` runs only on Arena and Bot leaderboard. The
 renderer resumes when a board becomes visible.
 
 `SetupArt` layers the wordmark and sparkles over `src/ui/home-dice.webp`.
@@ -190,10 +190,11 @@ See [Daily Conquest](DAILY_CONQUEST.md) for the rules and contracts.
 to a second Worker, [`server/game-stats/`](../server/game-stats/README.md). The
 controller doesn't know about it, and builds without its URL report nothing.
 
-## Arena, Tournament and Leaderboard
+## Arena and Bot leaderboard
 
-The three screens share a navigation bar in `App.jsx`. The page under it
-scrolls independently. Arena and Tournament load `BotCompetition` on demand.
+The two screens share a navigation bar in `App.jsx`. The page under it
+scrolls independently. Arena loads `BotCompetition` on demand. Its two formats are
+a free-for-all and a head-to-head elimination bracket.
 Its picker and the badges in `Leaderboard` use the ordered metadata in
 `competitiveRoster.js`. The picker has no dependency on bot weights.
 
@@ -207,7 +208,7 @@ including Example, Defensive, Expectimax, BC and PPO. The Standard risk-takers a
 
 ```
 BotCompetition → useCompetition → competitionWorker
-  → runCompetition → runArena, runRoundRobin or runSingleElimination
+  → runCompetition → runArena or runSingleElimination
   → runMatch creates a seeded board and passes a sanitized BotState to each bot
   → the runner updates ratings, statistics and bot error counts
   → the worker reports progress, then sends standings and the last available replay
@@ -221,7 +222,7 @@ superseded run cannot replace the current result.
 The published leaderboard loads `data/leaderboard.json`, then fetches an
 individual recording only on Watch. The same checks used for linked replays
 run before leaving the table. Changing tabs aborts pending requests.
-Sorting any of the three tables preserves the original ranks and player badges.
+Sorting either screen's table preserves the original ranks and player badges.
 In bot replays, the symbol identifies the competitor while the color follows
 its assigned seat. The optional `metadata.competition` flag preserves that
 distinction in shared links.

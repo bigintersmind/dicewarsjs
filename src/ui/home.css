@@ -311,7 +311,7 @@
   text-shadow: none;
 }
 .home-footer .dw-footlink,
-.home-footer .home-spectate {
+.home-footer .home-link {
   font: 800 1em/1.2 var(--copy);
   text-shadow: none;
   text-transform: none;
@@ -324,7 +324,7 @@
   border-radius: 0.45em;
   min-height: 40px;
 }
-.home-footer .home-spectate {
+.home-footer .home-link {
   display: flex;
   align-items: center;
   gap: 0.43em;
@@ -585,14 +585,20 @@
     gap: 0;
   }
   .home-footer .dw-footlink,
-  .home-footer .home-spectate {
+  .home-footer .home-link {
     padding-inline: 0.2em;
   }
-  .home-spectate .tt-icon {
+  .home-link .tt-icon {
     display: none;
   }
   .home-options {
     padding-block: 1.18em 1.5em;
+  }
+}
+/* Four links don't fit beside the setup card here. Arena's tab bar still leads to the bot leaderboard. */
+@container home (width >= 560px) and (width < 700px) and (height < 365px) {
+  .home-footer .dw-footnav > :not(:first-child) {
+    display: none;
   }
 }
 /* Anchor the dropdown at the outside edge when the left column is narrow. */
@@ -751,8 +757,11 @@
     gap: 0.2em;
   }
   .home-footer .dw-footlink,
-  .home-footer .home-spectate {
+  .home-footer .home-link {
     padding-inline: 0.27em;
+  }
+  .home-link .tt-icon {
+    display: none;
   }
 }
 @container home ((aspect-ratio < 1) or (width < 560px)) and (height < 640px) {

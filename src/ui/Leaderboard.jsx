@@ -55,7 +55,7 @@ function formatStat(bot, key) {
   return bot[key];
 }
 
-/** Arena and online ratings rank by Elo. Tournaments score points first,
+/** Arena and online ratings rank by Elo. Elimination scores points first,
  * with Elo breaking ties. Keep ranks and badges stable when re-sorting. */
 export function Leaderboard({ bots, flagged = [], colorBlind }) {
   const [sort, setSort] = useState(null);
@@ -75,7 +75,7 @@ export function Leaderboard({ bots, flagged = [], colorBlind }) {
   });
   if (sort) rows.sort((a, b) => compare(a, b, key) * (ascending ? 1 : -1));
 
-  // Tournament standings have no placement or attack rates. Omit columns
+  // Elimination standings have no placement or attack rates. Omit columns
   // where a measurement is missing instead of inventing a score.
   const columns = COLUMNS.filter(col => rows.every(bot => bot[col.key] != null));
   const active = columns.find(col => col.key === key);

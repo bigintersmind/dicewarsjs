@@ -8,7 +8,6 @@ export const REPO_URL = 'https://github.com/bigintersmind/dicewarsjs';
 export const NAV_TABS = [
   { id: 'title', label: 'Battle', icon: 'home' },
   { id: 'arena', label: 'Arena', icon: 'swords' },
-  { id: 'tournament', label: 'Tournament', icon: 'trophy' },
   { id: 'onlineLeaderboard', label: 'Bot leaderboard', icon: 'podium' },
 ];
 

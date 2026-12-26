@@ -220,6 +220,23 @@ describe('daily standings', () => {
     expect(dialog()).toBeTruthy();
   });
 
+  it('opens the standings straight from the home footer', async () => {
+    fetchDailyLeaderboard.mockResolvedValue(page);
+    mount(App, { store: createGameStore(), controller: { startDailyGame: vi.fn() } });
+    await flush();
+    const link = find('footer button');
+    expect(link.textContent).toBe('Daily standings');
+    expect(link.getAttribute('aria-haspopup')).toBe('dialog');
+    click(link);
+    await flush();
+    const standings = find('dialog[aria-label="Daily standings"]');
+    expect(standings.open).toBe(true);
+    expect(standings.textContent).toContain('DEE');
+    expect(dialog()).toBeNull();
+    click(find('[aria-label="Close Daily standings"]'));
+    expect(find('dialog')).toBeNull();
+  });
+
   it('ignores late responses from yesterday after midnight', async () => {
     let finishYesterday;
     const yesterday = new Promise(resolve => {

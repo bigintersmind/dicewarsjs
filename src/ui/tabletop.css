@@ -496,7 +496,8 @@
 }
 .tt-stats .tt-player {
   min-height: 3em;
-  grid-template-columns: minmax(0, 1fr) repeat(3, 15%);
+  /* Headings stop shrinking at 10px, so on narrow phones 15% is too little for them. */
+  grid-template-columns: minmax(0, 1fr) repeat(3, max(15%, 44px));
 }
 .tt-stats .tt-name span:last-child {
   white-space: normal;

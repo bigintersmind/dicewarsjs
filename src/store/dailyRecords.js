@@ -85,7 +85,7 @@ function loadRecords(storage) {
       delete value[id];
       dropped = true;
     } else if (record.official) {
-      // Older builds cached entire replays. Submissions use the live replay.
+      // Older builds cached entire replays here. dailyPending.js keeps the unposted one.
       delete record.official.replay;
     }
   }

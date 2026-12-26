@@ -34,7 +34,7 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  * @property {Object} config - Ordinary setup survives Daily Conquest.
  * @property {typeof DEFAULTS} preferences
  * @property {Object | null} dailyChallenge - Daily recipe plus the practice flag, reconciled when recorded.
- * @property {Object | null} dailyResult - Read outcome for this attempt. The stored record can belong to another tab.
+ * @property {Object | null} dailyResult - Read outcome for this attempt. The stored record can belong to another tab. Post `replay`, never currentReplay, which spectating replaces.
  * @property {Object | null} matchJournal - Human statistics frozen at elimination, even when spectating.
  * @property {boolean} noValidMoves - The human has no attacks left, independent of the hint setting.
  * @property {Object | null} currentReplay

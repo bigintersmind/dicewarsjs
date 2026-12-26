@@ -22,7 +22,7 @@ import {
 import { ATTRACT_SCREENS } from './TitleAttractMode.js';
 import { resolveMapSize, luckToHandicap, resolveLuck } from '../utils/config.js';
 import { getAttackPreview, getLargestGroup } from '../game/attackPreview.js';
-import { createDailyChallenge } from '../game/dailyChallenge.js';
+import { createDailyChallenge, dailyIdForDate } from '../game/dailyChallenge.js';
 import { createMatchJournal, recordMatchStep, finishMatchJournal } from '../game/matchJournal.js';
 import {
   readDailyRecord,
@@ -30,7 +30,14 @@ import {
   saveDailyOfficial,
   saveDailySubmission,
 } from '../store/dailyRecords.js';
-import { leaderboardError, normalizeName, submitDailyResult } from '../game/dailyLeaderboard.js';
+import { clearDailyPending, saveDailyPending } from '../store/dailyPending.js';
+import {
+  isFinalRejection,
+  isLeaderboardEnabled,
+  leaderboardError,
+  normalizeName,
+  submitDailyResult,
+} from '../game/dailyLeaderboard.js';
 
 const TURN_FAILURE_MESSAGE = 'An error occurred. Returning to title screen.';
 const INVALID_LUCK_MESSAGE = "That luck setting isn't available. Pick another and try again.";
@@ -809,7 +816,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
   }
 
   // Score this attempt, even if storage is unavailable or holds another tab's result.
-  function recordDailyAttempt(challenge, journal, humanIdx, state, drawReason) {
+  function recordDailyAttempt(challenge, journal, humanIdx, state, drawReason, replay) {
     // `won` from the journal, with the terminal state as the fallback: a
     // journal that failed to close still has to be scored honestly.
     const won = journal?.won ?? state.winner === humanIdx;
@@ -836,35 +843,75 @@ export function createGameController(store, renderer, soundManager, preferencesM
       saved = recordDailyPractice(challenge.id);
     }
 
+    // Keep it now, not after a failed post, so closing the tab loses nothing.
+    if (official && saved.wrote && replay && isLeaderboardEnabled()) {
+      saveDailyPending({ date: challenge.date, replay });
+    }
+
     const { available, record, streak } = saved;
-    return { available, official, record, streak, outcome };
+    return { available, official, record, streak, outcome, replay };
   }
 
-  /** Submit the replay for server verification. Let the UI display any rejection. */
-  async function submitDailyScore(name) {
+  // The server recognizes a retry by its moves, so both screens send the replay
+  // frozen when the run was scored. Keep the stored copy until the answer is final.
+  async function postScoredRun({ date, replay }, name) {
     const normalized = normalizeName(name);
     if (!normalized) throw leaderboardError('name_rejected');
+    const id = dailyIdForDate(date);
+    // Another tab can post this run before or during the request.
+    const savedPost = () => readDailyRecord(id).record?.official?.submission ?? null;
 
-    const { dailyChallenge, dailyResult, currentReplay } = store.getState();
-    if (!dailyChallenge || !dailyResult?.official || !currentReplay) {
+    let submission = savedPost();
+    let record = null;
+    if (!submission) {
+      try {
+        const { rank } = await submitDailyResult({ date, name: normalized, replay });
+        submission = { name: normalized, rank };
+        record = saveDailySubmission(id, submission).record;
+      } catch (err) {
+        submission = err?.code === 'duplicate' ? savedPost() : null;
+        if (!submission) {
+          if (isFinalRejection(err)) clearDailyPending(date);
+          throw err;
+        }
+      }
+    }
+    clearDailyPending(date);
+    return { submission, record: record ?? readDailyRecord(id).record };
+  }
+
+  /** Post from the result card. Let the UI display any rejection. */
+  async function submitDailyScore(name) {
+    const { dailyChallenge, dailyResult } = store.getState();
+    if (!dailyChallenge || !dailyResult?.official || !dailyResult.replay) {
       throw leaderboardError('not_submittable');
     }
-
-    const outcome = await submitDailyResult({
-      date: dailyChallenge.date,
-      name: normalized,
-      replay: currentReplay,
-    });
-
-    const { record } = saveDailySubmission(dailyChallenge.id, {
-      name: normalized,
-      rank: outcome.rank,
-    });
     // A network response can arrive after a new game started.
-    if (store.getState().dailyResult === dailyResult && record) {
-      store.setState({ dailyResult: { ...dailyResult, record } });
+    const updateResult = patch => {
+      if (store.getState().dailyResult === dailyResult) {
+        store.setState({ dailyResult: { ...dailyResult, ...patch } });
+      }
+    };
+
+    try {
+      const { date } = dailyChallenge;
+      const posted = await postScoredRun({ date, replay: dailyResult.replay }, name);
+      if (posted.record) updateResult({ record: posted.record });
+      return posted.submission;
+    } catch (err) {
+      if (isFinalRejection(err)) updateResult({ postRefused: true });
+      throw err;
     }
-    return outcome;
+  }
+
+  /**
+   * Post a run left over from an earlier visit. It carries its own board and
+   * replay, so a new game or another tab's result can't change what is sent.
+   * @param {import('../store/dailyPending.js').DailyPending} pending
+   * @param {string} name
+   */
+  async function submitPendingScore(pending, name) {
+    return (await postScoredRun(pending, name)).submission;
   }
 
   /** Freeze the human result at elimination, conquest or a turn-limit draw. */
@@ -876,8 +923,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
       state.players[humanIdx]?.eliminated === true &&
       state.phase !== GAME_PHASES.GAME_OVER;
 
-    // An elimination replay ends at the attack that removed the human. Spectating
-    // to completion later replaces the replay but leaves the scored result frozen.
+    // An elimination replay ends at the attack that removed the human. Spectating to
+    // completion later replaces currentReplay but not the scored result or its replay.
     const replay = buildGameReplay(state);
 
     if (renderer && state.winner !== null && !isReducedMotion()) {
@@ -895,7 +942,14 @@ export function createGameController(store, renderer, soundManager, preferencesM
     const shouldScore = dailyChallenge && matchJournal && !matchJournal.finished && !dailyResult;
     matchJournal = closeJournal(matchJournal, state);
     if (shouldScore) {
-      dailyResult = recordDailyAttempt(dailyChallenge, matchJournal, humanIdx, state, drawReason);
+      dailyResult = recordDailyAttempt(
+        dailyChallenge,
+        matchJournal,
+        humanIdx,
+        state,
+        drawReason,
+        replay
+      );
       if (!dailyChallenge.practice && !dailyResult.official) {
         dailyChallenge = { ...dailyChallenge, practice: true };
       }
@@ -1090,6 +1144,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     startDailyGame,
     retryGame,
     submitDailyScore,
+    submitPendingScore,
     acceptMap,
     rejectMap,
     goToTitle,

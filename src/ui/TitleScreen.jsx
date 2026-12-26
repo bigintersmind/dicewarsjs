@@ -64,7 +64,16 @@ function Choices({ label, detail, variant, children }) {
   );
 }
 
-export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDaily, settings }) {
+export function TitleScreen({
+  store,
+  error,
+  onStart,
+  onNavigate,
+  onRules,
+  onDaily,
+  onPostDaily,
+  settings,
+}) {
   const [prefs] = useGameStore(store, s => [s.preferences]);
   const config = store.getState().config;
   const [playerCount, setPlayerCount] = useState(config.playerCount ?? 4);
@@ -207,6 +216,7 @@ export function TitleScreen({ store, error, onStart, onNavigate, onRules, onDail
                 setAttempt(n => n + 1);
                 return onDaily(...args);
               }}
+              onPost={onPostDaily}
             />
           )}
         </div>

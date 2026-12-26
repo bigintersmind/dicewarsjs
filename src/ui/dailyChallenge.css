@@ -97,6 +97,20 @@
   color: var(--lilac);
   font-weight: 900;
 }
+.home-daily .daily-post {
+  display: grid;
+  gap: 0.6em;
+  padding-top: 0.7em;
+  border-top: 1px solid var(--line);
+}
+.home-daily .daily-post h3 {
+  margin: 0;
+  font: 400 1.25em / 1.1 var(--display);
+}
+/* Match the result card: .dw-home button sets the copy font. */
+.home-daily .daily-post .dw-share-btn {
+  font-family: var(--display);
+}
 .home-daily .dw-daily-board {
   min-height: 7em;
   padding-top: 0.7em;

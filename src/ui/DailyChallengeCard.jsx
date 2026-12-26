@@ -3,9 +3,16 @@
  * scored. The same board stays available for practice after that.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { createDailyChallenge, dailyDate, formatDailyDate } from '../game/dailyChallenge.js';
+import {
+  createDailyChallenge,
+  dailyDate,
+  dailyIdForDate,
+  formatDailyDate,
+} from '../game/dailyChallenge.js';
 import { DAILY_STORAGE_KEY, readDailyRecord } from '../store/dailyRecords.js';
+import { DAILY_PENDING_KEY, readDailyPending } from '../store/dailyPending.js';
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
+import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
 import './dailyChallenge.css';
@@ -30,14 +37,14 @@ function describeResult(official) {
 /**
  * Keep the optional leaderboard warm between visits to the dialog. Ignore
  * late responses and warn once per card mount if the service is unavailable.
+ * A post for this board fetches it again, leaving the old page up meanwhile.
  */
-function useDailyLeaderboard(date) {
+function useDailyLeaderboard(date, posted) {
   const [page, setPage] = useState(null);
   const warned = useRef(false);
   useEffect(() => {
     if (!isLeaderboardEnabled()) return undefined;
     let live = true;
-    setPage(null);
     fetchDailyLeaderboard(date)
       .then(result => {
         if (live) setPage(result);
@@ -51,8 +58,8 @@ function useDailyLeaderboard(date) {
     return () => {
       live = false;
     };
-  }, [date]);
-  // The date can change one render before the effect clears yesterday's page.
+  }, [date, posted]);
+  // Never show yesterday's page while today's loads.
   return page?.date === date ? page : null;
 }
 
@@ -81,32 +88,60 @@ function DailyStandings({ page }) {
   );
 }
 
-/**
- * @param {Object} props
- * @param {(date: string) => void} props.onStart - Play today's board (scored
- *   the first time it is completed, practice after that)
- */
+/** The date matters: a run finished before midnight can be posted the next day. */
+function DailyPendingPost({ pending, submission, onPost, onPosted }) {
+  const [status, setStatus] = useState(null);
+  return (
+    <section className="daily-post" aria-labelledby="dw-daily-post-title">
+      <h3 id="dw-daily-post-title">
+        Your <time dateTime={pending.date}>{formatDailyDate(pending.date)}</time> result
+      </h3>
+      <DailyPostForm
+        submission={submission}
+        onSubmitScore={name => onPost(pending, name)}
+        status={status}
+        onStatus={setStatus}
+        onPosted={onPosted}
+      />
+      <DailyStatus status={status} />
+    </section>
+  );
+}
+
 function readBoard(date = dailyDate()) {
   return { date, ...readDailyRecord(createDailyChallenge(date).id) };
 }
 
-export function DailyChallengeCard({ onStart }) {
+/**
+ * @param {Object} props
+ * @param {(date: string) => void} props.onStart - Play today's board (scored
+ *   the first time it is completed, practice after that)
+ * @param {(pending: import('../store/dailyPending.js').DailyPending, name: string) =>
+ *   Promise<{name: string, rank: number | null}>} [props.onPost] - Post an earlier run
+ */
+export function DailyChallengeCard({ onStart, onPost }) {
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(null);
   const [{ date, record, available, streak }, setBoard] = useState(readBoard);
 
   // A timer tick only checks the date. Focus and storage events can mean
   // another tab completed the same board, so they also refresh the record.
   const currentBoard = (reload = false) => {
     const today = dailyDate();
-    if (reload || today !== date) setBoard(readBoard(today));
+    if (reload || today !== date) {
+      setBoard(readBoard(today));
+      // Posting clears the stored entry. Keep the form up to confirm it.
+      setPending(shown => shown ?? readPending());
+    }
     return today;
   };
+  const readPending = () => (onPost && isLeaderboardEnabled() ? readDailyPending() : null);
 
   useEffect(() => {
     const refresh = () => currentBoard(true);
     const onStorage = event => {
       // A null key signals that another tab cleared all storage.
-      if (event.key === null || event.key === DAILY_STORAGE_KEY) refresh();
+      if ([null, DAILY_STORAGE_KEY, DAILY_PENDING_KEY].includes(event.key)) refresh();
     };
     const timer = setInterval(currentBoard, 60000);
     window.addEventListener('focus', refresh);
@@ -121,6 +156,7 @@ export function DailyChallengeCard({ onStart }) {
   // Midnight can fall between ticks, including while the dialog is open.
   const showDetails = () => {
     currentBoard();
+    setPending(readPending());
     setOpen(true);
   };
   const start = () => {
@@ -128,9 +164,9 @@ export function DailyChallengeCard({ onStart }) {
     onStart(currentBoard());
   };
 
-  const page = useDailyLeaderboard(date);
   const official = record?.official ?? null;
   const submission = official?.submission ?? null;
+  const page = useDailyLeaderboard(date, Boolean(submission));
 
   return (
     <section className="home-daily" aria-labelledby="dw-daily-title">
@@ -172,7 +208,7 @@ export function DailyChallengeCard({ onStart }) {
             {official ? (
               <>
                 <strong>{describeResult(official)}</strong>
-                {submission && (
+                {submission && pending?.date !== date && (
                   <p>
                     Posted as {submission.name}
                     {submission.rank ? ` · #${submission.rank}` : ''}
@@ -193,6 +229,17 @@ export function DailyChallengeCard({ onStart }) {
               </>
             )}
             {streak >= 2 && <p>Streak: {streak} days</p>}
+            {pending && (
+              <DailyPendingPost
+                key={pending.date}
+                pending={pending}
+                submission={
+                  readDailyRecord(dailyIdForDate(pending.date)).record?.official?.submission
+                }
+                onPost={onPost}
+                onPosted={() => currentBoard(true)}
+              />
+            )}
             {/* Reserve the leaderboard slot so the action stays put while loading. */}
             {isLeaderboardEnabled() && (
               <div className="dw-daily-board">{page && <DailyStandings page={page} />}</div>

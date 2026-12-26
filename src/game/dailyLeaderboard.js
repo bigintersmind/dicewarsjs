@@ -38,6 +38,24 @@ export function leaderboardError(code, message, cause) {
   return err;
 }
 
+// Sending the same replay again gets the same answer, whatever the name. After any
+// other error a later post can still work: with another name, a connection, a new
+// day's allowance or a repaired deployment.
+const FINAL_REJECTIONS = new Set([
+  'not_submittable',
+  'invalid_body',
+  'wrong_board',
+  'unverifiable',
+  'not_finished',
+  'date_closed',
+  // This run is on the board already, under a name that this browser didn't save.
+  'duplicate',
+]);
+
+export function isFinalRejection(err) {
+  return FINAL_REJECTIONS.has(err?.code);
+}
+
 // A server string such as "toString" is not a published error code.
 function knownMessage(code) {
   return typeof code === 'string' && Object.hasOwn(LEADERBOARD_MESSAGES, code)

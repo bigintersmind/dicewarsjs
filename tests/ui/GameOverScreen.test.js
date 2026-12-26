@@ -4,7 +4,7 @@ import { act } from 'preact/test-utils';
 import { App } from '../../src/ui/App.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
-import { isLeaderboardEnabled } from '../../src/game/dailyLeaderboard.js';
+import { isLeaderboardEnabled, leaderboardError } from '../../src/game/dailyLeaderboard.js';
 import { formatDailyShare } from '../../src/game/dailyShare.js';
 import { PLAYER_COLORS_CSS, COLORBLIND_PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
 import { declaredOnce } from '../helpers/cssSheets.js';
@@ -203,7 +203,7 @@ it('announces repeated copies outside the focused button and clears only its own
   const writeText = vi.fn().mockResolvedValue();
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   isLeaderboardEnabled.mockReturnValue(true);
-  scored({}, vi.fn().mockResolvedValue({ rank: 1 }));
+  scored({}, vi.fn().mockResolvedValue({ name: 'ACE', rank: 1 }));
   const message = live();
   expect(message.closest('button')).toBeNull();
   expect(host.querySelectorAll('[role="status"]')).toHaveLength(1);
@@ -306,9 +306,11 @@ describe('Daily leaderboard', () => {
       expect(post.textContent).toBe('Posting…');
       expect(post.getAttribute('aria-disabled')).toBe('true');
       expect(post.disabled).toBe(false);
+      // Kept before the reply, so a retry after a lost one uses the same name.
+      expect(localStorage.getItem(remembered)).toBe('big ace');
       click(post);
       await act(async () => {
-        finish({ rank: 4 });
+        finish({ name: 'big ace', rank: 4 });
       });
       expect(document.activeElement).toBe(trigger);
       expect(post.textContent).toBe('Posted as big ace · #4');
@@ -316,7 +318,6 @@ describe('Daily leaderboard', () => {
       expect(live().querySelector('span').className).toBe('sr-only');
       expect(field.readOnly).toBe(true);
       expect(field.value).toBe('big ace');
-      expect(localStorage.getItem(remembered)).toBe('big ace');
       click(post);
       expect(submit).toHaveBeenCalledExactlyOnceWith('  big   ace ');
     }
@@ -331,6 +332,35 @@ describe('Daily leaderboard', () => {
     expect(actions.submitDailyScore).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['wrong_board', 'Not posted'],
+    ['duplicate', 'Already posted'],
+  ])('retires the form after %s, and does not offer it again', async (code, label) => {
+    const refusal = leaderboardError(code);
+    const submit = vi.fn(async () => {
+      store.setState({ dailyResult: { ...dailyResult, postRefused: true } });
+      throw refusal;
+    });
+    const { store } = scored({}, submit);
+    typeName('ACE');
+    const post = button('Post');
+    post.focus();
+    click(post);
+    await flush();
+    expect(live().textContent).toBe(refusal.message);
+    expect(post.textContent).toBe(label);
+    expect(post.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(post);
+    expect(find('input').readOnly).toBe(true);
+    expect(find('input').hasAttribute('aria-invalid')).toBe(false);
+    click(post);
+    expect(submit).toHaveBeenCalledOnce();
+    act(() => store.setState({ screen: 'title' }));
+    act(() => store.setState({ screen: 'gameOver' }));
+    expect(button('Copy result')).toBeTruthy();
+    expect(find('form')).toBeNull();
+  });
+
   it('can still share and post in a browser that refuses storage', async () => {
     for (const method of ['getItem', 'setItem'])
       vi.spyOn(Storage.prototype, method).mockImplementation(() => {
@@ -338,7 +368,7 @@ describe('Daily leaderboard', () => {
       });
     scored(
       { dailyResult: { ...dailyResult, record: null, available: false } },
-      vi.fn().mockResolvedValue({ rank: null })
+      vi.fn().mockResolvedValue({ name: 'ACE', rank: null })
     );
     expect(button('Copy result')).toBeTruthy();
     expect(find('input').value).toBe('');

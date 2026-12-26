@@ -140,7 +140,8 @@ npx wrangler login
 npx wrangler d1 create dicewars-daily
 ```
 
-Copy the returned id into `database_id` in `wrangler.toml`. Check that
+The committed `database_id` in `wrangler.toml` belongs to the live site. On another
+account, replace it with the returned id. Check that
 `ALLOWED_ORIGINS` includes the deployed game’s origin, `https://dicewars.cc`. Apply the schema
 (safe to rerun), set a long random secret and deploy.
 
@@ -161,9 +162,8 @@ day, open the Worker's **Cron Events** in the dashboard and check that the 03:17
 run succeeded. A new trigger can take 15 minutes to start and its first event
 another 30 to appear.
 
-After raising the [CPU budget](#cost-and-limits), set the GitHub repository
-variable to the printed Worker URL without a trailing slash. The Pages build
-passes this to Vite. Leaving the variable unset keeps daily results local.
+To turn the leaderboard on, set the GitHub repository variable to the printed
+Worker URL without a trailing slash. The Pages build passes this to Vite. Leaving the variable unset keeps daily results local.
 
 ```sh
 gh variable set DAILY_LEADERBOARD_URL --body "https://dicewars-daily-leaderboard.<subdomain>.workers.dev"
@@ -208,9 +208,8 @@ TRUST_FORWARDED_FOR="1"
 
 ### Cost and limits
 
-Before enabling `DAILY_LEADERBOARD_URL`, move the Worker to Workers Paid and
-uncomment `[limits]` and `cpu_ms` in `wrangler.toml`. Long spectated games can
-exceed the 10 ms CPU budget used for the original deployment plan. Historical
+The Worker needs the Workers Paid plan, because `wrangler.toml` sets `cpu_ms` to 200.
+Long spectated games can exceed the free plan's 10 ms CPU budget. Historical
 M-series Mac measurements were 1.6 ms median for a typical game and 6.5 ms
 median / 10.4 ms p90 for 840 actions over 215 turns. Check deployed CPU usage
 when changing the verifier.

@@ -9,8 +9,8 @@ ALLOWED_ORIGINS = "https://dicewars.cc,http://localhost:3000,http://localhost:41
 [[d1_databases]]
 binding = "DB"
 database_name = "dicewars-daily"
-# Filled in by `wrangler d1 create dicewars-daily` — see README.md.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# Not a secret. A copy on another account needs its own id. See README.md.
+database_id = "77970ca2-ed4b-4742-a152-c3324b645d2a"
 
 # Bounds POSTs per address, including the ones refused before a daily attempt is charged.
 # The namespace id is unique in the account, and dicewars-game-stats uses 28501.
@@ -29,7 +29,7 @@ crons = ["17 3 * * *"]
 # Set IP_SALT with "npx wrangler secret put IP_SALT". POST fails closed without it.
 # TRUST_FORWARDED_FOR belongs only in local .dev.vars. Clients can spoof that header.
 
-# Use Workers Paid and enable this budget before setting DAILY_LEADERBOARD_URL.
-# Long replays can exceed 10 ms. See README.md for measurements and deployment order.
-# [limits]
-# cpu_ms = 200
+# Needs the Workers Paid plan. Long replays can exceed the free plan's 10 ms.
+# See README.md for measurements.
+[limits]
+cpu_ms = 200

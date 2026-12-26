@@ -179,6 +179,8 @@ Daily Conquest (`src/game/dailyChallenge.js`) derives a versioned seed from the
 UTC date and starts the game with a fixed setup kept outside the ordinary
 setup config. The first completed attempt of a date is recorded locally as the
 official result (`src/store/dailyRecords.js`); later attempts are practice.
+With the leaderboard on, `src/store/dailyPending.js` keeps that run's replay
+until it is posted or its board closes, so the home dialog can post it later.
 A shared leaderboard accepts the game's replay, and the server re-simulates it
 with the same engine and `ai_default` to derive the score itself
 (`src/game/verifyDailyReplay.js`, deployed from `server/daily-leaderboard/`).

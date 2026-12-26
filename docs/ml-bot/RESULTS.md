@@ -1494,3 +1494,72 @@ one and three workers. The nine encoded blobs and manifest matched byte for byte
 Two valid CPU checkpoints produced byte-identical ONNX graphs and sidecars. A model
 with NaN outputs previously recorded zero error and passed verification. It now fails
 and leaves the previous model and sidecar in place.
+
+---
+
+## 2026-12-25 — Why the Epic bots attack Survivor less: its position, not its identity
+
+A Reddit player asked whether the Epic bots team up on the human. A first check found that
+late in the game the personas attack Survivor less than its win odds predict, and the seat
+standing in for a human more. This run looks for the cause. It is a diagnosis, not a strength
+measurement or a gate.
+
+**Setup.** 800 four-player games at `56dd4d0`: Conqueror, Blitz, Survivor, and Default standing in
+for the human. Seeds 90000–90799, seats rotated each game, 300-turn cap. "Late" means the engine's
+`turnNumber` is 8 or more with at least three players alive. The baseline shares each attack among
+the reachable rivals in proportion to the win odds of the attacks on them, counting only attacks
+where the source has at least as many dice as the target.
+
+**Late attacks received ÷ expected from win odds**
+
+| Attacker  | Default | Conqueror | Blitz | Survivor |
+| --------- | ------- | --------- | ----- | -------- |
+| Default   | —       | 0.86      | 1.14  | 1.01     |
+| Conqueror | 1.07    | —         | 1.20  | **0.74** |
+| Blitz     | 1.31    | 1.05      | —     | **0.79** |
+| Survivor  | 1.31    | 0.87      | 0.98  | —        |
+| All nets  | 1.22    | 0.99      | 1.12  | **0.77** |
+
+Default, which picks at random among the attacks its rules allow, does not spare Survivor.
+
+**What each rival offers the nets late** (mean over the attacks counted above)
+
+| Rival     | Attacks with ≥90% odds | Attacks that are 8 against 8 | Share of all dice |
+| --------- | ---------------------- | ---------------------------- | ----------------- |
+| Default   | 54.0%                  | 26.7%                        | 0.209             |
+| Conqueror | 15.1%                  | 81.2%                        | 0.289             |
+| Blitz     | 14.0%                  | 81.1%                        | 0.349             |
+| Survivor  | **2.5%**               | **94.5%**                    | 0.248             |
+
+**Visible features account for the gap.** The encoder gives the nets no seat or bot name. A
+conditional logit model of 44,134 late decisions, fitted on half the games and scored on the
+other half, gives these ratios of actual to predicted attacks (95% CI, resampling games):
+
+| Model inputs                                                          | Default           | Conqueror         | Blitz             | Survivor              |
+| --------------------------------------------------------------------- | ----------------- | ----------------- | ----------------- | --------------------- |
+| Win odds only                                                         | 1.04 [1.01, 1.07] | 1.01 [0.97, 1.05] | 1.12 [1.09, 1.16] | **0.85 [0.80, 0.90]** |
+| Plus stack sizes, recapture risk, income effects and the owner's size | 1.04 [1.02, 1.06] | 0.98 [0.96, 0.99] | 0.98 [0.96, 1.00] | **1.01 [0.99, 1.04]** |
+
+**The size of the owner is a direct cause.** In 400 more games (seeds 200000–200399), late decisions
+by Conqueror and Blitz that could reach both Survivor and the other v3 net were scored twice. The
+second time, the three owner-size node columns (`ownerTerrFrac`, `ownerIncomeFrac`,
+`ownerDiceFrac`) were exchanged between those two rivals and everything else was left alone.
+
+| Decisions                                      | Attack Survivor, as played | After the exchange | Change (95% CI)   |
+| ---------------------------------------------- | -------------------------- | ------------------ | ----------------- |
+| Survivor has fewer dice than the other (7,469) | 8.1%                       | 59.8%              | +48.1 to +54.8 pp |
+| Survivor has as many or more (8,163)           | 52.2%                      | 16.8%              | −39.0 to −31.4 pp |
+
+**Read.** The v3 nets go for the bigger rival, and Survivor is usually the smaller one behind a full
+border. Late on, all three nets sent 65% of their attacks at the biggest rival in reach, against 52%
+expected from the odds. With nobody reachable above 40% of the dice it was 59% against 50%. The
+human stand-in was hit more for its soft border: 1.54 times the expected rate when it was the
+biggest rival in reach, and still 1.09 when it was not.
+
+**Limits.** Default stands in for a person, so none of this measures human play. The exchange leaves
+the board showing dice that no longer add up to the owner's stated share, a mix the nets never saw
+in training. Survivor is a v2 net, which has no owner-size columns, so the exchange says nothing
+about its own choices. The analysis scripts were one-offs and are not in the repo.
+
+**Consequence.** No change. Pressing the bigger rival is sound play, and altering it would need a
+retrain.

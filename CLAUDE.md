@@ -32,7 +32,7 @@ Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean wi
 - `src/controller/`: `GameController.js` runs the loop (title → mapPreview → playing → gameOver), human input and step-by-step AI turns. Also `KeyboardController.js`, `canvasPointer.js`, `TitleAttractMode.js`.
 - `src/store/GameStore.js`: observable store (shallow-merge `setState`, error-isolated subscribers) shared by the controller and UI. The renderer never reads it: `main.jsx` and the controller push changes in. Use `useGameStore(store, s => [s.first, s.second])` for a fixed tuple of related state values. Selectors read only the store.
 - `src/renderer/`: PixiJS (`GameRenderer`, `HexGridRenderer`, `DiceRenderer`, `BattleAnimation`, `themes.js`). `src/ui/`: Preact screens and HUD, routed by `App.jsx`. `src/audio/SoundManager.js`: Web Audio, lazy `AudioContext`.
-- `src/game/` + `server/daily-leaderboard/`: Daily Conquest (`docs/DAILY_CONQUEST.md`). The leaderboard is a Cloudflare Worker + D1, off unless `VITE_DAILY_LEADERBOARD_URL` is set.
+- `src/game/` + `server/daily-leaderboard/`: Daily Conquest (`docs/DAILY_CONQUEST.md`). The leaderboard is a Cloudflare Worker + D1, live on dicewars.cc and off in builds without `VITE_DAILY_LEADERBOARD_URL`. It replays every post with its own copy of the rules, so before merging a change to `src/engine/`, `ai_default` or the other files under "Deploy order" in its README, deploy the Worker or it rejects honest games.
 - `bots/`: sample bots, which `npm run new-bot` copies. Nothing loads the folder by itself: the game and the daily tournament run only the bots in `src/ai/`, and the suite names the four templates it plays. `ml/`: Python trainers.
 
 ## Bots

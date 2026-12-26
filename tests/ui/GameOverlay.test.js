@@ -49,6 +49,7 @@ beforeEach(() => {
       setCandidateHighlights: vi.fn(),
       clearCandidateHighlights: vi.fn(),
       clearSelectionHighlights: vi.fn(),
+      clearTargetHighlight: vi.fn(),
     },
     update: vi.fn(),
     battle: { play: vi.fn(() => battle.promise) },
@@ -105,6 +106,28 @@ describe('below-board attack preview', () => {
     click(area(16));
     expect(renderer.battle.play).not.toHaveBeenCalled();
     expect(roll().textContent).toBe('Roll dice');
+  });
+
+  it('shows the odds under the mouse without a Roll button, a new Tab stop or a roll', () => {
+    act(() => controller.handleTerritoryClick(1, 'mouse'));
+    expect(prompt()).toContain('Click to attack');
+    const clear = find('.tt-guide .tt-clear');
+    expect(clear).not.toBeNull();
+    const stops = () => [...root.querySelectorAll('[role="application"] [tabindex="0"]')].length;
+    const before = stops();
+    act(() => controller.hoverTerritory(16, 'mouse'));
+    expect(find('.tt-chance strong').textContent).toBe('74%');
+    expect(find('.tt-bridge').textContent).toBe('If captured');
+    expect(find('.tt-player[data-target]').textContent).toContain('Survivor');
+    expect(roll()).toBeNull();
+    expect([...root.querySelectorAll('.tt-clear')]).toEqual([clear]);
+    expect(end().className).toContain('tt-gold');
+    expect(stops()).toBe(before);
+    expect(renderer.battle.play).not.toHaveBeenCalled();
+    act(() => controller.hoverTerritory(0, 'mouse'));
+    expect(find('.tt-forecast')).toBeNull();
+    expect(find('.tt-clear')).toBe(clear);
+    expect(prompt()).toContain('Choose a target');
   });
 
   it.each(['Roll dice', 'Reselect'])('%s rolls once and focuses the target', async action => {

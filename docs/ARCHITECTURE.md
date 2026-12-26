@@ -71,7 +71,8 @@ Territory click or keyboard activation → GameController.handleTerritoryClick()
   → a refused press is silent and publishes rejectedPress for the screen-reader announcer
   → getAttackPreview computes odds and supply changes without rolling
   → GameStore publishes attackPreview to the HUD and the map
-  → compare another target, clear (or press the source again), or confirm the preview
+  → a mouse sees the same odds on hover (hoverPreview), and its first click opens and confirms the preview at once (oneClickAttack defaults to 'mouse')
+  → otherwise compare another target, clear (or press the source again), or confirm the preview
   → Roll dice and reselecting the same target (rollOnReselect defaults to on) call confirmAttack
   → confirmAttack checks the board and selection and consumes the preview
   → engine.applyAction({ type: 'ATTACK', from, to })

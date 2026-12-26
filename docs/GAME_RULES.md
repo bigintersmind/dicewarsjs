@@ -22,8 +22,8 @@ Each turn has two phases:
 On your turn, you may make as many attacks as you want.
 
 1. Choose one of **your** territories with **at least two dice**.
-2. Choose an **adjacent enemy** territory. The preview below the board shows the chance of winning, including any luck handicap, and how many new dice you would earn at turn end, now and after a win. You can compare targets or clear the selection without rolling. Selecting your own territory again also clears it.
-3. Select the same target again or choose **Roll dice** to attack. The shortcut is on by default. Turn off **Reselect target to roll** in Settings to require the button. Both sides roll their dice and sum the results. The **attacker wins** if their total is **strictly greater** than the defender's total. Ties go to the defender.
+2. Choose an **adjacent enemy** territory. The preview below the board shows the chance of winning, including any luck handicap, and how many new dice you would earn at turn end, now and after a win. With a mouse, point at the territory to see it. With touch or a keyboard, select the territory. You can compare targets or clear the selection without rolling. Selecting your own territory again also clears it.
+3. With a mouse, click the target once to attack. With touch or a keyboard, select the same target again or choose **Roll dice**. **One-click attack** in Settings can also let a single tap attack, or make every attack open the preview first. Turn off **Reselect target to roll** to require the button once a preview is open. Both sides roll their dice and sum the results. The **attacker wins** if their total is **strictly greater** than the defender's total. Ties go to the defender.
 
 If the attacker wins:
 

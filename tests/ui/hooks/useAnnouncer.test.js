@@ -69,7 +69,9 @@ it('tracks the source when re-selected and omits an unresolved source', () => {
   expect(line()).toBe(`Territory 1 selected, 3 dice. ${chooseTarget}`);
   update({ selectedFrom: 3 });
   expect(line()).toBe(`Territory 3 selected, 2 dice. ${chooseTarget}`);
-  update({ selectedFrom: 99 });
+  update({ selectedBy: 'mouse' });
+  expect(line()).toContain('Select a neighboring enemy to attack.');
+  update({ selectedBy: null, selectedFrom: 99 });
   expect(line()).toBe(chooseTarget);
 });
 

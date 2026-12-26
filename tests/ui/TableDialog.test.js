@@ -7,7 +7,11 @@ import { createGameStore } from '../../src/store/GameStore.js';
 import { MAX_DICE } from '../../src/engine/constants.js';
 import { attackOdds } from '../../src/game/attackOdds.js';
 import { formatWinChance } from '../../src/game/attackPreview.js';
-import { BOARD_HINTS_LABEL, ROLL_ON_RESELECT_LABEL } from '../../src/ui/SettingsPanel.jsx';
+import {
+  BOARD_HINTS_LABEL,
+  ONE_CLICK_ATTACK_LABEL,
+  ROLL_ON_RESELECT_LABEL,
+} from '../../src/ui/SettingsPanel.jsx';
 import { click, press, uiHost } from './fixtures.js';
 
 const host = uiHost();
@@ -104,7 +108,9 @@ it('explains the same win chances, settings and keyboard actions as the board', 
   expect(text).toMatch(/ties go to the defender/i);
   expect(text).toContain(`${MAX_DICE} dice at most`);
   expect(text).toContain(BOARD_HINTS_LABEL);
+  expect(text).toContain(ONE_CLICK_ATTACK_LABEL);
   expect(text).toContain(ROLL_ON_RESELECT_LABEL);
+  expect(text).toMatch(/With a mouse, point at an enemy.*click to attack/);
   expect(text).toMatch(/compare targets.*select the same target again or choose Roll dice/i);
   expect(text).toMatch(/one new die per territory.*largest connected group/i);
   expect(text).toMatch(/Tab from a previewed target to Roll dice.*Press E for End turn/);

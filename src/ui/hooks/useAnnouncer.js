@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { formatWinChance } from '../../game/attackPreview.js';
+import { attacksOnFirstPress } from '../../store/PreferencesManager.js';
 import { useGameStore } from './useGameStore.js';
 import { spokenName, diceCount, newDiceCount, territoryCount } from '../spokenName.js';
 
@@ -53,7 +54,10 @@ export function useAnnouncer(store) {
     s.gameOverReason,
     s.noValidMoves,
   ]);
-  const [rejectedPress] = useGameStore(store, s => [s.rejectedPress]);
+  const [rejectedPress, oneClick] = useGameStore(store, s => [
+    s.rejectedPress,
+    attacksOnFirstPress(s.preferences?.oneClickAttack, s.selectedBy),
+  ]);
 
   const onGameScreen = screen === 'playing' || screen === 'gameOver';
   // A bot sets and clears selectedFrom as it rolls. Letting that trigger the turn
@@ -95,7 +99,7 @@ export function useAnnouncer(store) {
     if (attackPreview) return describePreview(attackPreview, rollOnReselect);
     const source = gameState.areas?.[promptSource];
     const prefix = source ? `Territory ${promptSource} selected, ${diceCount(source.dice)}. ` : '';
-    return `${prefix}Select a neighboring enemy to preview an attack. Use the arrow keys or Tab to move.`;
+    return `${prefix}Select a neighboring enemy to ${oneClick ? 'attack' : 'preview an attack'}. Use the arrow keys or Tab to move.`;
   }
 
   useEffect(() => {
@@ -110,6 +114,7 @@ export function useAnnouncer(store) {
     gameState?.winner,
     gameState?.phase,
     promptSource,
+    oneClick,
     attackPreview,
     rollOnReselect,
     supplyGroup,

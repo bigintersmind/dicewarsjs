@@ -56,17 +56,18 @@ export function GameHUD({ store, controller, settings, boardRef, rollRef }) {
     s.preferences,
   ]);
   const [daily, difficulty] = useGameStore(store, s => [s.dailyChallenge, s.config.difficulty]);
-  const [awaiting, group, preview, reinforcing] = useGameStore(store, s => [
+  const [awaiting, group, preview, hovered, reinforcing] = useGameStore(store, s => [
     s.awaitingInput,
     s.supplyGroup,
     s.attackPreview,
+    s.hoverPreview,
     s.reinforcingPlayer,
   ]);
   if (!game) return null;
 
   const current = game.turnOrder[game.currentPlayerIndex];
   const canAct = current === human && awaiting !== null;
-  const attack = group ? null : preview;
+  const attack = group ? null : (preview ?? hovered);
   return (
     <main
       className="dw-table"
@@ -95,6 +96,7 @@ export function GameHUD({ store, controller, settings, boardRef, rollRef }) {
         prefs={prefs}
         awaiting={awaiting}
         pendingAttack={preview}
+        hoveredAttack={hovered}
         group={group}
         reinforcingSeat={reinforcing}
       />

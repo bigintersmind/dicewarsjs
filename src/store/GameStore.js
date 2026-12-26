@@ -13,6 +13,8 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  * @property {number | null} selectedFrom
  * @property {number | null} selectedTo
  * @property {ReturnType<typeof import('../game/attackPreview.js').getAttackPreview>} attackPreview
+ * @property {ReturnType<typeof import('../game/attackPreview.js').getAttackPreview>} hoverPreview - Odds under the mouse. Nothing is selected, so focus, Tab order and announcements ignore it.
+ * @property {string | null} selectedBy - The pointer type that chose the source, or null for the keyboard.
  * @property {ReturnType<typeof import('../game/attackPreview.js').getLargestGroup> | null} supplyGroup
  * @property {Object | null} battleResult - Includes the pre-roll board and both original owners.
  * @property {AnimationPhase} animationPhase
@@ -45,6 +47,8 @@ export const EMPTY_SELECTION = Object.freeze({
   selectedFrom: null,
   selectedTo: null,
   attackPreview: null,
+  hoverPreview: null,
+  selectedBy: null,
   supplyGroup: null,
 });
 

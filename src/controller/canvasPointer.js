@@ -28,6 +28,17 @@ function waitForTap(down, activate) {
   );
 }
 
+/** Show the odds under the mouse. Touch has no hover, and leaving the board reports water. */
+export function createCanvasHover({ renderer, controller, store }) {
+  return function handleCanvasHover(e) {
+    if (!renderer || e.pointerType === 'touch') return;
+    // Skip hit testing unless a target can be previewed.
+    if (store.getState().awaitingInput !== 'selectTo') return;
+    const areaId = e.type === 'pointerleave' ? 0 : renderer.hitTest(e.clientX, e.clientY);
+    controller.hoverTerritory(areaId, e.pointerType);
+  };
+}
+
 /** Primary mouse/pen presses act immediately. Touch waits for a completed tap. */
 export function createCanvasPointerDown({ renderer, keyboard, controller, store }) {
   return function handleCanvasPointerDown(e) {
@@ -43,14 +54,14 @@ export function createCanvasPointerDown({ renderer, keyboard, controller, store 
     // Settings' outside-press handling synchronous so the controller sees
     // the open dropdown and refuses to spend the preview behind it.
     if (e.pointerType !== 'touch' || store.getState().settingsOpen) {
-      controller.handleTerritoryClick(areaId);
+      controller.handleTerritoryClick(areaId, e.pointerType);
       return;
     }
     // The store replaces its snapshot on every update. A tap begun on
     // another turn or preview cannot carry over to the new one.
     const pressed = store.getState();
     waitForTap(e, () => {
-      if (store.getState() === pressed) controller.handleTerritoryClick(areaId);
+      if (store.getState() === pressed) controller.handleTerritoryClick(areaId, e.pointerType);
     });
   };
 }

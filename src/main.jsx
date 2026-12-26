@@ -9,7 +9,7 @@ import { createSoundManager } from './audio/SoundManager.js';
 import { reportGameStats } from './game/gameStats.js';
 import { createPreferencesManager } from './store/PreferencesManager.js';
 import { createKeyboardController } from './controller/KeyboardController.js';
-import { createCanvasPointerDown } from './controller/canvasPointer.js';
+import { createCanvasHover, createCanvasPointerDown } from './controller/canvasPointer.js';
 import { applyThemeVars } from './ui/applyThemeVars.js';
 import { fitViewport } from './ui/fitViewport.js';
 
@@ -55,11 +55,12 @@ async function main() {
     store.subscribe((state, prev) => {
       if (
         state.attackPreview !== prev.attackPreview ||
+        state.hoverPreview !== prev.hoverPreview ||
         state.supplyGroup !== prev.supplyGroup ||
         state.preferences.showConnections !== prev.preferences.showConnections
       ) {
         gameRenderer.setAttackPreview(
-          state.attackPreview,
+          state.attackPreview ?? state.hoverPreview,
           state.supplyGroup,
           state.preferences.showConnections !== 'off'
         );
@@ -75,6 +76,9 @@ async function main() {
       'pointerdown',
       createCanvasPointerDown({ renderer: gameRenderer, keyboard, controller, store })
     );
+    const hover = createCanvasHover({ renderer: gameRenderer, controller, store });
+    canvas.addEventListener('pointermove', hover);
+    canvas.addEventListener('pointerleave', hover);
 
     // The illustrated title hides Pixi. The live boards and bot hubs share the canvas.
     const gameScreens = [...ATTRACT_SCREENS, 'playing', 'gameOver', 'mapPreview', 'replay'];

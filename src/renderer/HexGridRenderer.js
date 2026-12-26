@@ -214,6 +214,11 @@ export class HexGridRenderer {
     );
   }
 
+  clearTargetHighlight() {
+    this._toId = null;
+    hide(this._highlightTo);
+  }
+
   setFocusHighlight(areaId) {
     const points = this._geometry[areaId]?.outline;
     if (!points?.length) {

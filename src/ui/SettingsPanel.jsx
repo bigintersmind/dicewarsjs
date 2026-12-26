@@ -8,6 +8,7 @@ import './dialogs.css';
 // How to play refers to these Settings rows by name.
 export const BOARD_HINTS_LABEL = 'Board hints';
 export const DICE_STYLE_LABEL = 'Dice style';
+export const ONE_CLICK_ATTACK_LABEL = 'One-click attack';
 export const ROLL_ON_RESELECT_LABEL = 'Reselect target to roll';
 
 // Map each visible choice to the value PreferencesManager stores. Sound has inverted polarity.
@@ -18,6 +19,11 @@ const GROUPS = [
   { key: 'diceDisplayMode', label: DICE_STYLE_LABEL, options: DICE_STYLES },
   { key: 'boardHints', label: BOARD_HINTS_LABEL, options: ON_OFF },
   { key: 'showConnections', label: 'Show connections', options: ON_OFF },
+  {
+    key: 'oneClickAttack',
+    label: ONE_CLICK_ATTACK_LABEL,
+    options: { Mouse: 'mouse', ...ON_OFF },
+  },
   { key: 'rollOnReselect', label: ROLL_ON_RESELECT_LABEL, options: ON_OFF },
   { key: 'muted', label: 'Sound', options: { On: false, Off: true } },
   { key: 'animationSpeed', label: 'Speed', options: { '0.5x': 0.5, '1x': 1, '2x': 2, '4x': 4 } },

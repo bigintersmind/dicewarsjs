@@ -40,9 +40,11 @@ select the light theme and go through the whole loop.
    default and the preview should tell you which seat changed.
 4. **An AI turn** should mark the current seat, name the bot and show each
    attack in the dock below the board. The map changes when the dice settle.
-5. **Your turn** should highlight playable stacks. Select a source and compare
-   targets. Check both counts, odds, the attack arrow, solid and dashed links,
-   and projected reinforcements. Inspect Largest group, dismiss it and check
+5. **Your turn** should highlight playable stacks. With a mouse, select a
+   source and point at each target. The odds should follow the pointer and
+   clear over water, and one click should attack. Then set **One-click
+   attack** to Off. Select a source and compare targets. Check both counts,
+   odds, the attack arrow, solid and dashed links, and projected reinforcements. Inspect Largest group, dismiss it and check
    that the same preview returns. Reselect that target to roll once. Try
    holding Enter on a new target to check it only previews. Turn off
    **Reselect target to roll** in Settings and verify that selecting the

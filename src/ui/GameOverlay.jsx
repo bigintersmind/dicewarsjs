@@ -1,5 +1,6 @@
 import { areaElementId } from '../controller/KeyboardController.js';
 import { formatWinChance } from '../game/attackPreview.js';
+import { attacksOnFirstPress } from '../store/PreferencesManager.js';
 import { useGameStore } from './hooks/useGameStore.js';
 import { diceCount, newDiceCount } from './spokenName.js';
 import { seatLabel } from './SupplyStatus.jsx';
@@ -73,7 +74,17 @@ function status(icon, heading, description) {
   );
 }
 
-function turnPrompt(props, rolling, noAttacks) {
+function targetHint(prefs, selectedBy) {
+  if (attacksOnFirstPress(prefs.oneClickAttack, selectedBy))
+    return selectedBy === 'mouse'
+      ? 'Point at an adjacent enemy to see the odds. Click to attack.'
+      : 'Select an adjacent enemy to attack.';
+  return prefs.rollOnReselect !== 'off'
+    ? 'Select an adjacent enemy to preview, then again to roll.'
+    : 'Select an adjacent enemy to preview the attack.';
+}
+
+function turnPrompt(props, rolling, noAttacks, selectedBy) {
   const { game, current, human, names, group, awaiting, prefs, reinforcingSeat } = props;
   if (group) {
     const n = group.ids.length;
@@ -106,13 +117,7 @@ function turnPrompt(props, rolling, noAttacks) {
     );
   if (!awaiting) return status('target', 'Your turn', 'Getting the board ready…');
   if (awaiting === 'selectTo')
-    return status(
-      'target',
-      'Choose a target',
-      prefs.rollOnReselect !== 'off'
-        ? 'Select an adjacent enemy to preview, then again to roll.'
-        : 'Select an adjacent enemy to preview the attack.'
-    );
+    return status('target', 'Choose a target', targetHint(prefs, selectedBy));
 
   const last = game.history?.at(-1);
   if (last?.type === 'ATTACK' && last.result) {
@@ -152,18 +157,27 @@ export function GameOverlay(props) {
     prefs,
     awaiting,
     pendingAttack,
+    hoveredAttack,
     group,
     rollRef,
   } = props;
-  const [noAttacks, rolling, source] = useGameStore(store, s => [
+  const [noAttacks, rolling, source, selectedBy] = useGameStore(store, s => [
     s.noValidMoves,
     s.animationPhase === 'battle',
     s.selectedFrom,
+    s.selectedBy,
   ]);
   const preview = group ? null : pendingAttack;
+  // Hovering shows the odds alone. The click on the board is the attack.
+  const shown = group ? null : (pendingAttack ?? hoveredAttack);
   const own = current === human;
   const inspecting = group || (own && awaiting === 'selectTo');
-  const showKey = preview && prefs.showConnections !== 'off';
+  // Hover odds come and go. Keep Clear above the dock throughout, so it never
+  // moves as the mouse reaches for it.
+  const hovering =
+    own && awaiting === 'selectTo' && attacksOnFirstPress(prefs.oneClickAttack, selectedBy);
+  const clearAbove = pendingAttack || shown || hovering;
+  const showKey = shown && prefs.showConnections !== 'off';
   const returnArea = group ? (pendingAttack?.to ?? source ?? group.ids[0]) : source;
   const clear = inspecting && (
     <button
@@ -184,30 +198,29 @@ export function GameOverlay(props) {
   return (
     <>
       <div className="tt-dock" data-rolling={rolling || undefined} data-acting={own || undefined}>
-        {preview ? (
+        {shown && <Forecast preview={shown} names={names} prefs={prefs} />}
+        {preview && (
+          <button
+            type="button"
+            aria-describedby="dw-forecast"
+            data-return-area={source}
+            className="tt-action tt-gold"
+            onClick={event => {
+              returnToBoard(event, preview.to);
+              controller.confirmAttack();
+            }}
+          >
+            <TableIcon name="roll" />
+            Roll dice
+          </button>
+        )}
+        {!shown && (
           <>
-            <Forecast preview={preview} names={names} prefs={prefs} />
-            <button
-              type="button"
-              aria-describedby="dw-forecast"
-              data-return-area={source}
-              className="tt-action tt-gold"
-              onClick={event => {
-                returnToBoard(event, preview.to);
-                controller.confirmAttack();
-              }}
-            >
-              <TableIcon name="roll" />
-              Roll dice
-            </button>
-          </>
-        ) : (
-          <>
-            {turnPrompt(props, rolling, noAttacks)}
+            {turnPrompt(props, rolling, noAttacks, selectedBy)}
             {rolling && <div className="tt-roll-zone" ref={rollRef} aria-hidden="true" />}
             {/* Keep Clear above the dock while inspecting a pending attack.
                 Otherwise a second tap on Clear would land on Roll dice. */}
-            {!pendingAttack && clear}
+            {!clearAbove && clear}
             {own && (!inspecting || pendingAttack) && awaiting && (
               <span className="tt-income">
                 <TableIcon name="roll" />
@@ -230,10 +243,10 @@ export function GameOverlay(props) {
           </button>
         )}
       </div>
-      {pendingAttack && (
+      {clearAbove && (
         <div className="tt-guide">
-          {showKey && preview.links.length > 0 && <span>Connected</span>}
-          {showKey && preview.newLinks.length > 0 && <span className="tt-bridge">If captured</span>}
+          {showKey && shown.links.length > 0 && <span>Connected</span>}
+          {showKey && shown.newLinks.length > 0 && <span className="tt-bridge">If captured</span>}
           {clear}
         </div>
       )}

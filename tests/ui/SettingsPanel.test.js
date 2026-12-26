@@ -83,6 +83,7 @@ it.each([
   ['Reduce motion', 'reducedMotion', 'System', 'On', 'on', 'system'],
   ['Board hints', 'boardHints', 'On', 'Off', 'off', 'on'],
   ['Show connections', 'showConnections', 'On', 'Off', 'off', 'on'],
+  ['One-click attack', 'oneClickAttack', 'Mouse', 'Off', 'off', 'mouse'],
   ['Reselect target to roll', 'rollOnReselect', 'On', 'Off', 'off', 'on'],
 ])(
   'round trips %s through the correct stored values',

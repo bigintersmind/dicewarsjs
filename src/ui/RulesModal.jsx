@@ -9,7 +9,12 @@ import {
   ReinforceFigure,
   TipsFigure,
 } from './rulesArt.jsx';
-import { BOARD_HINTS_LABEL, DICE_STYLE_LABEL, ROLL_ON_RESELECT_LABEL } from './SettingsPanel.jsx';
+import {
+  BOARD_HINTS_LABEL,
+  DICE_STYLE_LABEL,
+  ONE_CLICK_ATTACK_LABEL,
+  ROLL_ON_RESELECT_LABEL,
+} from './SettingsPanel.jsx';
 
 import { TableDialog } from './TableDialog.jsx';
 
@@ -24,9 +29,14 @@ const RULES_SECTIONS = [
   {
     id: 'attack',
     eyebrow: 'Attack',
-    heading: 'Preview before you roll',
+    heading: 'Check the odds, then attack',
     Figure: AttackFigure,
-    body: `Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and how many new dice you’d earn at turn end, before and after a capture. Choose another enemy to compare targets. By default, select the same target again or choose Roll dice to attack. Turn off “${ROLL_ON_RESELECT_LABEL}” in Settings to require the button.`,
+    body: `Pick one of your territories with at least 2 dice, then an adjacent enemy. The preview below the board shows your win chance and how many new dice you’d earn at turn end, before and after a capture.`,
+    bullets: [
+      'With a mouse, point at an enemy to see the preview and click to attack.',
+      'With touch or a keyboard, select an enemy to open the preview. Choose another to compare targets. Then select the same target again or choose Roll dice to attack.',
+      `Change “${ONE_CLICK_ATTACK_LABEL}” in Settings to always preview first, or to attack with one tap. Turn off “${ROLL_ON_RESELECT_LABEL}” to require the Roll dice button once a preview is open.`,
+    ],
   },
   {
     id: 'battle',

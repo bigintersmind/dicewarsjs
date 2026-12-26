@@ -424,7 +424,7 @@
 .tt-player {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1fr) 2.55em 2.8em;
+  grid-template-columns: minmax(0, 1fr) 2.55em 3.3em;
   align-items: center;
   padding-inline: 0.4em;
   border-radius: 0.5em;
@@ -438,7 +438,7 @@
 .tt-player.tt-label {
   flex: none;
   padding: 0 0.56em 1.2em;
-  grid-template-columns: minmax(0, 1fr) 3.55em 3.88em;
+  grid-template-columns: minmax(0, 1fr) 3.55em 4.58em;
 }
 .tt-player > :not(:first-child) {
   text-align: center;
@@ -453,6 +453,14 @@
 .tt-player .tt-stock {
   font: 780 1em var(--copy);
   color: var(--sub);
+}
+/* Rows spread out as players are knocked out, so the headings can end up far
+   from the numbers. The rule keeps Land and Stock apart on every row. */
+.tt-roster .tt-stock {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid var(--control);
 }
 .tt-player[aria-current] {
   background: color-mix(in srgb, var(--lilac) 13%, transparent);

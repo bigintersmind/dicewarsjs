@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { createPreferencesManager } from '../../src/store/PreferencesManager.js';
+import {
+  attacksOnFirstPress,
+  createPreferencesManager,
+} from '../../src/store/PreferencesManager.js';
 
 let warn;
 beforeEach(() => {
@@ -32,6 +35,7 @@ it('loads valid saved settings only, falling back to the defaults for stale or i
     muted: true,
     boardHints: 'on',
     showConnections: 'on',
+    oneClickAttack: 'mouse',
     rollOnReselect: 'on',
     playedBefore: false,
   });
@@ -49,6 +53,27 @@ it.each(['stacks', 'angled', 'face-on'])(
     prefs.destroy();
   }
 );
+
+it.each([
+  [{ rollOnReselect: 'off' }, 'off'],
+  [{ rollOnReselect: 'off', oneClickAttack: 'mouse' }, 'mouse'],
+  [{ rollOnReselect: 'on' }, 'mouse'],
+])('keeps asking for Roll dice only if the player chose that before: %o', (saved, expected) => {
+  localStorage.setItem('dicewars_prefs', JSON.stringify(saved));
+  const prefs = createPreferencesManager();
+  expect(prefs.get('oneClickAttack')).toBe(expected);
+  prefs.destroy();
+});
+
+it.each([
+  [undefined, true, false, false],
+  ['mouse', true, false, false],
+  ['on', true, true, false],
+  ['off', false, false, false],
+])('attacks on the first press with %s: mouse %s, touch %s, keyboard %s', (mode, ...expected) => {
+  const inputs = ['mouse', 'touch', undefined];
+  expect(inputs.map(input => attacksOnFirstPress(mode, input))).toEqual(expected);
+});
 
 it('round-trips all dice styles and board switches through localStorage', () => {
   const prefs = createPreferencesManager();
@@ -87,6 +112,7 @@ it('rejects unknown keys and invalid settings without notifying or persisting', 
     ['diceDisplayMode', 'hex'],
     ['boardHints', 'auto'],
     ['showConnections', false],
+    ['oneClickAttack', 'touch'],
     ['rollOnReselect', null],
     ['playedBefore', 'yes'],
   ]) {

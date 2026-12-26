@@ -16,6 +16,8 @@ export const DEFAULTS = {
   boardHints: 'on', // 'on' | 'off'
   // Applies only to attack previews. Inspecting the largest group always shows its links.
   showConnections: 'on', // 'on' | 'off'
+  // Whether the first press on a target attacks. Keyboard activation always previews.
+  oneClickAttack: 'mouse', // 'mouse' | 'on' | 'off'
   rollOnReselect: 'on', // 'on' | 'off'
   // Not a setting. Until the player finishes a game, boards are picked so they move first.
   playedBefore: false,
@@ -32,9 +34,19 @@ const VALIDATORS = {
   muted: v => typeof v === 'boolean',
   boardHints: isOnOff,
   showConnections: isOnOff,
+  oneClickAttack: v => v === 'mouse' || isOnOff(v),
   rollOnReselect: isOnOff,
   playedBefore: v => typeof v === 'boolean',
 };
+
+/**
+ * Mouse players can hover for the odds, so by default only they skip the preview.
+ * @param {string} mode - The oneClickAttack preference
+ * @param {string} [pointerType] - From the pointer event. Keyboard activation has none.
+ */
+export function attacksOnFirstPress(mode = DEFAULTS.oneClickAttack, pointerType) {
+  return mode === 'on' ? Boolean(pointerType) : mode === 'mouse' && pointerType === 'mouse';
+}
 
 function isKnown(key) {
   if (Object.hasOwn(DEFAULTS, key)) return true;
@@ -54,6 +66,10 @@ export function createPreferencesManager() {
       // Only merge known keys with valid values to avoid stale/invalid data
       for (const key of Object.keys(DEFAULTS)) {
         if (VALIDATORS[key](parsed[key])) prefs[key] = parsed[key];
+      }
+      // Before one-click attacks, this asked for the Roll dice button every time. Keep that.
+      if (parsed.rollOnReselect === 'off' && parsed.oneClickAttack === undefined) {
+        prefs.oneClickAttack = 'off';
       }
     }
   } catch (err) {

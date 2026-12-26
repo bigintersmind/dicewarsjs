@@ -69,6 +69,7 @@ function makeRenderer() {
       hexGrid.focus = null;
       hexGrid.candidates = null;
     }),
+    clearTargetHighlight: vi.fn(),
     clearSelectionHighlights: vi.fn(() => {
       hexGrid.candidates = null;
     }),
@@ -707,6 +708,71 @@ describe('choosing an attack', () => {
     controller.confirmAttack();
     expect(state().attackPreview).toBe(pending);
     expect(applyAction).not.toHaveBeenCalled();
+  });
+
+  describe('one-click attacks', () => {
+    const source = () => controller.handleTerritoryClick(1, 'mouse');
+
+    it('attacks on the first mouse press, and still previews for touch and the keyboard', async () => {
+      await play();
+      for (const pointerType of ['touch', undefined]) {
+        controller.handleTerritoryClick(1, pointerType);
+        controller.handleTerritoryClick(2, pointerType);
+        expect(state().attackPreview).toMatchObject({ from: 1, to: 2 });
+        expect(applyAction).not.toHaveBeenCalled();
+        controller.cancelSelection();
+      }
+      source();
+      await controller.handleTerritoryClick(2, 'mouse');
+      expect(applyAction).toHaveBeenCalledOnce();
+      expect(applyAction.mock.calls[0][1]).toMatchObject({ from: 1, to: 2 });
+    });
+
+    it.each([
+      ['off', 'mouse', 0],
+      ['on', 'touch', 1],
+    ])('follows the setting: %s with %s', async (oneClickAttack, pointerType, attacks) => {
+      store.setState({ preferences: { oneClickAttack } });
+      await play();
+      controller.handleTerritoryClick(1, pointerType);
+      controller.hoverTerritory(2, 'mouse');
+      expect(Boolean(state().hoverPreview)).toBe(oneClickAttack === 'on');
+      await controller.handleTerritoryClick(2, pointerType);
+      expect(applyAction).toHaveBeenCalledTimes(attacks);
+    });
+
+    it('shows odds for legal targets only and clears them with the pointer', async () => {
+      await play();
+      controller.hoverTerritory(2, 'mouse');
+      expect(state().hoverPreview).toBeNull();
+      source();
+      controller.hoverTerritory(2, 'mouse');
+      const shown = state().hoverPreview;
+      expect(shown).toMatchObject({ from: 1, to: 2 });
+      expect(state()).toMatchObject({ attackPreview: null, selectedTo: null });
+      controller.hoverTerritory(2, 'mouse');
+      expect(state().hoverPreview).toBe(shown);
+      controller.hoverTerritory(3, 'mouse');
+      expect(state().hoverPreview).toBeNull();
+      controller.hoverTerritory(2, 'mouse');
+      controller.toggleLargestGroup();
+      expect(state().hoverPreview).toBeNull();
+      controller.hoverTerritory(2, 'mouse');
+      expect(state().hoverPreview).toBeNull();
+      expect(applyAction).not.toHaveBeenCalled();
+    });
+
+    it('leaves an open preview in charge, and cannot attack from behind Settings', async () => {
+      await play();
+      const pending = preview();
+      controller.hoverTerritory(2, 'mouse');
+      expect(state()).toMatchObject({ attackPreview: pending, hoverPreview: null });
+      controller.cancelSelection();
+      source();
+      store.setState({ settingsOpen: true });
+      controller.handleTerritoryClick(2, 'mouse');
+      expect(applyAction).not.toHaveBeenCalled();
+    });
   });
 
   it('honors button-only confirmation and redraws hints when re-enabled', async () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createCanvasPointerDown } from '../../src/controller/canvasPointer.js';
+import { createCanvasHover, createCanvasPointerDown } from '../../src/controller/canvasPointer.js';
 import { createGameController } from '../../src/controller/GameController.js';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { makeGameState } from '../ui/fixtures.js';
@@ -20,7 +20,7 @@ function press(deps, { button = 0, isPrimary = true } = {}) {
     clientY: 99,
     cancelable: true,
   });
-  Object.assign(event, { isPrimary });
+  Object.assign(event, { isPrimary, pointerType: 'mouse' });
   createCanvasPointerDown(deps)(event);
   return event;
 }
@@ -31,14 +31,14 @@ it.each([true, false])('preserves keyboard focus only when it moved (%s)', focus
   expect(deps.renderer.hitTest).toHaveBeenCalledExactlyOnceWith(42, 99);
   expect(deps.keyboard.focusFromPointer).toHaveBeenCalledWith(5);
   expect(event.defaultPrevented).toBe(focusMoved);
-  expect(deps.controller.handleTerritoryClick).toHaveBeenCalledWith(5);
+  expect(deps.controller.handleTerritoryClick).toHaveBeenCalledWith(5, 'mouse');
 });
 
 it('forwards water to cancel a selection without moving the keyboard cursor', () => {
   const deps = makeDeps({ areaId: 0, focusMoved: true });
   expect(press(deps).defaultPrevented).toBe(false);
   expect(deps.keyboard.focusFromPointer).not.toHaveBeenCalled();
-  expect(deps.controller.handleTerritoryClick).toHaveBeenCalledWith(0);
+  expect(deps.controller.handleTerritoryClick).toHaveBeenCalledWith(0, 'mouse');
 });
 
 it('ignores extra buttons, secondary pointers and missing renderers', () => {
@@ -50,6 +50,32 @@ it('ignores extra buttons, secondary pointers and missing renderers', () => {
   expect(deps.renderer.hitTest).not.toHaveBeenCalled();
   expect(deps.keyboard.focusFromPointer).not.toHaveBeenCalled();
   expect(deps.controller.handleTerritoryClick).not.toHaveBeenCalled();
+});
+
+describe('hovering over the board', () => {
+  function hover(type, pointerType, awaitingInput = 'selectTo') {
+    const deps = { ...makeDeps(), store: { getState: () => ({ awaitingInput }) } };
+    deps.controller.hoverTerritory = vi.fn();
+    const event = new MouseEvent(type, { clientX: 42, clientY: 99 });
+    createCanvasHover(deps)(Object.assign(event, { pointerType }));
+    return deps;
+  }
+
+  it('reports the territory under the mouse, and none after it leaves', () => {
+    expect(hover('pointermove', 'mouse').controller.hoverTerritory).toHaveBeenCalledWith(
+      5,
+      'mouse'
+    );
+    expect(hover('pointerleave', 'mouse').controller.hoverTerritory).toHaveBeenCalledWith(
+      0,
+      'mouse'
+    );
+  });
+
+  it('skips touch, and hit testing while there is no target to choose', () => {
+    expect(hover('pointermove', 'touch').controller.hoverTerritory).not.toHaveBeenCalled();
+    expect(hover('pointermove', 'mouse', 'selectFrom').renderer.hitTest).not.toHaveBeenCalled();
+  });
 });
 
 describe('touching the board', () => {
@@ -75,7 +101,7 @@ describe('touching the board', () => {
     expect(activate).not.toHaveBeenCalled();
     touch('pointermove', { x: 44 });
     touch('pointerup', { x: 45 });
-    expect(activate).toHaveBeenCalledExactlyOnceWith(5);
+    expect(activate).toHaveBeenCalledExactlyOnceWith(5, 'touch');
     touch('pointerdown');
     touch('pointerup');
     expect(activate).toHaveBeenCalledTimes(2);
@@ -120,7 +146,7 @@ describe('touching the board', () => {
     expect(activate).not.toHaveBeenCalled();
     touch('pointerdown');
     touch('pointerup');
-    expect(activate).toHaveBeenCalledExactlyOnceWith(5);
+    expect(activate).toHaveBeenCalledExactlyOnceWith(5, 'touch');
   });
 
   it('ignores a swipe even if the finger comes back to the same place', () => {
@@ -142,7 +168,7 @@ describe('touching the board', () => {
     expect(activate).not.toHaveBeenCalled();
     touch('pointerdown');
     touch('pointerup');
-    expect(activate).toHaveBeenCalledExactlyOnceWith(5);
+    expect(activate).toHaveBeenCalledExactlyOnceWith(5, 'touch');
   });
 
   it('never spends a new preview or turn on a release from the previous one', () => {

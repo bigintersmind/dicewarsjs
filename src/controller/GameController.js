@@ -31,6 +31,7 @@ import {
   saveDailySubmission,
 } from '../store/dailyRecords.js';
 import { clearDailyPending, saveDailyPending } from '../store/dailyPending.js';
+import { attacksOnFirstPress } from '../store/PreferencesManager.js';
 import { canRescoreDaily } from '../store/dailyRescore.js';
 import {
   isFinalRejection,
@@ -506,6 +507,13 @@ export function createGameController(store, renderer, soundManager, preferencesM
     return value !== 'off';
   }
 
+  function attacksAtOnce(storeState, pointerType) {
+    const mode = preferencesManager
+      ? preferencesManager.get('oneClickAttack')
+      : storeState.preferences?.oneClickAttack;
+    return attacksOnFirstPress(mode, pointerType);
+  }
+
   /** Get the visible hints from this turn's legal moves, or null when hidden. */
   function computeCandidateAreas(storeState, moves) {
     if (!moves || storeState.supplyGroup || !boardOptionEnabled(storeState, 'boardHints'))
@@ -612,7 +620,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
       const group = getLargestGroup(s.gameState.areas, s.humanPlayerIndex);
       if (!group.ids.length) return false;
       renderer?.hexGrid?.clearSelectionHighlights();
-      store.setState({ supplyGroup: group });
+      store.setState({ supplyGroup: group, hoverPreview: null });
     }
     refreshCandidateHighlights();
     return true;
@@ -642,10 +650,35 @@ export function createGameController(store, renderer, soundManager, preferencesM
   }
 
   /**
-   * Choose a source, preview a target or confirm the current preview.
-   * @param {number} areaId - Territory under the pointer, or 0 for water.
+   * Show the odds for a target that one click would attack. Selects nothing.
+   * A preview already open, from touch or the keyboard, stays in charge.
+   * @param {number} areaId - Territory under the pointer, or 0 for none.
+   * @param {string} pointerType
    */
-  function handleTerritoryClick(areaId) {
+  function hoverTerritory(areaId, pointerType) {
+    const s = store.getState();
+    const canPreview =
+      areaId > 0 &&
+      canUseBoard(s) &&
+      s.awaitingInput === 'selectTo' &&
+      !s.attackPreview &&
+      !s.supplyGroup &&
+      !s.settingsOpen &&
+      attacksAtOnce(s, pointerType);
+    if (canPreview && s.hoverPreview?.to === areaId) return;
+    const hoverPreview = canPreview ? getAttackPreview(s.gameState, s.selectedFrom, areaId) : null;
+    if (!hoverPreview && !s.hoverPreview) return;
+    store.setState({ hoverPreview });
+    if (hoverPreview) renderer?.hexGrid?.setHighlight('to', areaId);
+    else renderer?.hexGrid?.clearTargetHighlight();
+  }
+
+  /**
+   * Choose a source, then preview or attack a target.
+   * @param {number} areaId - Territory under the pointer, or 0 for water.
+   * @param {string} [pointerType] - Omitted for keyboard activation.
+   */
+  function handleTerritoryClick(areaId, pointerType) {
     if (areaId === 0) {
       cancelSelection();
       return;
@@ -668,14 +701,20 @@ export function createGameController(store, renderer, soundManager, preferencesM
         rejectPress({ areaId, reason: area.dice > 1 ? 'noEnemyNeighbor' : 'oneDie' });
         return;
       }
-      store.setState({ ...EMPTY_SELECTION, selectedFrom: areaId, awaitingInput: 'selectTo' });
+      store.setState({
+        ...EMPTY_SELECTION,
+        selectedFrom: areaId,
+        selectedBy: pointerType ?? null,
+        awaitingInput: 'selectTo',
+      });
       renderer?.hexGrid?.clearSelectionHighlights();
       renderer?.hexGrid?.setHighlight('from', areaId);
       refreshCandidateHighlights(moves);
     } else {
       if (s.awaitingInput !== 'selectTo') return;
+      const atOnce = attacksAtOnce(s, pointerType);
       if (areaId === s.selectedTo) {
-        if (boardOptionEnabled(s, 'rollOnReselect')) return confirmAttack();
+        if (atOnce || boardOptionEnabled(s, 'rollOnReselect')) return confirmAttack();
         return;
       }
       const preview = getAttackPreview(state, s.selectedFrom, areaId);
@@ -684,8 +723,10 @@ export function createGameController(store, renderer, soundManager, preferencesM
         return;
       }
       previewBoards.set(preview, state);
-      store.setState({ selectedTo: areaId, attackPreview: preview });
+      store.setState({ selectedTo: areaId, attackPreview: preview, hoverPreview: null });
       renderer?.hexGrid?.setHighlight('to', areaId);
+      // With another target's preview open, this press only switches to the new odds.
+      if (atOnce && !s.attackPreview && !s.settingsOpen) return confirmAttack();
     }
     soundManager?.play('click');
   }
@@ -1161,6 +1202,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     goToOnlineLeaderboard: () => openMenu('onlineLeaderboard'),
     goToReplay,
     handleTerritoryClick,
+    hoverTerritory,
     confirmAttack,
     toggleLargestGroup,
     cancelSelection,

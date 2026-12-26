@@ -206,6 +206,20 @@ describe('daily standings', () => {
     }
   );
 
+  it('opens the full standings above the daily dialog and closes back to it', async () => {
+    fetchDailyLeaderboard.mockResolvedValue(page);
+    openDaily();
+    await flush();
+    click([...dialog().querySelectorAll('button')].find(b => b.textContent === 'Full standings'));
+    await flush();
+    const standings = find('dialog[aria-label="Daily standings"]');
+    expect(standings.open).toBe(true);
+    expect(standings.textContent).toContain('DEE');
+    click(find('[aria-label="Close Daily standings"]'));
+    expect(find('dialog[aria-label="Daily standings"]')).toBeNull();
+    expect(dialog()).toBeTruthy();
+  });
+
   it('ignores late responses from yesterday after midnight', async () => {
     let finishYesterday;
     const yesterday = new Promise(resolve => {

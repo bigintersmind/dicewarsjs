@@ -142,7 +142,7 @@ export function OnlineLeaderboardScreen({ onViewReplay, colorBlind }) {
   const matches = data?.replays?.length > 0 && Boolean(onViewReplay);
 
   return (
-    <MenuScreen title="Leaderboard" subtitle={subtitle}>
+    <MenuScreen title="Bot leaderboard" subtitle={subtitle}>
       {data ? (
         <div className={matches ? 'lb-layout' : 'lb-solo'}>
           <Standings data={data} colorBlind={colorBlind} />

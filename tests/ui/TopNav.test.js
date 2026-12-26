@@ -33,7 +33,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const hubs = ['Arena', 'Tournament', 'Leaderboard'];
+const hubs = ['Arena', 'Tournament', 'Bot leaderboard'];
 const waitForTitle = label =>
   vi.waitFor(() => expect(host.querySelector('h1')?.textContent).toBe(label), { timeout: 5000 });
 
@@ -62,8 +62,8 @@ it('loads the competition UI on demand and keeps navigation and focus when switc
   expect(nav.querySelector('[aria-current="page"]')).toBe(button('Tournament'));
   expect(controller.goToTournament).toHaveBeenCalledOnce();
 
-  click(button('Leaderboard'));
-  await waitForTitle('Leaderboard');
+  click(button('Bot leaderboard'));
+  await waitForTitle('Bot leaderboard');
   expect(controller.goToOnlineLeaderboard).toHaveBeenCalledOnce();
   expect(rail()).toBe(nav);
   const guide = host.querySelector('a.hub-guide');

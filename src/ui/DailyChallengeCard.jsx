@@ -13,6 +13,7 @@ import { DAILY_STORAGE_KEY, readDailyRecord } from '../store/dailyRecords.js';
 import { DAILY_PENDING_KEY, readDailyPending } from '../store/dailyPending.js';
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
+import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
 import './dailyChallenge.css';
@@ -121,6 +122,7 @@ function readBoard(date = dailyDate()) {
  */
 export function DailyChallengeCard({ onStart, onPost }) {
   const [open, setOpen] = useState(false);
+  const [standings, setStandings] = useState(false);
   const [pending, setPending] = useState(null);
   const [{ date, record, available, streak }, setBoard] = useState(readBoard);
 
@@ -242,11 +244,24 @@ export function DailyChallengeCard({ onStart, onPost }) {
             )}
             {/* Reserve the leaderboard slot so the action stays put while loading. */}
             {isLeaderboardEnabled() && (
-              <div className="dw-daily-board">{page && <DailyStandings page={page} />}</div>
+              <>
+                <div className="dw-daily-board">{page && <DailyStandings page={page} />}</div>
+                <button
+                  type="button"
+                  className="tt-button tt-small daily-all"
+                  aria-haspopup="dialog"
+                  onClick={() => setStandings(true)}
+                >
+                  <TableIcon name="podium" />
+                  Full standings
+                </button>
+              </>
             )}
           </div>
         </SetupDialog>
       )}
+      {/* A second modal above the first. Closing it returns focus to its button. */}
+      {standings && <DailyStandingsDialog onClose={() => setStandings(false)} />}
     </section>
   );
 }

@@ -108,7 +108,7 @@
   font: 400 1.25em / 1.1 var(--display);
 }
 /* Match the result card: .dw-home button sets the copy font. */
-.home-daily .daily-post .dw-share-btn {
+.home-daily :is(.daily-post .dw-share-btn, .daily-all) {
   font-family: var(--display);
 }
 .home-daily .dw-daily-board {
@@ -116,6 +116,9 @@
   padding-top: 0.7em;
   color: var(--sub);
   font-size: 0.95em;
+}
+.home-daily .daily-all {
+  justify-self: start;
 }
 .home-daily .dw-daily-board:not(:empty) {
   border-top: 1px solid var(--line);

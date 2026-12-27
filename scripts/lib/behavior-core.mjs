@@ -7,6 +7,8 @@ import { DEFAULT_MAX_TURNS } from '../../src/arena/matchRunner.js';
 // Windows are player-turns, including the turn that wins the game.
 export const NEAR_CAP_WINDOW = 50;
 export const LATE_WINDOW = 50;
+// An idle turn counts as waiting, not stalling, if this seat kills within its next two turns.
+export const KILL_WAIT_TURNS = 2;
 
 export function makeCapture(playerIndex) {
   const capture = {
@@ -20,6 +22,7 @@ export function makeCapture(playerIndex) {
     eliminatedAtTurn: null,
     zeroAttackTurns: 0,
     attacksByTurn: [],
+    killsByTurn: [],
   };
 
   // Older callers supply steps instead of the attack count now available onTurn.
@@ -34,6 +37,7 @@ export function makeCapture(playerIndex) {
   const territory = [];
   const oneTerrStreak = [];
   function onTurn(turn, { players }, actor, attacks = stepAttacks) {
+    const killsBefore = capture.kills;
     for (const { id, eliminated, territoryCount } of players) {
       if (territory[id] === null) continue;
       if (!eliminated) {
@@ -59,6 +63,7 @@ export function makeCapture(playerIndex) {
     capture.dice.push(me.diceCount);
     capture.largestGroup.push(me.largestGroup);
     capture.attacksByTurn.push({ turn, attacks: attacks ?? 0 });
+    capture.killsByTurn.push(capture.kills - killsBefore);
     if (attacks === 0) capture.zeroAttackTurns++;
     stepAttacks = undefined;
   }
@@ -81,11 +86,16 @@ export function profileGameFromCapture(result, playerIndex, capture, maxTurns = 
     dice,
     largestGroup,
     attacksByTurn,
+    killsByTurn,
     killVictims,
     kills,
     eliminatedAtTurn,
   } = capture;
-  if ([territory, dice, largestGroup, attacksByTurn].some(xs => xs.length !== activeTurns)) {
+  if (
+    [territory, dice, largestGroup, attacksByTurn, killsByTurn].some(
+      xs => xs.length !== activeTurns
+    )
+  ) {
     throw new Error(
       `profileGameFromCapture: misaligned capture arrays for seat ${playerIndex} (activeTurns=${activeTurns})`
     );
@@ -102,6 +112,9 @@ export function profileGameFromCapture(result, playerIndex, capture, maxTurns = 
   const victimField = field => killVictims.map(k => k[field]).filter(Number.isFinite);
   const victimTerrs = victimField('victimTerr');
   const lateTurns = attacksByTurn.filter(t => t.turn >= maxTurns - LATE_WINDOW);
+  const stalled = attacksByTurn.filter(
+    (t, i) => !t.attacks && !killsByTurn.slice(i + 1, i + 1 + KILL_WAIT_TURNS).some(Boolean)
+  );
   const aggression = turns => mean(turns.map(t => t.attacks));
   return {
     won,
@@ -117,6 +130,7 @@ export function profileGameFromCapture(result, playerIndex, capture, maxTurns = 
     kills,
     survivalTurn: eliminatedAtTurn ?? result.turnCount,
     zeroAttackTurnFrac: perTurn(capture.zeroAttackTurns),
+    stallTurnFrac: perTurn(stalled.length),
     truncated: Number(result.winner === null),
     nearCapDeath: Number(
       eliminatedAtTurn != null && eliminatedAtTurn >= maxTurns - NEAR_CAP_WINDOW
@@ -142,6 +156,7 @@ export const AXES = [
   'turnsToWin',
   'survivalTurn',
   'zeroAttackTurnFrac',
+  'stallTurnFrac',
   'avgPlacement',
   'truncationRate',
   'nearCapDeathRate',

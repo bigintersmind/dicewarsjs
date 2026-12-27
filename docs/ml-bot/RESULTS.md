@@ -1563,3 +1563,32 @@ about its own choices. The analysis scripts were one-offs and are not in the rep
 
 **Consequence.** No change. Pressing the bigger rival is sound play, and altering it would need a
 retrain.
+
+## D-36 groundwork — kill-credit timing and today's passivity baseline · 2026-12-27
+
+**Timing.** The old and new timing were tracked side by side on the same 1,198 games. The learner
+sampled moves from the shipped Conqueror (seats 0 and 3) or v2 Survivor (seats 0 and 5) against
+Lookahead, Strategist, Expectimax, BC, Defensive and Default, with seeds 9000 to 9299 per setup.
+Kills were read from the engine state, independently of the tracker.
+
+| Measure                               | Before    | D-36         |
+| ------------------------------------- | --------- | ------------ |
+| Learner kills                         | 2,188     | 2,188        |
+| Bounties paid                         | 2,188     | 2,188        |
+| Paid on the attack that made the kill | 608 (28%) | 2,188 (100%) |
+
+`deltaTerritory` matched on every frame. No network was trained.
+
+**Passivity.** 10×30×6 in the §10.3 field (1,800 games per bot, 0 quarantined), paired against
+Conqueror, on `0c5b28d` plus the D-36 patch:
+
+| Bot         | winPct     | kills       | zeroAttackTurnFrac Δ [CI] | stallTurnFrac Δ [CI]    |
+| ----------- | ---------- | ----------- | ------------------------- | ----------------------- |
+| Conqueror   | 48.9 ± 2.7 | 1.47 ± 0.08 | (control, 0.202)          | (control, 0.194)        |
+| v2 Survivor | 53.8 ± 1.6 | 1.59 ± 0.04 | +0.068 [0.060, 0.077]     | +0.065 [0.057, 0.073]   |
+| Lookahead   | 34.3 ± 1.3 | 1.57 ± 0.05 | +0.065 [0.053, 0.077]     | +0.048 [0.035, 0.061]   |
+| Blitz       | 50.1 ± 2.2 | 1.57 ± 0.07 | −0.101 [−0.110, −0.092]   | −0.098 [−0.106, −0.089] |
+
+The D-30 limit of +0.05 fires on two shipped bots. The scavenge and clock-hack panels stay clear for
+all three. Survivor's 15% kills bar is now +0.24, so D-36 keeps the higher +0.26. Win rates differ
+from July (Survivor 65.9, Lookahead 26.5), so compare only within one session.

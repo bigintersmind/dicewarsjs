@@ -151,7 +151,11 @@ export function makeShapedEmission({ shapingTracker, maxAreas, learnerSeat }) {
 
   return {
     onStart: state => shapingTracker?.reset(state),
-    decisionFrame: (encoded, state) => frame(encoded, state, state.myPlayer),
+    decisionFrame(encoded, state) {
+      // Opponents' turns are already recorded, so a new casualty here is the learner's last attack.
+      shapingTracker?.recordTurn(state, state.myPlayer);
+      return frame(encoded, state, state.myPlayer);
+    },
     terminalFrame: (encoded, state, meta) => frame(encoded, state, learnerSeat, meta),
     wrapOnTurn(failIfLost) {
       if (!shapingTracker) return failIfLost;

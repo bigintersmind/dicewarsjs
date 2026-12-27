@@ -21,6 +21,19 @@ Entry template:
 
 ---
 
+## 2026-12-27 — Predator retry prepared: kill credit now lands on the killing attack (D-36)
+
+**Phase** Personas · **Who** Claude (change and plan), Ivan (approval)
+
+The frame-level fix D-33 asked for was not in the code. The env-server now records eliminations at
+each learner decision, and `behavior:profile` reports `stallTurnFrac`. Re-measuring the innocents
+showed that the old +0.05 passivity limit fires on the shipped Survivor and Lookahead, so D-36 uses
++0.08. Numbers in RESULTS, criteria in D-36, commands in RUNBOOK §8g.
+
+**Next** Ivan launches the two 1M arms on shodan. Nothing has been trained yet.
+
+---
+
 ## 2026-12-25 — Why the Epic bots attack Survivor less
 
 **Phase** Maintenance · **Who** Claude

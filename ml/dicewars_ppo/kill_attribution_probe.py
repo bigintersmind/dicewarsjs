@@ -34,6 +34,10 @@ Pure functions (GAE / detection / re-timing / metrics) are torch-free and unit-t
 ``ml/tests/test_kill_attribution_probe.py``; torch/sb3 imports live inside ``collect_rollouts``
 / ``main`` so importing this module stays light.
 
+Since [D-36] the env-server pays each bounty on the killing action itself. Steps 1-4 describe the
+earlier timing. On today's wire every lag must be 0 and the two columns must match, whichever
+checkpoint is replayed, so the probe now serves as the pre-launch check for bounty runs.
+
 Usage (from ``ml/``, venv active)::
 
     python -m dicewars_ppo.kill_attribution_probe \

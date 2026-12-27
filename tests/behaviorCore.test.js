@@ -112,6 +112,7 @@ describe('post-turn behavior capture', () => {
       kills: 3,
       survivalTurn: 13,
       zeroAttackTurnFrac: 0.5,
+      stallTurnFrac: 0,
       truncated: 0,
       nearCapDeath: 0,
       lateGameAggressionSpike: 2.5,
@@ -146,6 +147,17 @@ describe('post-turn behavior capture', () => {
     expect(profileGameFromCapture(loss, 0, capture, 56).nearCapDeath).toBe(0);
   });
 
+  it('separates idle turns that lead to a kill from stalling', () => {
+    const { capture, onTurn } = makeCapture(0);
+    onTurn(1, board(3, 3), 0, 0); // three turns before the kill: stalling
+    onTurn(2, board(3, 3), 0, 0); // two turns before: waiting
+    onTurn(3, board(3, 3), 0, 1);
+    onTurn(4, board(6, 0), 0, 2);
+    onTurn(5, board(6, 0), 0, 0); // nothing follows: stalling
+    const profile = profileGameFromCapture(result(null, 5, 3, 3), 0, capture);
+    expect(profile).toMatchObject({ kills: 1, zeroAttackTurnFrac: 3 / 5, stallTurnFrac: 2 / 5 });
+  });
+
   it('keeps sparse axes null and gives each eligible game one vote in a run', () => {
     const empty = profileGameFromCapture(result(null, 500), 0, makeCapture(0).capture);
     expect(empty).toMatchObject({
@@ -154,6 +166,7 @@ describe('post-turn behavior capture', () => {
       aggression: null,
       captureEfficiency: null,
       zeroAttackTurnFrac: null,
+      stallTurnFrac: null,
       avgDiceReserve: null,
       avgTerritory: null,
       dicePerTerritory: null,

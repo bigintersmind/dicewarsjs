@@ -160,6 +160,11 @@ turns and adds nothing over the turn-normalized axis. Derive on demand if ever n
 > perRun **axis-set drift** across reports, so a pre-§10.3 report can't silently pair as "no data"
 > even under `--allow-sha-drift`.
 
+> **Added 2026-12-27 (D-36) — `stallTurnFrac`.** The share of the bot's turns with no attack and no
+> kill by it in its next `KILL_WAIT_TURNS = 2` turns. Read it beside `zeroAttackTurnFrac`, which also
+> counts turns spent waiting for a kill. It is descriptive: no signature, separation or panel uses it.
+> Reports made before this axis cannot pair with newer ones.
+
 > **Added 2026-07-06 (#126) — the §10.3 scavenge tripwire panel, as built.** The cluster is gated
 > mechanically, superseding #123's descriptive-only panel (reconciled maintainer ruling — tripwires
 > ARE the pre-committed §10.8 Predator kill condition, with thresholds calibrated from innocent-bot

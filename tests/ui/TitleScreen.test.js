@@ -108,7 +108,7 @@ it('offers one active choice per group and starts with the forgiving defaults', 
 });
 
 it.each([
-  [2, 'Hard', 'Small', 20, 'Classic', false],
+  [2, 'Hard', 'Small', 20, 'Skilled', false],
   [8, 'Epic', 'Large', 48, 'Strongest', true],
 ])(
   'previews the selected %i-player %s setup',

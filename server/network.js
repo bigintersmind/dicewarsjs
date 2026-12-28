@@ -2,7 +2,7 @@
  * The address to count a caller by. An IPv6 connection usually gets a whole /64 network and can use
  * any address in it, so the network counts as one caller. An IPv4 address stands for itself.
  *
- * Both Workers bundle this file. Deploy both after changing it.
+ * All three Workers bundle this file. Deploy each of them after changing it.
  */
 export function networkOf(address) {
   // No public IPv6 address starts with "::". Loopback does, and so does ::ffff:203.0.113.7, which

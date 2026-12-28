@@ -39,6 +39,8 @@ Names follow the leaderboard's rules and blocklist. `nameKey` treats "Dice King"
 | Codes in total                  | 1,000 a UTC day |
 | Tries per code                  | 3               |
 
+An IPv6 caller counts as its whole `/64` network (`server/network.js`), because one connection can usually use any address in it.
+
 Someone can use up another person's eight codes for a day. Google sign-in and existing sessions still work for them. A cron trigger at 03:37 UTC deletes expired sessions, codes and counts.
 
 ## Set up

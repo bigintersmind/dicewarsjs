@@ -213,6 +213,7 @@ describe('names', () => {
     ['too long', 'a'.repeat(17), 'name_rejected'],
     ['not a string', 7, 'name_rejected'],
     ['reserved', 'Admin', 'name_blocked'],
+    ['a web address', 'evil com', 'name_url'],
   ])('refuses a name that is %s', async (_, name, error) => {
     const player = browser();
     await player.signIn('ann@example.com');
@@ -436,6 +437,21 @@ describe('requests', () => {
       error: 'rate_limited',
     });
     expect(limit).toHaveBeenCalledWith({ key: '203.0.113.7' });
+  });
+
+  it('counts an IPv6 network as one address', async () => {
+    const codes = (email, address) => browser({ address }).post('/auth/code', { email });
+    for (let i = 0; i < MAX_CODES_PER_ADDRESS; i++) {
+      expect((await codes(`p${i}@example.com`, `2001:db8:1:2::${i + 1}`)).status).toBe(200);
+    }
+    expect(new Set(limit.mock.calls.map(([{ key }]) => key))).toEqual(
+      new Set(['2001:db8:1:2::/64'])
+    );
+    expect(await codes('new@example.com', '2001:db8:1:2:ffff::1')).toMatchObject({
+      status: 429,
+      error: 'too_many_codes',
+    });
+    expect((await codes('new@example.com', '2001:db8:1:3::1')).status).toBe(200);
   });
 
   it('answers 503 without its secret or its database', async () => {

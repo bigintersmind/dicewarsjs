@@ -1,6 +1,7 @@
+import { networkOf } from '../../network.js';
 import { CODE_MINUTES, createAuth, isGoogleEnabled } from './auth.js';
 import { chargeCode, isNameTaken, pruneExpired } from './db.js';
-import { isBlockedName, nameKey, normalizeName } from './names.js';
+import { isBlockedName, isWebAddress, nameKey, normalizeName } from './names.js';
 
 // This is the entry module, so export only handlers and functions. The Workers
 // runtime refuses to start a Worker whose entry module exports a plain value.
@@ -213,6 +214,9 @@ async function prepareName(context) {
   if (isBlockedName(name)) {
     throw new Refusal(400, 'name_blocked', 'That name is not available. Pick another.');
   }
+  if (isWebAddress(name)) {
+    throw new Refusal(400, 'name_url', "Names can't be web addresses. Pick another.");
+  }
   context.userId = session.user.id;
   await recoverName(context, { name });
   return { name };
@@ -280,7 +284,7 @@ function json(cors, status, payload) {
 }
 
 function clientAddress(request) {
-  return request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  return networkOf(request.headers.get('CF-Connecting-IP') ?? 'unknown');
 }
 
 function utcDay(date) {

@@ -1,5 +1,9 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
+import { createReplayFromActions } from '../../src/arena/replayFormat.js';
+import { DEFAULT_DICE_PER_AREA } from '../../src/engine/constants.js';
+import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
+import { MAP_SIZE_PRESETS } from '../../src/utils/config.js';
 
 // Call at suite scope. Focus and keyboard events require an attached tree.
 export function uiHost() {
@@ -19,6 +23,16 @@ export function press(key, options) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
   act(() => document.activeElement.dispatchEvent(event));
   return event;
+}
+
+/** The first turn of a daily board, in the shape fetchDailyReplay returns. */
+export function dailyRecording(date, { name, turns }) {
+  const { seed, playerCount, mapSize } = createDailyChallenge(date);
+  return createReplayFromActions(
+    [{ type: 'END_TURN' }],
+    { ...MAP_SIZE_PRESETS[mapSize], seed, playerCount, dicePerArea: DEFAULT_DICE_PER_AREA },
+    { bots: [name, 'Balanced AI', 'Balanced AI', 'Balanced AI'], turnCount: turns }
+  );
 }
 
 // Dense area array, including the engine's unused sentinel at index 0.

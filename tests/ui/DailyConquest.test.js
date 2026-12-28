@@ -3,7 +3,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { mockDialogs } from '../helpers/dialog.js';
 import { App } from '../../src/ui/App.jsx';
-import { click, uiHost } from './fixtures.js';
+import { click, dailyRecording, press, uiHost } from './fixtures.js';
 import { DailyChallengeCard } from '../../src/ui/DailyChallengeCard.jsx';
 import { GameHUD } from '../../src/ui/GameHUD.jsx';
 import { MatchReport } from '../../src/ui/MatchReport.jsx';
@@ -14,9 +14,11 @@ import { DAILY_STORAGE_KEY, readDailyRecord } from '../../src/store/dailyRecords
 import { DAILY_PENDING_KEY, saveDailyPending } from '../../src/store/dailyPending.js';
 import {
   fetchDailyLeaderboard,
+  fetchDailyReplay,
   isLeaderboardEnabled,
   leaderboardError,
 } from '../../src/game/dailyLeaderboard.js';
+import { createGameController } from '../../src/controller/GameController.js';
 import { createMatchJournal, finishMatchJournal } from '../../src/game/matchJournal.js';
 import { createGame } from '../../src/engine/index.js';
 
@@ -29,6 +31,7 @@ vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
   ...(await original()),
   isLeaderboardEnabled: vi.fn(() => false),
   fetchDailyLeaderboard: vi.fn(),
+  fetchDailyReplay: vi.fn(),
 }));
 
 mockDialogs();
@@ -206,19 +209,79 @@ describe('daily standings', () => {
     }
   );
 
+  const standings = () => find('dialog[aria-label="Daily standings"]');
+  const button = name =>
+    [...host.querySelectorAll('button')].find(
+      b => (b.getAttribute('aria-label') ?? b.textContent) === name
+    );
+
   it('opens the full standings above the daily dialog and closes back to it', async () => {
     fetchDailyLeaderboard.mockResolvedValue(page);
-    openDaily();
+    mount(App, { store: createGameStore(), controller: { startDailyGame: vi.fn() } });
+    click(tile());
     await flush();
-    click([...dialog().querySelectorAll('button')].find(b => b.textContent === 'Full standings'));
+    click(button('Full standings'));
     await flush();
-    const standings = find('dialog[aria-label="Daily standings"]');
-    expect(standings.open).toBe(true);
-    expect(standings.textContent).toContain('DEE');
-    click(find('[aria-label="Close Daily standings"]'));
-    expect(find('dialog[aria-label="Daily standings"]')).toBeNull();
+    expect(standings().open).toBe(true);
+    expect(standings().textContent).toContain('DEE');
+    click(button('Close Daily standings'));
+    expect(standings()).toBeNull();
     expect(dialog()).toBeTruthy();
   });
+
+  it.each([
+    ['title', 'Daily standings', 'Preview map'],
+    ['gameOver', 'Standings', 'Home'],
+  ])(
+    'comes back from a watched game to the same row, then to the %s screen',
+    async (screen, link, primary) => {
+      const own = { version: 2, actions: [], metadata: {} };
+      const { seed, playerCount } = createDailyChallenge(today);
+      const store = createGameStore({
+        screen,
+        gameState: screen === 'gameOver' ? createGame({ seed, playerCount }) : null,
+        dailyChallenge: screen === 'gameOver' ? createDailyChallenge(today) : null,
+        currentReplay: screen === 'gameOver' ? own : null,
+      });
+      const controller = createGameController(store, { drawMap: vi.fn(), update: vi.fn() });
+      const yesterday = '2026-09-06';
+      fetchDailyLeaderboard.mockImplementation(async date => ({
+        ...page,
+        date,
+        entries: page.entries.map(entry => ({ ...entry, replayId: entry.rank })),
+      }));
+      fetchDailyReplay.mockImplementation(async (date, entry) => dailyRecording(date, entry));
+      mount(App, { store, controller });
+      click(button(link));
+      click([...standings().querySelectorAll('button')].find(b => b.textContent.includes('Sep 6')));
+      await flush();
+      const sheet = standings();
+      const watch = button('Watch #2, BEE');
+
+      for (const way of ['Back', 'Escape']) {
+        click(watch);
+        await flush();
+        expect(store.getState().screen).toBe('replay');
+        expect(find('.replay-summary').textContent).toContain('8 turns · 4 players');
+        expect(sheet.open).toBe(false);
+        expect(find('.dw-replay').contains(document.activeElement)).toBe(true);
+        if (way === 'Back') click(button('Back'));
+        // Unclaimed, the same press would go on to close the dialog that has just come back.
+        else expect(press('Escape').defaultPrevented).toBe(true);
+        expect(store.getState().screen).toBe(screen);
+        expect(standings()).toBe(sheet);
+        expect(sheet.open).toBe(true);
+        expect(sheet.querySelector('[aria-pressed="true"] time').dateTime).toBe(yesterday);
+        expect(button('Watch #2, BEE')).toBe(watch);
+        expect(document.activeElement).toBe(watch);
+      }
+
+      click(button('Close Daily standings'));
+      expect(standings()).toBeNull();
+      expect(document.activeElement).toBe(button(primary));
+      expect(store.getState().currentReplay).toBe(screen === 'gameOver' ? own : null);
+    }
+  );
 
   it('opens the standings straight from the home footer', async () => {
     fetchDailyLeaderboard.mockResolvedValue(page);
@@ -229,9 +292,8 @@ describe('daily standings', () => {
     expect(link.getAttribute('aria-haspopup')).toBe('dialog');
     click(link);
     await flush();
-    const standings = find('dialog[aria-label="Daily standings"]');
-    expect(standings.open).toBe(true);
-    expect(standings.textContent).toContain('DEE');
+    expect(standings().open).toBe(true);
+    expect(standings().textContent).toContain('DEE');
     expect(dialog()).toBeNull();
     click(find('[aria-label="Close Daily standings"]'));
     expect(find('dialog')).toBeNull();

@@ -1,7 +1,23 @@
-/* The dialog also opens from the result card, outside .dw-home and its variables. */
 /* A fixed height keeps the day buttons still while boards load and change. */
 .home-sheet:has(.daily-standings) {
   height: 32em;
+}
+/* App mounts this dialog outside .dw-home, where the container rules for small screens can't
+   reach it. Keep these two in step with them. */
+@media (height < 550px) {
+  .home-sheet:has(.daily-standings) {
+    gap: 0.7em;
+    padding: 0.5em 1em 1em;
+    max-height: calc(var(--dw-visible-height, 100dvh) - 16px);
+  }
+  .home-sheet:has(.daily-standings) h2 {
+    font-size: 1.5em;
+  }
+}
+@media (width < 430px) {
+  .home-sheet:has(.daily-standings) {
+    padding-inline: 1.05em;
+  }
 }
 .daily-standings {
   display: grid;
@@ -56,8 +72,12 @@
   text-align: left;
   font-weight: 800;
 }
-.daily-standings :is(th, td):last-child {
+.daily-standings :is(th, td):nth-child(n + 3) {
   text-align: right;
+}
+/* The Watch buttons. */
+.daily-standings td:nth-child(4) {
+  padding: 0.2em;
 }
 .daily-standings thead th {
   color: var(--sub);
@@ -83,6 +103,12 @@
 .standings-you {
   color: var(--lilac);
   font-size: 0.85em;
+}
+/* Names need the room more than the icon does. */
+@media (width < 430px) {
+  .daily-standings td .tt-icon {
+    display: none;
+  }
 }
 @media (hover: hover) {
   .standings-days button[aria-pressed='false']:hover {

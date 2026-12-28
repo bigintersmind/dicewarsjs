@@ -2,14 +2,19 @@
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { mockDialogs } from '../helpers/dialog.js';
-import { click, uiHost } from './fixtures.js';
+import { click, dailyRecording, uiHost } from './fixtures.js';
 import { DailyStandingsDialog } from '../../src/ui/DailyStandingsDialog.jsx';
-import { fetchDailyLeaderboard, leaderboardError } from '../../src/game/dailyLeaderboard.js';
+import {
+  fetchDailyLeaderboard,
+  fetchDailyReplay,
+  leaderboardError,
+} from '../../src/game/dailyLeaderboard.js';
 import { readDailyRecord } from '../../src/store/dailyRecords.js';
 
 vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
   ...(await original()),
   fetchDailyLeaderboard: vi.fn(),
+  fetchDailyReplay: vi.fn(),
 }));
 vi.mock('../../src/store/dailyRecords.js', () => ({ readDailyRecord: vi.fn() }));
 mockDialogs();
@@ -26,7 +31,12 @@ const ownRows = () => [...host.querySelectorAll('tr[data-own]')].map(row => row.
 const settle = () => act(async () => {});
 const board = (date, wins, totals) => ({
   date,
-  entries: wins.map(([name, turns], i) => ({ rank: i + 1, name, turns })),
+  entries: wins.map(([name, turns, replayId = null], i) => ({
+    rank: i + 1,
+    name,
+    turns,
+    replayId,
+  })),
   totals: { finished: wins.length, won: wins.length, ...totals },
 });
 
@@ -46,6 +56,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${today}T12:00:00Z`));
   readDailyRecord.mockReturnValue({ record: null });
   fetchDailyLeaderboard.mockReset();
+  fetchDailyReplay.mockReset();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -120,6 +131,7 @@ it('says when a board is empty, and shows no table', async () => {
   await mount();
   expect(status()).toBe('No results yet.');
   expect(find('table')).toBeNull();
+  expect(host.textContent).not.toContain('Watch');
   click(button('Yesterday Sep 6'));
   await settle();
   expect(status()).toBe('No results.');
@@ -156,4 +168,133 @@ it('keeps the chosen board when midnight passes', async () => {
   await mount({ initialDate: today });
   expect(button('Yesterday Sep 7').getAttribute('aria-pressed')).toBe('true');
   expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
+});
+
+describe('watching the top games', () => {
+  const wins = [
+    ['ACE', 7, 31],
+    ['BEE', 8, 12],
+    ['CEE', 9, 24],
+    ['DEE', 10, 25],
+  ];
+  const watchButtons = () =>
+    [...host.querySelectorAll('tbody button')].map(b => b.getAttribute('aria-label'));
+  const watchButton = name =>
+    [...host.querySelectorAll('tbody button')].find(b =>
+      b.getAttribute('aria-label').endsWith(name)
+    );
+  const topThree = ['Watch #1, ACE', 'Watch #2, BEE', 'Watch #3, CEE'];
+  const hint = 'Watch today’s top three from 00:00 UTC.';
+  let onWatch;
+
+  beforeEach(() => {
+    onWatch = vi.fn();
+    // The server sends today's wins without their replayId.
+    const todaysWins = wins.map(([name, turns]) => [name, turns]);
+    fetchDailyLeaderboard.mockImplementation(async date =>
+      board(date, date === today ? todaysWins : wins)
+    );
+    fetchDailyReplay.mockImplementation(async (date, entry) => dailyRecording(date, entry));
+  });
+
+  it('plays yesterday’s top three, and says when today’s can be watched', async () => {
+    await mount({ onWatch });
+    expect(watchButtons()).toEqual([]);
+    expect(find('thead').textContent).toBe('RankNameTurns');
+    expect(host.textContent).toContain(hint);
+
+    click(button('Yesterday Sep 6'));
+    await settle();
+    expect(watchButtons()).toEqual(topThree);
+    expect(find('thead').textContent).toBe('RankNameTurnsReplay');
+    expect(host.textContent).not.toContain(hint);
+
+    click(watchButton('BEE'));
+    expect(status()).toBe('Loading the game…');
+    await settle();
+    const [, bee] = board(yesterday, wins).entries;
+    expect(fetchDailyReplay).toHaveBeenCalledExactlyOnceWith(yesterday, bee);
+    expect(onWatch).toHaveBeenCalledOnce();
+    expect(onWatch.mock.calls[0][0]).toMatchObject({
+      actions: [{ type: 'END_TURN' }],
+      metadata: { bots: ['BEE', 'Balanced AI', 'Balanced AI', 'Balanced AI'], turnCount: 8 },
+    });
+    expect(status()).toBe('4 finished · 4 won');
+  });
+
+  it('offers only the wins that have a recording', async () => {
+    fetchDailyLeaderboard.mockResolvedValue(board(yesterday, [['ACE', 7], ...wins.slice(1)]));
+    await mount({ onWatch, initialDate: yesterday });
+    expect(watchButtons()).toEqual(topThree.slice(1));
+  });
+
+  it.each([
+    ['a refusal', leaderboardError('replay_not_found'), 'That game is not available.'],
+    ['a recording that can’t be played', { version: 9 }, 'That game can’t be played back.'],
+  ])('explains %s and lets the player try another game', async (_, answer, message) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    if (answer instanceof Error) fetchDailyReplay.mockRejectedValueOnce(answer);
+    else fetchDailyReplay.mockResolvedValueOnce(answer);
+    await mount({ onWatch, initialDate: yesterday });
+    click(watchButton('ACE'));
+    await settle();
+    expect(status()).toBe(message);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(onWatch).not.toHaveBeenCalled();
+    click(watchButton('BEE'));
+    await settle();
+    expect(onWatch).toHaveBeenCalledOnce();
+  });
+
+  it('opens only the game asked for last', async () => {
+    const answers = [];
+    fetchDailyReplay.mockImplementation(
+      (date, entry) =>
+        new Promise(resolve => {
+          answers.push(() => resolve(dailyRecording(date, entry)));
+        })
+    );
+    const answer = i => act(async () => answers[i]());
+    await mount({ onWatch, initialDate: yesterday });
+    click(watchButton('ACE'));
+    click(watchButton('BEE'));
+    await answer(0);
+    expect(onWatch).not.toHaveBeenCalled();
+    expect(status()).toBe('Loading the game…');
+    await answer(1);
+    expect(onWatch).toHaveBeenCalledOnce();
+    expect(onWatch.mock.calls[0][0].metadata.bots[0]).toBe('BEE');
+
+    // Another day or a closed dialog means the player has moved on.
+    click(watchButton('CEE'));
+    click(button('Today Sep 7'));
+    await settle();
+    expect(status()).toBe('4 finished · 4 won');
+    await answer(2);
+    click(button('Yesterday Sep 6'));
+    click(watchButton('CEE'));
+    act(() => render(null, host));
+    await answer(3);
+    expect(onWatch).toHaveBeenCalledOnce();
+  });
+
+  it('shows an older table’s game loading even after its board failed to refresh', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount({ onWatch, initialDate: yesterday });
+    click(button('Today Sep 7'));
+    await settle();
+    const failure = leaderboardError('network');
+    fetchDailyLeaderboard.mockRejectedValueOnce(failure);
+    click(button('Yesterday Sep 6'));
+    await settle();
+    expect(status()).toBe(failure.message);
+    fetchDailyReplay.mockRejectedValueOnce(leaderboardError('server_error'));
+    click(watchButton('ACE'));
+    expect(status()).toBe('Loading the game…');
+    await settle();
+    expect(status()).toBe(leaderboardError('server_error').message);
+    click(button('Retry'));
+    await settle();
+    expect(status()).toBe('4 finished · 4 won');
+  });
 });

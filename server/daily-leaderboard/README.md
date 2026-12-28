@@ -14,13 +14,29 @@ The game reads the Worker's base URL from `VITE_DAILY_LEADERBOARD_URL` at build 
 ```json
 {
   "date": "2026-09-16",
-  "entries": [{ "rank": 1, "name": "Ivan", "turns": 14, "at": "2026-09-16T09:41:02.113Z" }],
+  "entries": [
+    { "rank": 1, "name": "Ivan", "turns": 14, "at": "2026-09-16T09:41:02.113Z", "replayId": 412 }
+  ],
   "totals": { "finished": 37, "won": 12 }
 }
 ```
 
 Top 50 **wins**, fewest human turns first, earliest submission breaking a tie.
 Losses and draws count toward `totals.finished`. Closed boards remain readable.
+`replayId` is `null` until the board's UTC day is over, and for a win posted
+before the Worker kept recordings.
+
+### `GET /daily/{YYYY-MM-DD}/replays/{replayId}`
+
+The recording of a win on that board. The example abbreviates its config and actions.
+
+```json
+{ "version": 2, "config": {}, "actions": [] }
+```
+
+It holds only the verified board and moves. The caller names the players from the
+standings. Everyone gets the same dice, so a recording gives its board away. The Worker
+answers `404` until the board's UTC day is over, whoever asks.
 
 ### `POST /daily/{YYYY-MM-DD}/results`
 
@@ -61,6 +77,7 @@ All errors are `{ "error": "<code>", "message": "<player-readable>" }`.
 | 400    | `invalid_body`       | Body over 64 KB, or with no `Content-Length` at all (bytes, not chars) |
 | 429    | `rate_limited`       | Over 20 posts a minute, 12 attempts or 3 accepted results per address  |
 | 404    | `not_found`          | No such endpoint                                                       |
+| 404    | `replay_not_found`   | No such recording on that board, or the board's day isn't over         |
 | 405    | `method_not_allowed` | Wrong verb for the route                                               |
 | 503    | `unavailable`        | Database error, or `IP_SALT` is not configured                         |
 
@@ -108,8 +125,8 @@ one batch.
 
 A cron trigger runs daily at 03:17 UTC and deletes old rows from
 `requests_per_ip` and `submissions_per_ip`. It keeps today, yesterday and one
-spare day. It never deletes from `results`. If a delete fails, the run shows as
-failed and the next one catches up.
+spare day. It never deletes from `results` or `replays`. If a delete fails, the
+run shows as failed and the next one catches up.
 
 ## Stored data and limitations
 
@@ -117,12 +134,17 @@ Each row stores date, time, display name, verified win and draw flags, turns,
 attacks, captures and two SHA-256 digests. The address digest includes a secret
 salt and board date (`${IP_SALT}:${date}:${address}`). The replay digest covers
 the date, board fields in a stable order and actions, excluding metadata such
-as timestamps. The database stores neither the replay nor the raw address. The
-Worker passes the raw address to Cloudflare's rate limiter as a key and doesn't store it.
+as timestamps. The database doesn't store the raw address. The Worker passes it
+to Cloudflare's rate limiter as a key.
+
+`replays` holds the recording of each win, inserted in the same batch as its result.
+The Worker rebuilds it from the verified fields, so nothing else in a post can reach
+another player. The replay of a loss or a draw is discarded.
 
 The browser uses `localStorage` to score the first completed attempt. A player
 can still practice offline and submit a better run. The blocklist also requires
-manual oversight. To remove an offending entry, substitute its row id.
+manual oversight. To remove an offending entry, substitute its row id. Its
+recording goes with it.
 
 ```sh
 npx wrangler d1 execute dicewars-daily --remote \
@@ -171,6 +193,10 @@ gh variable set DAILY_LEADERBOARD_URL --body "https://dicewars-daily-leaderboard
 
 ### Deploy order
 
+If `schema.sql` has changed, run `npm run migrate` before `npm run deploy`. The Worker
+already running ignores a new table. The new Worker answers `503` for the standings and
+for every win posted until its table exists.
+
 Wrangler bundles the game modules by relative import. Deploy the Worker
 before or alongside Pages when changing shared rules, scores or submissions.
 An older verifier may reject legitimate games. The shared dependencies include
@@ -199,7 +225,9 @@ runtime won't start a Worker whose entry module exports a plain constant.
 Without `CF-Connecting-IP`, local requests share the `unknown` rate limit bucket.
 To test per-address limits locally, put these values in a git-ignored
 `.dev.vars` file. **Leave `TRUST_FORWARDED_FOR` unset in production.** A caller
-can choose any `X-Forwarded-For` header.
+can choose any `X-Forwarded-For` header. Recent versions of `wrangler dev` set
+`CF-Connecting-IP` themselves, which takes precedence. Send your own to pose as another
+address.
 
 ```sh
 IP_SALT="local-dev-salt"
@@ -213,6 +241,9 @@ Long spectated games can exceed the free plan's 10 ms CPU budget. Historical
 M-series Mac measurements were 1.6 ms median for a typical game and 6.5 ms
 median / 10.4 ms p90 for 840 actions over 215 turns. Check deployed CPU usage
 when changing the verifier.
+
+A recording is 3–10 KB. A hundred wins a day would add about 200 MB a year, and D1
+allows 10 GB per database.
 
 ## Tests
 

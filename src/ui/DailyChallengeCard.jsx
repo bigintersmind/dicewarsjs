@@ -14,7 +14,6 @@ import { DAILY_PENDING_KEY, readDailyPending } from '../store/dailyPending.js';
 import { canRescoreDaily } from '../store/dailyRescore.js';
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
-import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
 import './dailyChallenge.css';
@@ -122,10 +121,10 @@ function readBoard(date = dailyDate()) {
  *   the first time it is completed, practice after that)
  * @param {(pending: import('../store/dailyPending.js').DailyPending, name: string) =>
  *   Promise<{name: string, rank: number | null}>} [props.onPost] - Post an earlier run
+ * @param {() => void} props.onStandings - Open the full standings above this dialog
  */
-export function DailyChallengeCard({ onStart, onPost }) {
+export function DailyChallengeCard({ onStart, onPost, onStandings }) {
   const [open, setOpen] = useState(false);
-  const [standings, setStandings] = useState(false);
   const [pending, setPending] = useState(null);
   const [{ date, record, available, streak, rescore }, setBoard] = useState(readBoard);
 
@@ -257,7 +256,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
                   type="button"
                   className="tt-button tt-small daily-all"
                   aria-haspopup="dialog"
-                  onClick={() => setStandings(true)}
+                  onClick={onStandings}
                 >
                   <TableIcon name="podium" />
                   Full standings
@@ -267,8 +266,6 @@ export function DailyChallengeCard({ onStart, onPost }) {
           </div>
         </SetupDialog>
       )}
-      {/* A second modal above the first. Closing it returns focus to its button. */}
-      {standings && <DailyStandingsDialog onClose={() => setStandings(false)} />}
     </section>
   );
 }

@@ -5,8 +5,8 @@
 --
 -- Every statement is IF NOT EXISTS, so re-applying it is safe.
 
--- One verified attempt. The replay itself is NOT stored: only the numbers the
--- re-simulation produced, plus two hashes used for limits, never for identity.
+-- One verified attempt: the numbers the re-simulation produced, plus two hashes
+-- used for limits, never for identity.
 CREATE TABLE IF NOT EXISTS results (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   date        TEXT    NOT NULL,             -- board date, YYYY-MM-DD UTC
@@ -40,6 +40,15 @@ CREATE INDEX IF NOT EXISTS idx_results_board ON results (date, won, turns, creat
 -- wall-clock `metadata` or extra fields it carried.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_results_replay ON results (date, ip_hash, replay_hash);
 
+-- The recording of each win, for other players to watch. Written in the SAME batch
+-- as its result and rebuilt from what the verifier checked, never the posted body.
+-- A table of its own, because SQLite can't add a column only IF NOT EXISTS and this
+-- file must stay safe to re-apply. Deleting a result deletes its recording.
+CREATE TABLE IF NOT EXISTS replays (
+  result_id INTEGER PRIMARY KEY REFERENCES results (id) ON DELETE CASCADE,
+  replay    TEXT    NOT NULL                -- JSON { version, config, actions }, 3-10 KB
+);
+
 -- Accepted submissions per address per board. Bumped in the SAME batch as the
 -- insert, by a conditional upsert (`... DO UPDATE SET count = count + 1 WHERE
 -- count < N`), so the cap is enforced by the write itself: concurrent requests
@@ -47,7 +56,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_results_replay ON results (date, ip_hash, 
 -- cannot leave a row behind that nothing was charged for.
 --
 -- A daily cron deletes the rows of closed boards from this table and from
--- requests_per_ip. It never touches results.
+-- requests_per_ip. It never touches results or replays.
 CREATE TABLE IF NOT EXISTS submissions_per_ip (
   date    TEXT    NOT NULL,
   ip_hash TEXT    NOT NULL,

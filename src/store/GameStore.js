@@ -39,7 +39,7 @@ import { DEFAULT_LUCK } from '../utils/config.js';
  * @property {Object | null} dailyResult - Read outcome for this attempt. The stored record can belong to another tab. Post `replay`, never currentReplay, which spectating replaces.
  * @property {Object | null} matchJournal - Human statistics frozen at elimination, even when spectating.
  * @property {boolean} noValidMoves - The human has no attacks left, independent of the hint setting.
- * @property {Object | null} currentReplay
+ * @property {Object | null} currentReplay - The recording in the viewer. On the result card, the finished game's own.
  * @property {Screen | null} replayOrigin
  */
 

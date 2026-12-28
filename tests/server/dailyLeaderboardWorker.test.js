@@ -9,6 +9,7 @@ import {
 } from '../../server/daily-leaderboard/src/db.js';
 import { MAX_BODY_BYTES, MAX_JSON_DEPTH } from '../../server/daily-leaderboard/src/limits.js';
 import { SUBMISSION_VERSION } from '../../src/game/dailySubmission.js';
+import { prepareReplay } from '../../src/controller/sharedReplay.js';
 import { createTestDatabase } from './d1Sqlite.js';
 import { BOARD, playDailyGame, throughTurn } from './dailyReplayFixture.js';
 
@@ -78,7 +79,8 @@ const get = (date = BOARD, origin = ORIGIN) =>
     env
   );
 const board = async () => (await get()).json();
-const rowCount = () => db.sqlite.prepare('SELECT COUNT(*) AS n FROM results').get().n;
+const rowCount = (table = 'results') =>
+  db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 const hashFor = (ip, date) => sha256(`${env.IP_SALT}:${date}:${ip}`);
 async function ipCount(table, ip, date) {
   const query = db.sqlite.prepare(`SELECT count FROM ${table} WHERE date = ? AND ip_hash = ?`);
@@ -159,8 +161,8 @@ describe('results and ranking', () => {
       date: BOARD,
       totals,
       entries: [
-        { rank: 1, name: 'Speedy', turns: fastWin.journal.turns, at },
-        { rank: 2, name: 'Slowpoke', turns: slowWin.journal.turns, at },
+        { rank: 1, name: 'Speedy', turns: fastWin.journal.turns, at, replayId: null },
+        { rank: 2, name: 'Slowpoke', turns: slowWin.journal.turns, at, replayId: null },
       ],
     });
   });
@@ -239,6 +241,117 @@ describe('results and ranking', () => {
     expect(rowCount()).toBe(1);
     expect(await submissions()).toBe(1);
     expect(await attempts()).toBe(10);
+  });
+});
+
+describe('watching a win', () => {
+  const getReplay = (id, date = BOARD) =>
+    handleRequest(
+      new Request(`${BASE}/daily/${date}/replays/${id}`, { headers: { Origin: ORIGIN } }),
+      env
+    );
+  const replayIds = async () => (await board()).entries.map(entry => entry.replayId);
+  const midnight = new Date('2026-09-17T00:00:00Z');
+  beforeEach(() => vi.setSystemTime(midnight));
+
+  it('holds every recording back until the day of its board is over', async () => {
+    vi.setSystemTime(midnight.getTime() - 1);
+    await post();
+    expect(rowCount('replays')).toBe(1);
+    expect(await replayIds()).toEqual([null]);
+    await expectError(getReplay(1), 404, 'replay_not_found');
+
+    vi.setSystemTime(midnight);
+    expect(await replayIds()).toEqual([1]);
+    expect((await getReplay(1)).status).toBe(200);
+  });
+
+  it('publishes the verified moves and nothing else from the post', async () => {
+    const { version, config, actions } = fastWin.replay;
+    const response = await post({
+      replay: {
+        ...fastWin.replay,
+        version: 1,
+        config: { ...config, note: 'x' },
+        actions: actions.map(action => ({ ...action, note: 'x' })),
+        metadata: { bots: ['x'] },
+        note: 'x',
+      },
+    });
+    expect(response.status).toBe(201);
+    const [id] = await replayIds();
+    const watched = await getReplay(id);
+    expect(watched.status).toBe(200);
+    expect(watched.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+    const recording = await watched.json();
+    expect(recording).toEqual({ version, config, actions });
+
+    // The game runs this check before it opens a recording.
+    const metadata = { bots: ['Ivan'], winner: null, turnCount: fastWin.journal.turns };
+    expect(prepareReplay({ ...recording, metadata }).metadata.winner).toBe(0);
+  });
+
+  it('keeps wins only, and lists a win from before recordings without one', async () => {
+    await post({ replay: loss.replay });
+    expect(rowCount('replays')).toBe(0);
+    await insertResult(db.DB, {
+      date: BOARD,
+      name: 'Early',
+      won: true,
+      drew: false,
+      turns: 1,
+      attacks: 1,
+      captures: 1,
+      ipHash: 'early',
+      replayHash: 'early',
+    });
+    await post();
+    expect(await replayIds()).toEqual([null, 3]);
+    await expectError(getReplay(2), 404, 'replay_not_found');
+  });
+
+  it('finds a recording only on its own board and by a plain id', async () => {
+    await post();
+    const [id] = await replayIds();
+    await expectError(getReplay(id, '2026-09-15'), 404, 'replay_not_found');
+    await expectError(getReplay(id + 1), 404, 'replay_not_found');
+    for (const bad of ['abc', '-1', '1.5', '1'.repeat(16)]) {
+      await expectError(getReplay(bad), 404, 'not_found');
+    }
+    const wrongMethod = new Request(`${BASE}/daily/${BOARD}/replays/${id}`, { method: 'DELETE' });
+    await expectError(handleRequest(wrongMethod, env), 405, 'method_not_allowed');
+  });
+
+  it('deletes the recording with its result', async () => {
+    await post();
+    const [id] = await replayIds();
+    db.sqlite.prepare('DELETE FROM results WHERE id = ?').run(id);
+    expect(rowCount('replays')).toBe(0);
+    await expectError(getReplay(id), 404, 'replay_not_found');
+  });
+
+  it('stores no recording for a retry or a post over the cap', async () => {
+    await post();
+    await post();
+    expect(rowCount('replays')).toBe(1);
+
+    const entry = {
+      date: '2026-09-15',
+      name: 'Ada',
+      won: true,
+      drew: false,
+      turns: 9,
+      attacks: 1,
+      captures: 1,
+      ipHash: 'ada',
+      replayHash: 'first',
+      replay: fastWin.replay,
+    };
+    expect(await insertResult(db.DB, entry, 1)).toBe(true);
+    expect(await insertResult(db.DB, { ...entry, replayHash: 'second' }, 1)).toBe(false);
+    // A twin of the accepted post, sent at the same moment, meets the cap and not an error.
+    expect(await insertResult(db.DB, entry, 1)).toBe(false);
+    expect(rowCount('replays')).toBe(2);
   });
 });
 
@@ -493,19 +606,23 @@ function intercept(statement, replacement) {
 }
 
 describe('transaction failures and retries', () => {
-  it.each(['batch', 'counter'])(
-    'rolls back the result and submission count on a %s failure',
+  it.each(['batch', 'counter', 'replay'])(
+    'rolls back the result, its recording and the submission count on a %s failure',
     async stage => {
       const log = captureErrors();
       const reject = () => Promise.reject(new Error('D1_ERROR: write failed'));
       if (stage === 'batch') env.DB = { ...db.DB, batch: reject };
-      else intercept(SQL.bumpIpCount, () => ({ run: reject }));
+      else {
+        const statement = stage === 'counter' ? SQL.bumpIpCount : SQL.insertReplay;
+        intercept(statement, () => ({ run: reject }));
+      }
       await expectError(post(), 503, 'unavailable');
       expect(log).toHaveBeenCalledWith(
         expect.stringContaining('request failed'),
         expect.stringContaining('write failed')
       );
       expect(rowCount()).toBe(0);
+      expect(rowCount('replays')).toBe(0);
       expect(await submissions()).toBe(0);
       expect(await attempts()).toBe(1);
     }

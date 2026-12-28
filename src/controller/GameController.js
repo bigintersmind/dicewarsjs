@@ -97,6 +97,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
   let aiTurnStartId = null;
   /** @type {import('../engine/types.js').GameState | null} Last state drawn by the replay viewer */
   let replayRenderedState = null;
+  /** The finished game's recording, while the viewer borrows currentReplay from its result card. */
+  let resultReplay = null;
   // Every replay frame opened from game over sets this, since it draws over
   // the live board. Keep it until a full draw of that board succeeds.
   let liveBoardNeedsRedraw = false;
@@ -403,10 +405,13 @@ export function createGameController(store, renderer, soundManager, preferencesM
     store.setState({ screen, reinforcingPlayer: null, ...extra });
   }
 
+  /** Back returns to a result card or bot screen, and to the title from anywhere else. */
   function goToReplay(replay) {
     replayRenderedState = null;
-    const { screen } = store.getState();
-    const replayOrigin = ATTRACT_SCREENS.includes(screen) ? screen : null;
+    const { screen, currentReplay } = store.getState();
+    const fromResult = screen === 'gameOver';
+    if (fromResult) resultReplay = currentReplay;
+    const replayOrigin = fromResult || ATTRACT_SCREENS.includes(screen) ? screen : null;
     openMenu('replay', { currentReplay: replay, replayOrigin });
   }
 
@@ -1026,10 +1031,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
   /** Navigate to replay viewer for the current game's replay. */
   function viewGameReplay() {
     const { currentReplay } = store.getState();
-    if (currentReplay) {
-      replayRenderedState = null;
-      openMenu('replay', { replayOrigin: 'gameOver' });
-    }
+    if (currentReplay) goToReplay(currentReplay);
   }
 
   function restoreLiveBoard(gameState) {
@@ -1053,6 +1055,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
       const restored = restoreLiveBoard(gameState);
       store.setState({
         screen: 'gameOver',
+        currentReplay: resultReplay,
         replayOrigin: null,
         error: restored ? null : 'Couldn’t redraw the board. Reopen History to try again.',
       });

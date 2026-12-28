@@ -137,8 +137,11 @@
   color: var(--lilac);
   font-size: 0.85em;
 }
-/* Names need the room more than the icon does. */
+/* Names need the room more than the Watch buttons do. */
 @media (width < 430px) {
+  .daily-standings td .tt-button {
+    padding-inline: 0.6em;
+  }
   .daily-standings td .tt-icon {
     display: none;
   }

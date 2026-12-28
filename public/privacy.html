@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Privacy · Dice Wars</title>
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        --page: #1c1b37;
+        --text: #f6efff;
+        --link: #cdb0ff;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --page: #fbf6ff;
+          --text: #271641;
+          --link: #5b2ea6;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 24px 20px 48px;
+        background: var(--page);
+        color: var(--text);
+        font:
+          17px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 38em;
+        margin: auto;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+      h2 {
+        margin-top: 1.8em;
+        font-size: 1.25em;
+      }
+      li {
+        margin-block: 0.4em;
+      }
+      a {
+        color: var(--link);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Back to the game</a></p>
+      <h1>Privacy</h1>
+      <p>
+        You can play Dice Wars without an account. This page says what the game keeps, and where.
+      </p>
+
+      <h2>Playing as a guest</h2>
+      <ul>
+        <li>
+          Your settings, daily results and the name you last posted with are stored in your browser.
+          Clearing this site’s data erases them.
+        </li>
+        <li>
+          Visits are counted with Cloudflare Web Analytics, which sets no cookies. The game also
+          counts how many games are started, finished, quit and watched, without recording who
+          played.
+        </li>
+      </ul>
+
+      <h2>Posting to the daily leaderboard</h2>
+      <p>
+        Posting is your choice. The name you type, your result and the date are public. Your moves
+        are sent to check the result, and winning games may be kept for other players to watch. The
+        leaderboard also stores a scrambled code made from your network address, to limit repeat
+        posts. The code is different every day.
+      </p>
+
+      <h2>If you create an account</h2>
+      <ul>
+        <li>
+          <strong>What is stored:</strong> your email address, the player name you pick, and when
+          you signed up and signed in. If you use Google, also the ID that Google gives your
+          account. The game asks Google only for your email address and discards any name or photo.
+        </li>
+        <li>
+          <strong>What it’s for:</strong> your email address is used only to sign you in. Other
+          players see your player name, never your email address.
+        </li>
+        <li>
+          <strong>Cookies:</strong> signing in sets a cookie that keeps you signed in for up to 90
+          days after you last opened your account. Signing in with Google also sets one for a few
+          minutes.
+        </li>
+        <li>
+          <strong>Sign-in codes:</strong> codes are stored scrambled and expire after 10 minutes. To
+          stop abuse, the game counts the codes sent each day against scrambled versions of the
+          email address and network address, and deletes those counts within two days.
+        </li>
+        <li>
+          <strong>Deleting it:</strong> open your account in the game and choose
+          <em>Delete account</em>. That erases your email address, player name and sign-ins.
+          Database backups can hold them for up to 30 more days. Results on the daily leaderboard
+          stay.
+        </li>
+      </ul>
+
+      <h2>Who else handles this</h2>
+      <p>
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> runs the servers and
+        databases and sends the sign-in emails.
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement"
+          >GitHub</a
+        >
+        hosts the game’s files. <a href="https://policies.google.com/privacy">Google</a> is involved
+        only if you choose to sign in with it.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        <a href="https://github.com/bigintersmind/dicewarsjs/issues">Open an issue on GitHub</a>.
+        Issues are public, so leave out your email address.
+      </p>
+    </main>
+  </body>
+</html>

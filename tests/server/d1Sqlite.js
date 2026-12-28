@@ -6,24 +6,31 @@ import { readFileSync } from 'node:fs';
 function asD1(sqlite) {
   // Serialize batches to prevent overlapping BEGIN statements on one connection.
   let batches = Promise.resolve();
+  const counters = sqlite.prepare(
+    'SELECT total_changes() AS total, changes() AS changes, last_insert_rowid() AS id'
+  );
+
+  // D1's run and all are the same call: rows and write counts together, for any statement.
+  function execute(statement, params) {
+    const before = counters.get().total;
+    const results = statement.all(...params);
+    const { total, changes, id } = counters.get();
+    return {
+      results,
+      success: true,
+      meta: { last_row_id: Number(id), changes: total === before ? 0 : Number(changes) },
+    };
+  }
 
   const runners = (statement, params) => ({
     /** D1 returns the first row, or null — node:sqlite returns undefined. */
     first: async () => statement.get(...params) ?? null,
-    all: async () => ({ results: statement.all(...params), success: true }),
-    run: async () => {
-      const info = statement.run(...params);
-      return {
-        success: true,
-        meta: {
-          last_row_id: Number(info.lastInsertRowid),
-          changes: Number(info.changes),
-        },
-      };
-    },
+    all: async () => execute(statement, params),
+    run: async () => execute(statement, params),
   });
 
   return {
+    exec: async sql => sqlite.exec(sql),
     prepare(sql) {
       const statement = sqlite.prepare(sql);
       return {

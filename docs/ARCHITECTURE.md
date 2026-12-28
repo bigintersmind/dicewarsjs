@@ -191,6 +191,12 @@ See [Daily Conquest](DAILY_CONQUEST.md) for the rules and contracts.
 to a second Worker, [`server/game-stats/`](../server/game-stats/README.md). The
 controller doesn't know about it, and builds without its URL report nothing.
 
+Optional accounts live outside the game loop too. `src/ui/AccountDialog.jsx` holds the
+home-screen button and dialog, `src/game/accounts.js` is the HTTP client, and
+[`server/accounts/`](../server/accounts/README.md) is a third Worker that wraps Better
+Auth. The session is a cookie that page scripts can't read. Only the player's name is
+remembered in `localStorage`, so a guest's visit sends no account request.
+
 ## Arena and Bot leaderboard
 
 The two screens share a navigation bar in `App.jsx`. The page under it

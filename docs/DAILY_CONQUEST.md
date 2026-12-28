@@ -8,7 +8,7 @@ Your **first completed attempt** on a date is the one that counts. A win, an eli
 
 After that, the same board stays open for **practice**. **Practice** in Daily Conquest and **Practice again** on the result screen replay today's board as often as you like. Practice runs are counted but never change the scored result, and they cannot be posted to the leaderboard.
 
-The scored attempt is remembered per browser. Clearing site data, a private window, or another device starts the day over. If two tabs play the same board at once, the first to finish is the scored one and the other is recorded as practice, whatever it was told at the start. The leaderboard's own guard against repeat posting is a small per-network daily cap, so a determined player can still practice elsewhere first. That tradeoff is deliberate: it keeps the game free of accounts.
+The scored attempt is remembered per browser. Clearing site data, a private window, or another device starts the day over. If two tabs play the same board at once, the first to finish is the scored one and the other is recorded as practice, whatever it was told at the start. The leaderboard's own guard against repeat posting is a small per-network daily cap, so a determined player can still practice elsewhere first. That tradeoff is deliberate: posting needs no account.
 
 ## Same dice, on purpose
 
@@ -37,7 +37,7 @@ Each day's leaderboard ranks scored **wins** by fewest turns; ties go to the ear
 
 The server never trusts a claimed score. A post is the game's replay, and the server rebuilds the game from the daily seed, replays your moves through the same engine, runs the same opponents itself, and derives the result. A replay with an illegal move, altered opponent moves, a different board, or an unfinished game is rejected. Posting is open for the current and previous UTC date.
 
-Stored per post: display name, result, turn count, attack counts, a salted, per-day hash of the network address, used for the daily caps (a few posts and a bounded number of requests per network per day) and to recognise the same player re-posting the same game, and a hash of the game itself (board and moves). Results don't expire, so every past board can still be read. An offending entry can be removed by hand. Replays are not kept on the server. Where the leaderboard is enabled, this browser keeps the replay of your latest scored run until it is posted, the server refuses it for good, or its board closes. There is no account, no email, and no cross-device sync of personal records.
+Stored per post: display name, result, turn count, attack counts, a salted, per-day hash of the network address, used for the daily caps (a few posts and a bounded number of requests per network per day) and to recognise the same player re-posting the same game, and a hash of the game itself (board and moves). Results don't expire, so every past board can still be read. An offending entry can be removed by hand. Replays are not kept on the server. Where the leaderboard is enabled, this browser keeps the replay of your latest scored run until it is posted, the server refuses it for good, or its board closes. Posting uses no account or email, and personal records don't sync across devices. [Optional accounts](../server/accounts/README.md) aren't linked to the leaderboard.
 
 ### Anti-cheat, honestly
 

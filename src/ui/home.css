@@ -151,6 +151,18 @@
 .home-tools .tt-settings {
   margin-left: auto;
 }
+.home-tools .home-account {
+  margin-left: auto;
+  min-width: 0;
+}
+.home-tools .home-account ~ .tt-settings {
+  margin-left: 0.7em;
+}
+.home-account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .home-help,
 .home-close {
   display: inline-flex;
@@ -608,10 +620,19 @@
     right: auto;
     transform-origin: left top;
   }
-  .home-tools .tt-settings {
+  .home-tools .tt-settings,
+  .home-tools .home-account ~ .tt-settings {
     margin-left: 0;
     order: -1;
     margin-right: auto;
+  }
+  /* The name doesn't fit beside "How to play" here. The button's label still has it. */
+  .home-tools .home-account {
+    margin-left: 0.4em;
+    min-width: 40px;
+  }
+  .home-account span {
+    display: none;
   }
 }
 @container home (width >= 560px) and (height < 317px) {

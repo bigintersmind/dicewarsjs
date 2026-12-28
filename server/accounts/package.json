@@ -1,0 +1,17 @@
+{
+  "name": "dicewars-accounts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker + D1 for optional player accounts, built on Better Auth",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 execute dicewars-accounts --remote --file=./schema.sql",
+    "migrate:local": "wrangler d1 execute dicewars-accounts --local --file=./schema.sql",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}

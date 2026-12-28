@@ -1,0 +1,76 @@
+.account {
+  display: grid;
+  gap: 0.8em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.account p {
+  margin: 0;
+}
+.account-form {
+  display: grid;
+  gap: 0.35em;
+}
+.account-form > div,
+.account-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+.account-field {
+  flex: 1 1 11em;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  color: var(--ui-text);
+  background: var(--ui-table-base);
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  /* Below 16px, iOS zooms the page when the field takes focus. */
+  font: 760 16px/1.2 var(--copy);
+}
+.account-field[inputmode='numeric'] {
+  letter-spacing: 0.2em;
+}
+.account-field:focus-visible,
+.account a:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 2px;
+}
+/* Match the other dialogs: .dw-home button sets the copy font. */
+.account .tt-button {
+  font-family: var(--display);
+}
+.account .tt-button[aria-disabled] {
+  pointer-events: none;
+  box-shadow: none;
+}
+.account-google {
+  width: 1.1em;
+  height: 1.1em;
+}
+.account-confirm {
+  display: grid;
+  gap: 0.7em;
+  padding-top: 0.7em;
+  border-top: 1px solid var(--line);
+}
+.account .account-danger {
+  color: color-mix(in srgb, var(--ui-danger) 54%, var(--ui-text));
+  border-color: var(--ui-danger);
+}
+.account-note,
+.account-status {
+  color: var(--sub);
+  font-size: 0.9em;
+}
+.account-note a {
+  color: var(--lilac);
+}
+/* Hold the line's place, so a message doesn't move the buttons. */
+.account-status {
+  min-height: 1.4em;
+}
+.account-status.account-error {
+  color: color-mix(in srgb, var(--ui-danger) 54%, var(--ui-text));
+}

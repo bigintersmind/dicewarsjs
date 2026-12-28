@@ -24,6 +24,7 @@ describe('Tabletop touch targets', () => {
     ['home', '.home-footer .home-link', 40],
     ['home', '.home-help', 40],
     ['home', '.home-close', 40],
+    ['account', '.account-field', 44],
     ['dailyChallenge', '.home-daily .daily-tile', 44],
     ['dailyStandings', '.standings-day select', 44],
     ['tabletop', '.tt-button', 44],

@@ -417,6 +417,21 @@ describe('rate limiting', () => {
     expect((await post({ ip: OTHER })).status).toBe(201);
   });
 
+  it('counts an IPv6 network as one address in every limit', async () => {
+    const network = '2001:db8:1:2';
+    for (const [i, { replay }] of [fastWin, slowWin, loss].entries()) {
+      expect((await post({ replay, ip: `${network}::${i}` })).status).toBe(201);
+    }
+    // The same game from a new address there is a retry, not another result.
+    expect((await post({ ip: `${network}:a:b:c:d` })).status).toBe(200);
+    await expectError(post({ replay: otherLoss.replay, ip: `${network}::f` }), 429, 'rate_limited');
+    expect(rowCount()).toBe(3);
+    expect(await attempts(`${network}::/64`)).toBe(5);
+    expect(limit.mock.calls).toEqual(Array(5).fill([{ key: `${network}::/64` }]));
+
+    expect((await post({ ip: '2001:db8:1:3::1' })).status).toBe(201);
+  });
+
   it('applies the conditional SQL request cap when attempts arrive together', async () => {
     const replay = wrongBoard();
     const codes = await Promise.all(

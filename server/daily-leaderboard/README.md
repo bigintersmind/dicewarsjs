@@ -105,7 +105,12 @@ and rate limits apply to every caller.
 | `requests_per_ip`    | 12 a board  | before the replay is verified | CPU spend         |
 | `submissions_per_ip` | 3 a board   | with the insert, in one batch | rows on the board |
 
-All three are per address. The first is a Workers
+All three are per address. Throughout this file, the address of an IPv6 caller means its
+whole `/64` network, because one connection can usually use any address in it
+(`server/network.js`). People who share an address share its allowance. Someone with
+several networks gets one for each.
+
+The first is a Workers
 [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/),
 set in `wrangler.toml`. It counts every `POST` from a listed origin, valid or not.
 Cloudflare counts separately in each of its locations and only approximately, so

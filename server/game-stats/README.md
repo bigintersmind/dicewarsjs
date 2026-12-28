@@ -24,7 +24,7 @@ Days are UTC. Ad blockers can stop the reports, so read the numbers as a minimum
 
 One row per day, event and mode, holding a total. There are no cookies, identifiers, addresses or game details. The Worker uses the caller's address as a rate limit key and never stores it.
 
-The game sends `POST /{event}/{mode}` and ignores the answer. The Worker accepts only the names in `src/game/gameStats.js`, from the live site's origin, up to 30 a minute per address. A script can fake the origin, so the counts are a guide and not proof.
+The game sends `POST /{event}/{mode}` and ignores the answer. The Worker accepts only the names in `src/game/gameStats.js`, from the live site's origin, up to 30 a minute per address (per `/64` network on IPv6). A script can fake the origin, so the counts are a guide and not proof.
 
 ## Deploy
 

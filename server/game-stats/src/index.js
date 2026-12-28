@@ -1,4 +1,5 @@
 import { STAT_EVENTS, STAT_MODES } from '../../../src/game/gameStats.js';
+import { networkOf } from '../../network.js';
 
 const COUNT_GAME = `
   INSERT INTO game_counts (day, event, mode, count) VALUES (?, ?, ?, 1)
@@ -16,7 +17,7 @@ export async function handleRequest(request, env) {
 
   try {
     // The address is only a rate limit key. It is never stored.
-    const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const key = networkOf(request.headers.get('CF-Connecting-IP') ?? 'unknown');
     const { success } = await env.LIMITER.limit({ key });
     if (!success) return reply(429);
 

@@ -72,6 +72,54 @@ describe('shared leaderboard name rules', () => {
       expect(normalizeName(`Iv${filler}an`)).toBeNull();
     }
   });
+
+  it('refuses an overlong value without normalizing it', () => {
+    const normalize = vi.spyOn(String.prototype, 'normalize');
+    expect(normalizeName(`a${'\u0301'.repeat(256)}`)).toBeNull();
+    expect(normalize).not.toHaveBeenCalled();
+    normalize.mockRestore();
+    // Sixteen Greek letters with three accents each, typed separately, are still a name.
+    const greek = '\u1F82'.repeat(16);
+    expect(normalizeName(greek.normalize('NFD'))).toBe(greek);
+  });
+
+  it('rejects web addresses, including those with a letter or digit drawn as a dot', () => {
+    const dots =
+      '\u0660\u06F0\u0887\u0971\u318D\u1427\u18DF\u1C78\u1C79\u1C7A\uA4F8\uA4F9\uA4FA\uA4FB\uA4FC' +
+      '\uA4FD\uA537\uA78F\u{109F6}\u{11066}\u{111D0}\u{116C0}\u{11AEF}\u{169F9}\u{1BC00}\u{1BC84}\u{1BC94}\u{1D2E1}\u{1ECAE}';
+    const addresses = [
+      'https://evil.com',
+      'www.evil.com',
+      'evil:gg',
+      'evil/gg',
+      'evil\uFF0Ecom', // Fullwidth full stop
+      '\u2488\u2488\u2488\u2488', // The digit "1." four times
+      ...Array.from(dots, dot => `evil${dot}gg`),
+      'DISCORD\uA4F8\uA4F8GG',
+      'caf\u00E9\uA4F8com',
+      'evil\uA4F8\u0441\u043E\u043C', // Cyrillic "com"
+      'web3\uA4F8io',
+      'evil\uA4F84u',
+    ];
+    expect(addresses.filter(name => normalizeName(name) !== null)).toEqual([]);
+  });
+
+  it('keeps those letters and digits in names that need them', () => {
+    const names = [
+      '\u0639\u0644\u064A\u0662\u0660\u0662\u0660', // Ali 2020 in Arabic
+      'Ali\u0660\u0660\u0667', // Ali 007 with Arabic digits
+      '\u0662\u0660Ali', // 20 Ali with Arabic digits
+      '\u06F1\u06F4\u06F0\u06F0', // 1400 in Persian digits
+      '\uA4E1\uA4F2\uA4F8\uA4E2\uA4F4', // Lisu
+      '\u1405\u140B\u1427\u1401', // Cree
+      '\u1C5C\u1C5F\u1C79\u1C68', // Santali
+      '\uAC00\u318D\uB098', // Korean
+      '3\u318D1\uC6B4\uB3D9', // Korea's March 1st Movement, named by its date
+      'Ka\u02BBiulani', // Hawaiian
+      'li\u02D0s\u0259', // Lisa in phonetic spelling
+    ];
+    expect(names.map(normalizeName)).toEqual(names);
+  });
 });
 
 it('skips the network for disabled builds and invalid submissions', async () => {
@@ -140,6 +188,7 @@ it('uses client copy for every documented Worker code', async () => {
         'invalid_body',
         'name_rejected',
         'name_blocked',
+        'name_url',
         'wrong_board',
         'unverifiable',
         'not_finished',

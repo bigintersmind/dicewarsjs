@@ -8,6 +8,7 @@ import {
   insertResult,
 } from '../../server/daily-leaderboard/src/db.js';
 import { MAX_BODY_BYTES, MAX_JSON_DEPTH } from '../../server/daily-leaderboard/src/limits.js';
+import { isWebAddress } from '../../server/daily-leaderboard/src/names.js';
 import { SUBMISSION_VERSION } from '../../src/game/dailySubmission.js';
 import { createTestDatabase } from './d1Sqlite.js';
 import { BOARD, playDailyGame, throughTurn } from './dailyReplayFixture.js';
@@ -261,6 +262,69 @@ describe('submission validation', () => {
     expect(await submissions()).toBe(1);
   });
 
+  it('refuses web addresses, with or without their dots, before charging', async () => {
+    for (const name of ['https://evil.com', 'www.evil.com', 'evil.com', 'evil\uA4F8com']) {
+      await expectError(post({ name }), 400, 'name_rejected');
+    }
+    for (const name of [
+      'evil com',
+      'Evil-Com',
+      'evil - com',
+      '_evil_org_',
+      'vk com',
+      '888 com',
+      'evíl com',
+      'EVİL COM', // Lower-casing this I adds a mark, which must not break the word
+      'evil c0m',
+      'ｅｖｉｌ ｃｏｍ',
+      'evil\u4E36com', // A CJK stroke as the dot
+      'evil dot net',
+      'evildotcom',
+      'evildotorg',
+      'evildotio',
+      'evildotgg',
+      'www evil',
+      '_WWW - Evil_',
+      '_wwwevilcom_',
+      'http evil',
+      'httpsevilcom',
+      'http\u02D0evil', // A phonetic length mark as the colon
+    ]) {
+      expect(await expectError(post({ name }), 400, 'name_url')).toMatch(/web address/i);
+    }
+    expect(await attempts()).toBe(0);
+    expect(rowCount()).toBe(0);
+  });
+
+  it('leaves names alone that only resemble part of an address', () => {
+    const names = [
+      'X-COM',
+      'XCOM 2',
+      'Malcom',
+      'Télécom',
+      'TELΞCOM', // A Greek capital as a letter, not a gap
+      'UNİCOM', // The same for a Turkish one
+      'Bé Cốm', // Vietnamese. Without its accents it ends in "com"
+      'Arroz com Feijão', // "com" is Portuguese for "with"
+      'João com 愛',
+      'beat me',
+      'sky_net',
+      'ez gg',
+      'Kim Dotcom',
+      'Peridot gg',
+      'Antidote',
+      'Red Dot Iota',
+      'Red Dot 10', // With the blocklist's digits as letters, this ends in "dot io"
+      'David0710', // And this in "dotio"
+      'HTTP 404',
+      'wwwlena',
+      'Ewww Malcom',
+      'www 草www', // "www" is laughter in Japanese
+      '笑www Ken',
+    ];
+    expect(names.filter(isWebAddress)).toEqual([]);
+  });
+
   it('checks the actual replay against the right board and the production turn cap', async () => {
     const { replay } = fastWin;
     const actions = [...replay.actions];
@@ -351,6 +415,21 @@ describe('rate limiting', () => {
     await expectError(post({ replay: otherLoss.replay }), 429, 'rate_limited');
     expect(rowCount()).toBe(3);
     expect((await post({ ip: OTHER })).status).toBe(201);
+  });
+
+  it('counts an IPv6 network as one address in every limit', async () => {
+    const network = '2001:db8:1:2';
+    for (const [i, { replay }] of [fastWin, slowWin, loss].entries()) {
+      expect((await post({ replay, ip: `${network}::${i}` })).status).toBe(201);
+    }
+    // The same game from a new address there is a retry, not another result.
+    expect((await post({ ip: `${network}:a:b:c:d` })).status).toBe(200);
+    await expectError(post({ replay: otherLoss.replay, ip: `${network}::f` }), 429, 'rate_limited');
+    expect(rowCount()).toBe(3);
+    expect(await attempts(`${network}::/64`)).toBe(5);
+    expect(limit.mock.calls).toEqual(Array(5).fill([{ key: `${network}::/64` }]));
+
+    expect((await post({ ip: '2001:db8:1:3::1' })).status).toBe(201);
   });
 
   it('applies the conditional SQL request cap when attempts arrive together', async () => {

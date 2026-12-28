@@ -14,11 +14,18 @@ vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
 vi.mock('../../src/store/dailyRecords.js', () => ({ readDailyRecord: vi.fn() }));
 mockDialogs();
 
-const today = '2026-09-07';
-const yesterday = '2026-09-06';
+// The leaderboard opened on December 26, 2026, so this is its fourth board.
+const today = '2026-12-29';
+const yesterday = '2026-12-28';
+const older = '2026-12-27';
+const first = '2026-12-26';
 const host = uiHost();
 const find = selector => host.querySelector(selector);
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent === text);
+const step = label => find(`button[aria-label="${label}"]`);
+const atEnd = label => step(label).getAttribute('aria-disabled') === 'true';
+const menu = () => find('select[aria-label="Day"]');
+const shown = () => menu().selectedOptions[0].textContent;
 const status = () => find('[aria-live="polite"]').textContent;
 const rows = () =>
   [...host.querySelectorAll('tbody tr')].map(row => [...row.cells].map(cell => cell.textContent));
@@ -32,6 +39,17 @@ const board = (date, wins, totals) => ({
 
 async function mount(props) {
   act(() => render(h(DailyStandingsDialog, { onClose: vi.fn(), ...props }), host));
+  await settle();
+}
+
+async function go(label) {
+  click(step(label));
+  await settle();
+}
+
+async function jump(date) {
+  menu().value = date;
+  act(() => menu().dispatchEvent(new Event('change', { bubbles: true })));
   await settle();
 }
 
@@ -63,27 +81,80 @@ it('lists every win on today’s board, then yesterday’s', async () => {
   };
   fetchDailyLeaderboard.mockImplementation(async date => pages[date]);
   act(() => render(h(DailyStandingsDialog, { onClose: vi.fn() }), host));
-  expect(status()).toBe('Loading…');
+  expect(status()).toBe('Today, Dec 29: Loading…');
   await settle();
-  expect(status()).toBe('9 finished · 4 won');
+  expect(status()).toBe('Today, Dec 29: 9 finished · 4 won');
   expect(rows()).toEqual([
     ['1', 'ACE', '7'],
     ['2', 'BEE', '8'],
     ['3', 'CEE', '9'],
     ['4', 'DEE', '10'],
   ]);
-  expect(find('caption').textContent).toBe('Wins on Sep 7, fewest turns first');
-  expect(button('Today Sep 7').getAttribute('aria-pressed')).toBe('true');
+  expect(find('caption').textContent).toBe('Wins on Dec 29, fewest turns first');
+  expect(shown()).toBe('Today, Dec 29');
 
-  click(button('Yesterday Sep 6'));
+  click(step('Previous day'));
   // Never show today's rows under yesterday's name.
   expect(rows()).toEqual([]);
   await settle();
-  expect(button('Yesterday Sep 6').getAttribute('aria-pressed')).toBe('true');
-  expect(button('Today Sep 7').getAttribute('aria-pressed')).toBe('false');
+  expect(shown()).toBe('Yesterday, Dec 28');
   expect(rows()).toEqual([['1', 'EVE', '12']]);
-  expect(status()).toBe('140 finished · 73 won · Top 1 shown');
+  expect(status()).toBe('Yesterday, Dec 28: 140 finished · 73 won · Top 1 shown');
   expect(ownRows()).toEqual([]);
+});
+
+it('steps back to the first board and forward to today, and stops at both ends', async () => {
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
+  await mount();
+  expect(atEnd('Next day')).toBe(true);
+  const seen = [];
+  while (!atEnd('Previous day')) {
+    await go('Previous day');
+    seen.push(shown());
+  }
+  expect(seen).toEqual(['Yesterday, Dec 28', 'Sun, Dec 27', 'Sat, Dec 26']);
+  expect(fetchDailyLeaderboard.mock.calls.flat()).toEqual([today, yesterday, older, first]);
+
+  // Focus stays on the arrow, so another press has to be harmless.
+  step('Previous day').focus();
+  await go('Previous day');
+  expect(shown()).toBe('Sat, Dec 26');
+  expect(document.activeElement).toBe(step('Previous day'));
+
+  for (let i = 0; i < 4; i++) await go('Next day');
+  expect(shown()).toBe('Today, Dec 29');
+  expect(atEnd('Next day')).toBe(true);
+  expect(atEnd('Previous day')).toBe(false);
+});
+
+it('jumps to any board from the menu', async () => {
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
+  await mount();
+  expect([...menu().options].map(option => option.value)).toEqual([today, yesterday, older, first]);
+  await jump(first);
+  expect(fetchDailyLeaderboard).toHaveBeenLastCalledWith(first);
+  // Two boards can have the same totals, so the announcement has to name the day.
+  expect(status()).toBe('Sat, Dec 26: 1 finished · 1 won');
+  await jump(today);
+  expect(status()).toBe('Today, Dec 29: 1 finished · 1 won');
+});
+
+it('names the weekday for a year, then the year', async () => {
+  vi.setSystemTime(new Date('2027-12-30T12:00:00Z'));
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
+  await mount();
+  const labels = [...menu().options].map(option => option.textContent);
+  expect(labels.slice(0, 3)).toEqual(['Today, Dec 30', 'Yesterday, Dec 29', 'Tue, Dec 28']);
+  expect(labels.slice(364, 367)).toEqual(['Thu, Dec 31', 'Dec 30, 2026', 'Dec 29, 2026']);
+  expect(new Set(labels).size).toBe(labels.length);
+});
+
+it('still offers today when the clock is set before the first board', async () => {
+  vi.setSystemTime(new Date('2026-09-07T12:00:00Z'));
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
+  await mount();
+  expect(shown()).toBe('Today, Sep 7');
+  expect(atEnd('Previous day') && atEnd('Next day')).toBe(true);
 });
 
 it('marks this browser’s win, not a namesake’s', async () => {
@@ -110,19 +181,17 @@ it('gives the rank when posted if the win is past the end of the list', async ()
   await mount({ initialDate: yesterday });
   expect(ownRows()).toEqual([]);
   expect(host.textContent).toContain('You were #61 when you posted.');
-  click(button('Today Sep 7'));
-  await settle();
+  await go('Next day');
   expect(host.textContent).not.toContain('when you posted');
 });
 
 it('says when a board is empty, and shows no table', async () => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
   await mount();
-  expect(status()).toBe('No results yet.');
+  expect(status()).toBe('Today, Dec 29: No results yet.');
   expect(find('table')).toBeNull();
-  click(button('Yesterday Sep 6'));
-  await settle();
-  expect(status()).toBe('No results.');
+  await go('Previous day');
+  expect(status()).toBe('Yesterday, Dec 28: No results.');
 });
 
 it('explains a failure and can retry it', async () => {
@@ -130,30 +199,31 @@ it('explains a failure and can retry it', async () => {
   const failure = leaderboardError('network');
   fetchDailyLeaderboard.mockRejectedValueOnce(failure);
   await mount();
-  expect(status()).toBe(failure.message);
+  expect(status()).toBe(`Today, Dec 29: ${failure.message}`);
   expect(warn).toHaveBeenCalledExactlyOnceWith(expect.any(String), failure);
   fetchDailyLeaderboard.mockResolvedValue(board(today, [['ACE', 7]]));
   click(button('Retry'));
   await settle();
-  expect(status()).toBe('1 finished · 1 won');
+  expect(status()).toBe('Today, Dec 29: 1 finished · 1 won');
   expect(button('Retry')).toBeUndefined();
   expect(rows()).toHaveLength(1);
 });
 
-it('opens on the board it was given, or on today’s once that board has closed', async () => {
+it('opens on the board it was given, or on today’s if there is no such board', async () => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
-  await mount({ initialDate: yesterday });
-  expect(fetchDailyLeaderboard).toHaveBeenCalledExactlyOnceWith(yesterday);
+  await mount({ initialDate: older });
+  expect(fetchDailyLeaderboard).toHaveBeenCalledExactlyOnceWith(older);
   act(() => render(null, host));
-  await mount({ initialDate: '2026-09-04' });
+  await mount({ initialDate: '2026-12-25' });
   expect(fetchDailyLeaderboard).toHaveBeenLastCalledWith(today);
 });
 
 it('keeps the chosen board when midnight passes', async () => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
   await mount({ initialDate: today });
-  vi.setSystemTime(new Date('2026-09-08T00:00:20Z'));
+  vi.setSystemTime(new Date('2026-12-30T00:00:20Z'));
   await mount({ initialDate: today });
-  expect(button('Yesterday Sep 7').getAttribute('aria-pressed')).toBe('true');
+  expect(shown()).toBe('Yesterday, Dec 29');
+  expect(atEnd('Next day')).toBe(false);
   expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
 });

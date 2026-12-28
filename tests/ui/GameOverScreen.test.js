@@ -289,17 +289,18 @@ describe('Daily leaderboard', () => {
     practice => {
       vi.useFakeTimers({ toFake: ['Date'] });
       // The game ran past midnight, so its board is now yesterday's.
-      vi.setSystemTime(new Date('2026-09-08T00:20:00Z'));
+      vi.setSystemTime(new Date('2026-12-30T00:20:00Z'));
+      const played = createDailyChallenge('2026-12-29');
       fetchDailyLeaderboard.mockClear();
       scored({
-        dailyChallenge: { ...dailyChallenge, practice },
+        dailyChallenge: { ...played, practice },
         dailyResult: practice ? { official: false } : dailyResult,
       });
       press('Standings');
-      expect(fetchDailyLeaderboard).toHaveBeenCalledExactlyOnceWith(dailyChallenge.date);
+      expect(fetchDailyLeaderboard).toHaveBeenCalledExactlyOnceWith(played.date);
       const dialog = find('dialog[open]');
       expect(dialog.getAttribute('aria-label')).toBe('Daily standings');
-      expect(dialog.querySelector('[aria-pressed="true"]').textContent).toBe('Yesterday Sep 7');
+      expect(dialog.querySelector('select').value).toBe(played.date);
       click(find('[aria-label="Close Daily standings"]'));
       expect(find('dialog')).toBeNull();
     }

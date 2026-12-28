@@ -108,8 +108,9 @@ one batch.
 
 A cron trigger runs daily at 03:17 UTC and deletes old rows from
 `requests_per_ip` and `submissions_per_ip`. It keeps today, yesterday and one
-spare day. It never deletes from `results`. If a delete fails, the run shows as
-failed and the next one catches up.
+spare day. If a delete fails, the run shows as failed and the next one catches
+up. It never deletes from `results`, because the standings in the game go back
+to the first board.
 
 ## Stored data and limitations
 

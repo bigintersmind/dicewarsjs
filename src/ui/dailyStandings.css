@@ -1,5 +1,5 @@
 /* The dialog also opens from the result card, outside .dw-home and its variables. */
-/* A fixed height keeps the day buttons still while boards load and change. */
+/* A fixed height keeps the day controls still while boards load and change. */
 .home-sheet:has(.daily-standings) {
   height: 32em;
 }
@@ -12,38 +12,59 @@
 .daily-standings p {
   margin: 0;
 }
-.standings-days {
+.standings-day {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 0.4em;
-}
-.standings-days button {
-  min-height: 44px;
-  padding: 0.3em;
-  border: 1px solid var(--line);
-  border-radius: 0.6em;
-  background: none;
-  color: var(--sub);
-  font: 850 max(14px, 0.95em) / 1.2 var(--copy);
-  cursor: pointer;
+  /* Quick taps can run past the last board. They must not zoom the page. */
   touch-action: manipulation;
 }
-.standings-days time {
-  font-weight: 700;
+.standings-day .tt-button {
+  padding: 0;
 }
-.standings-days button[aria-pressed='true'] {
+.standings-day .tt-button:first-child .tt-icon {
+  transform: scaleX(-1);
+}
+.standings-day .tt-button[aria-disabled] {
+  pointer-events: none;
+  opacity: 0.4;
+  box-shadow: none;
+}
+/* Safari's own menu arrow is wide enough to cut off "Yesterday, Dec 28" on a 320px
+   screen. The icon beside it in the markup stands in for the arrow in every browser. */
+.standings-day select {
+  grid-area: 1 / 2;
+  appearance: none;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 18px 0 2px;
+  text-overflow: ellipsis;
   color: var(--ui-text);
-  background: color-mix(in srgb, var(--lilac) 17%, transparent);
-  border-color: var(--lilac);
+  background: var(--ui-table-base);
+  border: 1px solid var(--control);
+  border-radius: 0.6em;
+  /* Below 16px, iOS zooms the page when the menu takes focus. */
+  font: 850 max(16px, 1em) / 1.2 var(--copy);
+  text-align-last: center;
+  cursor: pointer;
 }
-.standings-days button:focus-visible {
+.standings-day > .tt-icon {
+  grid-area: 1 / 2;
+  place-self: center end;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+.standings-day select:focus-visible {
   outline: 3px solid var(--ui-text);
   outline-offset: 2px;
 }
 .standings-status {
   color: var(--sub);
 }
-.daily-standings .tt-button {
+.daily-standings > .tt-button {
   justify-self: start;
   font-family: var(--display);
 }
@@ -85,13 +106,7 @@
   font-size: 0.85em;
 }
 @media (hover: hover) {
-  .standings-days button[aria-pressed='false']:hover {
+  .standings-day select:hover {
     border-color: var(--lilac);
-    color: var(--ui-text);
-  }
-}
-@media (forced-colors: active) {
-  .standings-days button[aria-pressed='true'] {
-    outline: 2px solid Highlight;
   }
 }

@@ -25,7 +25,7 @@ describe('Tabletop touch targets', () => {
     ['home', '.home-help', 40],
     ['home', '.home-close', 40],
     ['dailyChallenge', '.home-daily .daily-tile', 44],
-    ['dailyStandings', '.standings-days button', 44],
+    ['dailyStandings', '.standings-day select', 44],
     ['tabletop', '.tt-button', 44],
     ['tabletop', '.tt-button.tt-small', 40],
     ['tabletop', '.tt-home', 40],
@@ -87,6 +87,12 @@ describe('Tabletop touch targets', () => {
         : []
     );
     for (const value of others) expect(px(value)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('keeps the day arrows in the standings 44px wide', () => {
+    expect(values('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
+      '44px minmax(0, 1fr) 44px',
+    ]);
   });
 
   it('reserves a square for the Rules close control', () => {

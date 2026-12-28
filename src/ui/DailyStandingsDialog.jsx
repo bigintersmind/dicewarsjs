@@ -1,13 +1,33 @@
-/** Every ranked win on today's and yesterday's boards, for the home dialog and the result card. */
-import { useEffect, useState } from 'preact/hooks';
+/** The ranked wins on any daily board, for the home screen and the result card. */
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dailyDate, dailyIdForDate, formatDailyDate } from '../game/dailyChallenge.js';
-import { fetchDailyLeaderboard } from '../game/dailyLeaderboard.js';
+import { FIRST_BOARD, fetchDailyLeaderboard } from '../game/dailyLeaderboard.js';
 import { readDailyRecord } from '../store/dailyRecords.js';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
 import './dailyStandings.css';
 
 const MS_PER_DAY = 86400000;
+
+/** The menu has to fit a 320px screen, so a date gets a weekday or a year, never both. */
+function labelBoard(day, age) {
+  if (age < 2) return `${age ? 'Yesterday' : 'Today'}, ${formatDailyDate(day)}`;
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+    ...(age < 365 ? { weekday: 'short' } : { year: 'numeric' }),
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Every board, newest first. Today is there even if the clock is set before the first one. */
+function listBoards(today) {
+  const days = [today];
+  while (days.at(-1) > FIRST_BOARD) {
+    days.push(dailyDate(new Date(Date.parse(`${days.at(-1)}T00:00:00Z`) - MS_PER_DAY)));
+  }
+  return days.map((day, age) => ({ day, label: labelBoard(day, age) }));
+}
 
 /** Keep each board that has loaded, so switching days shows it while it refreshes. */
 function useBoards(date) {
@@ -52,6 +72,22 @@ function summarize({ entries, totals }, isToday) {
   return parts.join(' · ');
 }
 
+/** At either end the arrow does nothing. A disabled button would lose keyboard focus there. */
+function StepButton({ label, to, onPick }) {
+  return (
+    <button
+      type="button"
+      className="tt-button"
+      aria-label={label}
+      title={label}
+      aria-disabled={to ? undefined : 'true'}
+      onClick={() => to && onPick(to)}
+    >
+      <TableIcon name="chevron" />
+    </button>
+  );
+}
+
 function StandingsTable({ date, entries, own }) {
   return (
     <table>
@@ -81,18 +117,16 @@ function StandingsTable({ date, entries, own }) {
 
 /**
  * @param {Object} props
- * @param {string} [props.initialDate] - The board to open on, if it is today's or yesterday's
+ * @param {string} [props.initialDate] - The board to open on. Today's if there is no such board
  * @param {() => void} props.onClose
  */
 export function DailyStandingsDialog({ initialDate, onClose }) {
+  // Hold a date, not a position, so the board on screen stays put if midnight passes.
   const [picked, setPicked] = useState(initialDate);
-  // Hold a date, not a tab, so the board on screen stays put if midnight passes.
   const today = dailyDate();
-  const days = [
-    [today, 'Today'],
-    [dailyDate(new Date(Date.parse(`${today}T00:00:00Z`) - MS_PER_DAY)), 'Yesterday'],
-  ];
-  const date = days.some(([day]) => day === picked) ? picked : today;
+  const boards = useMemo(() => listBoards(today), [today]);
+  const date = boards.some(({ day }) => day === picked) ? picked : today;
+  const age = boards.findIndex(({ day }) => day === date);
   const [{ page, error }, retry] = useBoards(date);
 
   const official = readDailyRecord(dailyIdForDate(date)).record?.official;
@@ -102,19 +136,25 @@ export function DailyStandingsDialog({ initialDate, onClose }) {
   return (
     <SetupDialog title="Daily standings" onClose={onClose}>
       <div className="daily-standings">
-        <div className="standings-days" role="group" aria-label="Board">
-          {days.map(([day, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={day === date}
-              onClick={() => setPicked(day)}
-            >
-              {label} <time dateTime={day}>{formatDailyDate(day)}</time>
-            </button>
-          ))}
+        <div className="standings-day">
+          <StepButton label="Previous day" to={boards[age + 1]?.day} onPick={setPicked} />
+          <select
+            aria-label="Day"
+            value={date}
+            onChange={event => setPicked(event.currentTarget.value)}
+          >
+            {boards.map(({ day, label }) => (
+              <option key={day} value={day}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <TableIcon name="chevron" />
+          <StepButton label="Next day" to={boards[age - 1]?.day} onPick={setPicked} />
         </div>
-        <p className="standings-status" aria-live="polite">
+        {/* The arrows don't say where they lead, and two boards can have the same totals. */}
+        <p className="standings-status" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{boards[age].label}: </span>
           {error ? error.message : page ? summarize(page, date === today) : 'Loading…'}
         </p>
         {beyondList && <p>You were #{official.submission.rank} when you posted.</p>}

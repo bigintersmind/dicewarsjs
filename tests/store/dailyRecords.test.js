@@ -94,6 +94,10 @@ it('attaches a leaderboard submission only to a scored result, preserving practi
     expect(saveDailySubmission(id, submission, storage).wrote).toBe(true);
     expect(readDailyRecord(id, storage).record.official.submission).toEqual(submission);
   }
+  // Later runs of a posted board leave the post alone.
+  const { record: posted } = readDailyRecord(id, storage);
+  expect(saveDailyOfficial(id, { ...attempt, turns: 2 }, storage).wrote).toBe(false);
+  expect(recordDailyPractice(id, storage).record).toEqual({ ...posted, practice: 2 });
 });
 
 it('retains the newest 30 boards by date even when an older attempt finishes last', () => {

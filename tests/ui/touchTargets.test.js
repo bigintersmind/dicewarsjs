@@ -93,6 +93,8 @@ describe('Tabletop touch targets', () => {
     expect(values('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
       '44px minmax(0, 1fr) 44px',
     ]);
+    // The arrows fill their columns only while the Retry button's alignment can't reach them.
+    expect(values('dailyStandings', '.daily-standings .tt-button', 'justify-self')).toEqual([]);
   });
 
   it('reserves a square for the Rules close control', () => {
@@ -113,5 +115,8 @@ describe('Tabletop touch targets', () => {
   it('sets an explicit height on native WebKit selects and avoids zooming the daily input', () => {
     expect(values('home', '.custom-seat select', 'height')).toEqual(['40px']);
     expect(values('results', '.dw-daily-name', 'font-size')).toEqual(['16px']);
+    expect(values('dailyStandings', '.standings-day select', 'font')).toEqual([
+      '850 max(16px, 1em) / 1.2 var(--copy)',
+    ]);
   });
 });

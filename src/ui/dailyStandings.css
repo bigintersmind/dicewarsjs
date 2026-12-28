@@ -3,6 +3,17 @@
 .home-sheet:has(.daily-standings) {
   height: 32em;
 }
+/* Keep room for a scrollbar, or it pushes the next-day arrow aside on a long board. */
+.home-sheet:has(.daily-standings) .home-sheet-body {
+  scrollbar-gutter: stable;
+}
+/* At 320px, which is also a 1280px window at 400% zoom, "Yesterday, Dec 28" needs this room.
+   The home screen's own rule for narrow sheets leaves less and can't reach the result card. */
+@media (width < 430px) {
+  .home-sheet:has(.daily-standings) {
+    padding-inline: 0.85em;
+  }
+}
 .daily-standings {
   display: grid;
   align-content: start;
@@ -25,10 +36,14 @@
 .standings-day .tt-button:first-child .tt-icon {
   transform: scaleX(-1);
 }
+/* Fading the whole button would fade its focus ring too. */
 .standings-day .tt-button[aria-disabled] {
   pointer-events: none;
-  opacity: 0.4;
+  border-color: var(--line);
   box-shadow: none;
+}
+.standings-day .tt-button[aria-disabled] .tt-icon {
+  opacity: 0.4;
 }
 /* Safari's own menu arrow is wide enough to cut off "Yesterday, Dec 28" on a 320px
    screen. The icon beside it in the markup stands in for the arrow in every browser. */

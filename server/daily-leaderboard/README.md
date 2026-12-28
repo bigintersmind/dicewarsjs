@@ -142,7 +142,8 @@ npx wrangler d1 create dicewars-daily
 ```
 
 The committed `database_id` in `wrangler.toml` belongs to the live site. On another
-account, replace it with the returned id. Check that
+account, replace it with the returned id and set `FIRST_BOARD` in
+`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Check that
 `ALLOWED_ORIGINS` includes the deployed game’s origin, `https://dicewars.cc`. Apply the schema
 (safe to rerun), set a long random secret and deploy.
 

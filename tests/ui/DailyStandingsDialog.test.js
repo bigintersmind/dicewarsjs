@@ -9,6 +9,7 @@ import { readDailyRecord } from '../../src/store/dailyRecords.js';
 
 vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
   ...(await original()),
+  FIRST_BOARD: '2026-12-26',
   fetchDailyLeaderboard: vi.fn(),
 }));
 vi.mock('../../src/store/dailyRecords.js', () => ({ readDailyRecord: vi.fn() }));
@@ -26,7 +27,7 @@ const step = label => find(`button[aria-label="${label}"]`);
 const atEnd = label => step(label).getAttribute('aria-disabled') === 'true';
 const menu = () => find('select[aria-label="Day"]');
 const shown = () => menu().selectedOptions[0].textContent;
-const status = () => find('[aria-live="polite"]').textContent;
+const status = () => find('[aria-live="polite"][aria-atomic="true"]').textContent;
 const rows = () =>
   [...host.querySelectorAll('tbody tr')].map(row => [...row.cells].map(cell => cell.textContent));
 const ownRows = () => [...host.querySelectorAll('tr[data-own]')].map(row => row.rowIndex);
@@ -67,6 +68,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -99,32 +101,85 @@ it('lists every win on today’s board, then yesterday’s', async () => {
   await settle();
   expect(shown()).toBe('Yesterday, Dec 28');
   expect(rows()).toEqual([['1', 'EVE', '12']]);
+  expect(find('caption').textContent).toBe('Wins on Dec 28, fewest turns first');
   expect(status()).toBe('Yesterday, Dec 28: 140 finished · 73 won · Top 1 shown');
   expect(ownRows()).toEqual([]);
+
+  // A board that has loaded stays up while it refreshes.
+  click(step('Next day'));
+  expect(rows()).toHaveLength(4);
+  await settle();
 });
 
-it('steps back to the first board and forward to today, and stops at both ends', async () => {
+it('steps one board at a time in both directions and stops at the ends', async () => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
   await mount();
-  expect(atEnd('Next day')).toBe(true);
-  const seen = [];
-  while (!atEnd('Previous day')) {
-    await go('Previous day');
-    seen.push(shown());
+  // Three steps cover the range, so the fourth press has to be harmless.
+  async function walk(label) {
+    const seen = [];
+    step(label).focus();
+    for (let i = 0; i < 4; i++) {
+      await go(label);
+      seen.push(shown());
+    }
+    // A disabled button would lose keyboard focus.
+    expect(document.activeElement).toBe(step(label));
+    expect(step(label).disabled).toBe(false);
+    expect(atEnd(label)).toBe(true);
+    return seen;
   }
-  expect(seen).toEqual(['Yesterday, Dec 28', 'Sun, Dec 27', 'Sat, Dec 26']);
-  expect(fetchDailyLeaderboard.mock.calls.flat()).toEqual([today, yesterday, older, first]);
-
-  // Focus stays on the arrow, so another press has to be harmless.
-  step('Previous day').focus();
-  await go('Previous day');
-  expect(shown()).toBe('Sat, Dec 26');
-  expect(document.activeElement).toBe(step('Previous day'));
-
-  for (let i = 0; i < 4; i++) await go('Next day');
-  expect(shown()).toBe('Today, Dec 29');
   expect(atEnd('Next day')).toBe(true);
+  expect(await walk('Previous day')).toEqual([
+    'Yesterday, Dec 28',
+    'Sun, Dec 27',
+    'Sat, Dec 26',
+    'Sat, Dec 26',
+  ]);
+  expect(fetchDailyLeaderboard.mock.calls.flat()).toEqual([today, yesterday, older, first]);
+  expect(atEnd('Next day')).toBe(false);
+  expect(await walk('Next day')).toEqual([
+    'Sun, Dec 27',
+    'Yesterday, Dec 28',
+    'Today, Dec 29',
+    'Today, Dec 29',
+  ]);
   expect(atEnd('Previous day')).toBe(false);
+});
+
+it.each([
+  ['America/Los_Angeles', 'T03:00:00Z'],
+  ['Asia/Tokyo', 'T20:00:00Z'],
+])('names the UTC days for a player in %s', async (zone, time) => {
+  vi.stubEnv('TZ', zone);
+  vi.setSystemTime(new Date(`${today}${time}`));
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
+  await mount();
+  expect([...menu().options].map(option => option.textContent)).toEqual([
+    'Today, Dec 29',
+    'Yesterday, Dec 28',
+    'Sun, Dec 27',
+    'Sat, Dec 26',
+  ]);
+});
+
+it('keeps late answers for other days off the board', async () => {
+  const answer = {};
+  fetchDailyLeaderboard.mockImplementation(
+    date =>
+      new Promise(resolve => {
+        answer[date] = resolve;
+      })
+  );
+  await mount();
+  await go('Previous day');
+  await go('Previous day');
+  for (const [date, name] of [
+    [older, 'CEE'],
+    [yesterday, 'BEE'],
+    [today, 'ACE'],
+  ])
+    await act(async () => answer[date](board(date, [[name, 7]])));
+  expect(rows()).toEqual([['1', 'CEE', '7']]);
 });
 
 it('jumps to any board from the menu', async () => {
@@ -157,10 +212,11 @@ it('still offers today when the clock is set before the first board', async () =
   expect(atEnd('Previous day') && atEnd('Next day')).toBe(true);
 });
 
-it('marks this browser’s win, not a namesake’s', async () => {
-  posted(today, { turns: 9, rank: 2 });
+it.each([2, 3])('marks this browser’s win posted at #%i, not a namesake’s', async rank => {
+  posted(today, { turns: 9, rank });
   fetchDailyLeaderboard.mockResolvedValue(
-    // One namesake was faster, one tied earlier and one tied later. A new win moved us to #3.
+    // One namesake was faster, one tied earlier and one tied later. If we posted at #2, a
+    // newer win has since moved us to #3.
     board(today, [
       ['ACE', 8],
       ['BEE', 8],
@@ -218,11 +274,14 @@ it('opens on the board it was given, or on today’s if there is no such board',
   expect(fetchDailyLeaderboard).toHaveBeenLastCalledWith(today);
 });
 
-it('keeps the chosen board when midnight passes', async () => {
+it.each([
+  ['the result card', { initialDate: today }],
+  ['the home screen', {}],
+])('keeps the board opened from %s when midnight passes', async (_, props) => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
-  await mount({ initialDate: today });
+  await mount(props);
   vi.setSystemTime(new Date('2026-12-30T00:00:20Z'));
-  await mount({ initialDate: today });
+  await mount(props);
   expect(shown()).toBe('Yesterday, Dec 29');
   expect(atEnd('Next day')).toBe(false);
   expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();

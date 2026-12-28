@@ -9,11 +9,9 @@ import './dailyStandings.css';
 
 const MS_PER_DAY = 86400000;
 
-/** The menu has to fit a 320px screen, so a date gets a weekday or a year, never both. */
-function labelBoard(day, age) {
-  if (age < 2) return `${age ? 'Yesterday' : 'Today'}, ${formatDailyDate(day)}`;
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
-    ...(age < 365 ? { weekday: 'short' } : { year: 'numeric' }),
+function dateFormat(part) {
+  return new Intl.DateTimeFormat(undefined, {
+    ...part,
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
@@ -26,7 +24,15 @@ function listBoards(today) {
   while (days.at(-1) > FIRST_BOARD) {
     days.push(dailyDate(new Date(Date.parse(`${days.at(-1)}T00:00:00Z`) - MS_PER_DAY)));
   }
-  return days.map((day, age) => ({ day, label: labelBoard(day, age) }));
+  // The menu has to fit a 320px screen, so a date gets a weekday or a year, never both.
+  // The list grows every day, and a new formatter for each date would be slow on a phone.
+  const withWeekday = dateFormat({ weekday: 'short' });
+  const withYear = dateFormat({ year: 'numeric' });
+  const label = (day, age) => {
+    if (age < 2) return `${age ? 'Yesterday' : 'Today'}, ${formatDailyDate(day)}`;
+    return (age < 365 ? withWeekday : withYear).format(new Date(`${day}T00:00:00Z`));
+  };
+  return days.map((day, age) => ({ day, label: label(day, age) }));
 }
 
 /** Keep each board that has loaded, so switching days shows it while it refreshes. */
@@ -121,9 +127,9 @@ function StandingsTable({ date, entries, own }) {
  * @param {() => void} props.onClose
  */
 export function DailyStandingsDialog({ initialDate, onClose }) {
-  // Hold a date, not a position, so the board on screen stays put if midnight passes.
-  const [picked, setPicked] = useState(initialDate);
   const today = dailyDate();
+  // Hold a date, not a position, so the board on screen stays put if midnight passes.
+  const [picked, setPicked] = useState(initialDate ?? today);
   const boards = useMemo(() => listBoards(today), [today]);
   const date = boards.some(({ day }) => day === picked) ? picked : today;
   const age = boards.findIndex(({ day }) => day === date);

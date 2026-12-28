@@ -17,6 +17,7 @@ import { click, uiHost, makeGameState } from './fixtures.js';
 
 vi.mock('../../src/game/dailyLeaderboard.js', async importOriginal => ({
   ...(await importOriginal()),
+  FIRST_BOARD: '2026-12-26',
   isLeaderboardEnabled: vi.fn(),
   fetchDailyLeaderboard: vi.fn(() => new Promise(() => {})),
 }));

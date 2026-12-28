@@ -269,16 +269,26 @@ describe('submission validation', () => {
     for (const name of [
       'evil com',
       'Evil-Com',
+      'evil - com',
       '_evil_org_',
-      'evil\u4E36com', // A CJK stroke as the dot
+      'vk com',
+      '888 com',
+      'evíl com',
+      'EVİL COM', // Lower-casing this I adds a mark, which must not break the word
       'evil c0m',
       'ｅｖｉｌ ｃｏｍ',
+      'evil\u4E36com', // A CJK stroke as the dot
       'evil dot net',
-      'evil dotcom',
+      'evildotcom',
+      'evildotorg',
+      'evildotio',
       'evildotgg',
       'www evil',
-      'wwwevilcom',
+      '_WWW - Evil_',
+      '_wwwevilcom_',
+      'http evil',
       'httpsevilcom',
+      'http\u02D0evil', // A phonetic length mark as the colon
     ]) {
       expect(await expectError(post({ name }), 400, 'name_url')).toMatch(/web address/i);
     }
@@ -292,15 +302,25 @@ describe('submission validation', () => {
       'XCOM 2',
       'Malcom',
       'Télécom',
-      'Arroz com Feijão', // "com" is Portuguese for "with"
-      'sky_net',
       'TELΞCOM', // A Greek capital as a letter, not a gap
+      'UNİCOM', // The same for a Turkish one
+      'Bé Cốm', // Vietnamese. Without its accents it ends in "com"
+      'Arroz com Feijão', // "com" is Portuguese for "with"
+      'João com 愛',
       'beat me',
+      'sky_net',
       'ez gg',
-      'Dotcom',
-      'Miss Dotty',
-      'www',
-      'wwwwww',
+      'Kim Dotcom',
+      'Peridot gg',
+      'Antidote',
+      'Red Dot Iota',
+      'Red Dot 10', // With the blocklist's digits as letters, this ends in "dot io"
+      'David0710', // And this in "dotio"
+      'HTTP 404',
+      'wwwlena',
+      'Ewww Malcom',
+      'www 草www', // "www" is laughter in Japanese
+      '笑www Ken',
     ];
     expect(names.filter(isWebAddress)).toEqual([]);
   });

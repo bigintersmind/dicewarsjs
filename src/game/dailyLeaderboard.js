@@ -13,6 +13,7 @@ export const LEADERBOARD_MESSAGES = {
   invalid_body: "The leaderboard couldn't read that result.",
   name_rejected: 'Pick a name of 1-16 letters, numbers, spaces, hyphens or underscores.',
   name_blocked: 'That name is not available. Pick another.',
+  name_url: "Names can't be web addresses. Pick another.",
   wrong_board: "That result isn't from this daily board.",
   unverifiable: "That result couldn't be verified against today's board.",
   not_finished: 'That game has not finished yet.',

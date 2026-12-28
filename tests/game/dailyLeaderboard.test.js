@@ -72,6 +72,43 @@ describe('shared leaderboard name rules', () => {
       expect(normalizeName(`Iv${filler}an`)).toBeNull();
     }
   });
+
+  it('rejects web addresses, including those with a letter or digit drawn as a dot', () => {
+    const addresses = [
+      'https://evil.com',
+      'www.evil.com',
+      'evil.io/x',
+      'evil\uFF0Ecom', // Fullwidth full stop
+      'evil\uA4F8com', // Lisu tone
+      'discord\uA4F8gg',
+      'evil\u0660com', // Arabic zero
+      'evil\u06F0com', // Persian zero
+      'evil\u1427com', // Cree final
+      'evil\u1C79com', // Santali vowel dot
+      'evil\u318Dcom', // Korean araea
+      'evil\uA78Fcom', // Sinological dot
+      'https\u02D0evil', // Phonetic colon
+      'caf\u00E9\uA4F8com',
+      '\u{1D41E}\u{1D42F}\uA4F8\u{1D41C}\u{1D428}', // Bold letters
+      'evil\uA4F8\u0441\u043E\u043C', // Cyrillic "com"
+      '\u2488\u2488\u2488\u2488', // The digit "1." four times
+    ];
+    expect(addresses.filter(name => normalizeName(name) !== null)).toEqual([]);
+  });
+
+  it('keeps those letters and digits in the scripts that need them', () => {
+    const names = [
+      '\u0639\u0644\u064A\u0662\u0660\u0662\u0660', // Ali 2020 in Arabic
+      'Ali\u0660\u0660\u0667', // Ali 007 with Arabic digits
+      '\u0662\u0660Ali', // The same before a name
+      '\u06F1\u06F4\u06F0\u06F0', // 1400 in Persian digits
+      '\uA4E1\uA4F2\uA4F8\uA4E2\uA4F4', // Lisu
+      '\u1405\u140B\u1427\u1401', // Cree
+      '\u1C5C\u1C5F\u1C79\u1C68', // Santali
+      '\uAC00\u318D\uB098', // Korean
+    ];
+    expect(names.map(normalizeName)).toEqual(names);
+  });
 });
 
 it('skips the network for disabled builds and invalid submissions', async () => {
@@ -140,6 +177,7 @@ it('uses client copy for every documented Worker code', async () => {
         'invalid_body',
         'name_rejected',
         'name_blocked',
+        'name_url',
         'wrong_board',
         'unverifiable',
         'not_finished',

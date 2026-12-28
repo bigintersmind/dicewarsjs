@@ -8,6 +8,7 @@ import {
   insertResult,
 } from '../../server/daily-leaderboard/src/db.js';
 import { MAX_BODY_BYTES, MAX_JSON_DEPTH } from '../../server/daily-leaderboard/src/limits.js';
+import { isWebAddress } from '../../server/daily-leaderboard/src/names.js';
 import { SUBMISSION_VERSION } from '../../src/game/dailySubmission.js';
 import { createTestDatabase } from './d1Sqlite.js';
 import { BOARD, playDailyGame, throughTurn } from './dailyReplayFixture.js';
@@ -259,6 +260,49 @@ describe('submission validation', () => {
     expect((await board()).entries[0].name).toBe('Éva Ó-Neil_2');
     expect(await attempts()).toBe(1);
     expect(await submissions()).toBe(1);
+  });
+
+  it('refuses web addresses, with or without their dots, before charging', async () => {
+    for (const name of ['https://evil.com', 'www.evil.com', 'evil.com', 'evil\uA4F8com']) {
+      await expectError(post({ name }), 400, 'name_rejected');
+    }
+    for (const name of [
+      'evil com',
+      'Evil-Com',
+      '_evil_org_',
+      'evil\u4E36com', // A CJK stroke as the dot
+      'evil c0m',
+      'ｅｖｉｌ ｃｏｍ',
+      'evil dot net',
+      'evil dotcom',
+      'evildotgg',
+      'www evil',
+      'wwwevilcom',
+      'httpsevilcom',
+    ]) {
+      expect(await expectError(post({ name }), 400, 'name_url')).toMatch(/web address/i);
+    }
+    expect(await attempts()).toBe(0);
+    expect(rowCount()).toBe(0);
+  });
+
+  it('leaves names alone that only resemble part of an address', () => {
+    const names = [
+      'X-COM',
+      'XCOM 2',
+      'Malcom',
+      'Télécom',
+      'Arroz com Feijão', // "com" is Portuguese for "with"
+      'sky_net',
+      'TELΞCOM', // A Greek capital as a letter, not a gap
+      'beat me',
+      'ez gg',
+      'Dotcom',
+      'Miss Dotty',
+      'www',
+      'wwwwww',
+    ];
+    expect(names.filter(isWebAddress)).toEqual([]);
   });
 
   it('checks the actual replay against the right board and the production turn cap', async () => {

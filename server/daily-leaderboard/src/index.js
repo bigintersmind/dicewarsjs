@@ -2,7 +2,7 @@ import { BOARD_FIELDS, verifyDailyReplay } from '../../../src/game/verifyDailyRe
 import { ACTION_TYPES } from '../../../src/engine/constants.js';
 import { dailyDate, DAILY_DATE_PATTERN } from '../../../src/game/dailyChallenge.js';
 import { SUBMISSION_VERSION, isPlainObject } from '../../../src/game/dailySubmission.js';
-import { isBlockedName, normalizeName } from './names.js';
+import { isBlockedName, isWebAddress, normalizeName } from './names.js';
 import {
   MAX_REQUESTS_PER_IP,
   MAX_SUBMISSIONS_PER_IP,
@@ -169,6 +169,9 @@ async function postResult(request, env, date, cors) {
   }
   if (isBlockedName(name)) {
     return fail(cors, 400, 'name_blocked', 'That name is not available. Pick another.');
+  }
+  if (isWebAddress(name)) {
+    return fail(cors, 400, 'name_url', "Names can't be web addresses. Pick another.");
   }
 
   // Fail closed instead of writing an unsalted address identifier.

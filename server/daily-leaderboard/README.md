@@ -51,6 +51,7 @@ All errors are `{ "error": "<code>", "message": "<player-readable>" }`.
 | 400    | `invalid_body`       | Malformed date, bad JSON, JSON nested >32 deep, wrong `version`        |
 | 400    | `name_rejected`      | Name fails the length/charset rules                                    |
 | 400    | `name_blocked`       | Name is well formed but reserved or on the blocklist                   |
+| 400    | `name_url`           | Name spells out a web address, such as "evil com" or "www evil"        |
 | 400    | `wrong_board`        | Replay is not this date's board (seed, size, or a handicap)            |
 | 400    | `unverifiable`       | Illegal human move, edited opponent turn, or a torn replay             |
 | 400    | `not_finished`       | The game was abandoned rather than finished                            |
@@ -74,8 +75,14 @@ one line of browser copy, so it must fit both the minute limit and the daily cap
 The browser and Worker both use `src/game/dailySubmission.js` for the envelope
 version and name rules. The Worker validates submissions again. It normalizes
 names to NFC, collapses whitespace and requires 1–16 letters, digits, spaces,
-underscores or hyphens with a visible letter or digit. The server alone checks
-reserved names and blocked terms in `src/names.js`.
+underscores or hyphens with a visible letter or digit. That rules out the dots,
+colons and slashes in a web address. A few scripts have letters or digits drawn
+as a dot. Between cased letters or plain digits those are refused too, as in
+`evilꓸcom`, but words in their own scripts keep them.
+
+The server alone checks reserved names, blocked terms and addresses written
+without a dot (`evil com`, `www evil`, `evildotgg`) in `src/names.js`. That last
+check can't catch everything: `evilcom` passes, because `telecom` has to.
 
 `GET` is public. Only listed origins receive `Access-Control-Allow-Origin`.
 `OPTIONS` returns `204` with preflight headers. Since simple cross-origin

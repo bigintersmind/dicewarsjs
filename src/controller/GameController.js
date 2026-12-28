@@ -32,7 +32,6 @@ import {
 } from '../store/dailyRecords.js';
 import { clearDailyPending, saveDailyPending } from '../store/dailyPending.js';
 import { attacksOnFirstPress } from '../store/PreferencesManager.js';
-import { canRescoreDaily } from '../store/dailyRescore.js';
 import {
   isFinalRejection,
   isLeaderboardEnabled,
@@ -280,9 +279,8 @@ export function createGameController(store, renderer, soundManager, preferencesM
   }
 
   // Check storage on every attempt. Another tab may already have scored this board.
-  function isPracticeBoard({ id, date }) {
-    const { record } = readDailyRecord(id);
-    return !!record?.official && !canRescoreDaily(date, record);
+  function isPracticeBoard(id) {
+    return !!readDailyRecord(id).record?.official;
   }
 
   async function startDailyGame(date) {
@@ -293,7 +291,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
       console.error('[GameController] Cannot start Daily Conquest:', err);
       return leaveMatch("That daily board isn't available. Please try again.");
     }
-    await startNewGame(challenge, { ...challenge, practice: isPracticeBoard(challenge) });
+    await startNewGame(challenge, { ...challenge, practice: isPracticeBoard(challenge.id) });
   }
 
   function retryGame() {
@@ -304,7 +302,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
       return;
     }
     const challenge = dailyChallenge
-      ? { ...dailyChallenge, practice: isPracticeBoard(dailyChallenge) }
+      ? { ...dailyChallenge, practice: isPracticeBoard(dailyChallenge.id) }
       : null;
     return startNewGame(lastGameSetup, challenge, { skipPreview: true });
   }
@@ -881,10 +879,7 @@ export function createGameController(store, renderer, soundManager, preferencesM
     // The storage helpers report browser failures as available: false.
     let official = !challenge.practice;
     let saved = official
-      ? saveDailyOfficial(challenge.id, outcome, undefined, {
-          // Ask again now: another tab may have replaced the old run during this game.
-          replace: canRescoreDaily(challenge.date, readDailyRecord(challenge.id).record),
-        })
+      ? saveDailyOfficial(challenge.id, outcome)
       : recordDailyPractice(challenge.id);
 
     if (official && saved.available && !saved.wrote) {

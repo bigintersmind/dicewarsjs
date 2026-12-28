@@ -7,6 +7,9 @@ export { NAME_PATTERN, normalizeName } from './dailySubmission.js';
 export const DAILY_LEADERBOARD_URL =
   (import.meta.env?.VITE_DAILY_LEADERBOARD_URL || '').replace(/\/$/, '') || null;
 
+// The leaderboard opened on this board. No earlier one has results.
+export const FIRST_BOARD = '2026-12-26';
+
 const REQUEST_TIMEOUT_MS = 8000;
 
 export const LEADERBOARD_MESSAGES = {

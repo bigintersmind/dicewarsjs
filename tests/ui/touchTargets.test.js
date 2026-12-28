@@ -25,7 +25,7 @@ describe('Tabletop touch targets', () => {
     ['home', '.home-help', 40],
     ['home', '.home-close', 40],
     ['dailyChallenge', '.home-daily .daily-tile', 44],
-    ['dailyStandings', '.standings-days button', 44],
+    ['dailyStandings', '.standings-day select', 44],
     ['tabletop', '.tt-button', 44],
     ['tabletop', '.tt-button.tt-small', 40],
     ['tabletop', '.tt-home', 40],
@@ -89,6 +89,14 @@ describe('Tabletop touch targets', () => {
     for (const value of others) expect(px(value)).toBeGreaterThanOrEqual(40);
   });
 
+  it('keeps the day arrows in the standings 44px wide', () => {
+    expect(values('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
+      '44px minmax(0, 1fr) 44px',
+    ]);
+    // The arrows fill their columns only while the Retry button's alignment can't reach them.
+    expect(values('dailyStandings', '.daily-standings .tt-button', 'justify-self')).toEqual([]);
+  });
+
   it('reserves a square for the Rules close control', () => {
     expect(values('dialogs', '.dw-rules-close', 'min-width')).toEqual(['44px']);
   });
@@ -107,5 +115,8 @@ describe('Tabletop touch targets', () => {
   it('sets an explicit height on native WebKit selects and avoids zooming the daily input', () => {
     expect(values('home', '.custom-seat select', 'height')).toEqual(['40px']);
     expect(values('results', '.dw-daily-name', 'font-size')).toEqual(['16px']);
+    expect(values('dailyStandings', '.standings-day select', 'font')).toEqual([
+      '850 max(16px, 1em) / 1.2 var(--copy)',
+    ]);
   });
 });

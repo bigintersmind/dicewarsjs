@@ -125,8 +125,9 @@ one batch.
 
 A cron trigger runs daily at 03:17 UTC and deletes old rows from
 `requests_per_ip` and `submissions_per_ip`. It keeps today, yesterday and one
-spare day. It never deletes from `results` or `replays`. If a delete fails, the
-run shows as failed and the next one catches up.
+spare day. If a delete fails, the run shows as failed and the next one catches
+up. It never deletes from `results` or `replays`, because the standings in the
+game go back to the first board.
 
 ## Stored data and limitations
 
@@ -163,7 +164,8 @@ npx wrangler d1 create dicewars-daily
 ```
 
 The committed `database_id` in `wrangler.toml` belongs to the live site. On another
-account, replace it with the returned id. Check that
+account, replace it with the returned id and set `FIRST_BOARD` in
+`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Check that
 `ALLOWED_ORIGINS` includes the deployed game’s origin, `https://dicewars.cc`. Apply the schema
 (safe to rerun), set a long random secret and deploy.
 

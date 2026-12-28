@@ -1,8 +1,8 @@
-/** Every ranked win on today's and yesterday's boards, and the best games to watch. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+/** The ranked wins on any daily board, and the best games of past boards to watch. */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { prepareReplay } from '../controller/sharedReplay.js';
 import { dailyDate, dailyIdForDate, formatDailyDate } from '../game/dailyChallenge.js';
-import { fetchDailyLeaderboard, fetchDailyReplay } from '../game/dailyLeaderboard.js';
+import { FIRST_BOARD, fetchDailyLeaderboard, fetchDailyReplay } from '../game/dailyLeaderboard.js';
 import { readDailyRecord } from '../store/dailyRecords.js';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
@@ -14,6 +14,32 @@ const TOP_GAMES = 3;
 /** The server sends no replayId until the board's UTC day is over, or if it has no recording. */
 function isWatchable({ rank, replayId }) {
   return rank <= TOP_GAMES && replayId != null;
+}
+
+function dateFormat(part) {
+  return new Intl.DateTimeFormat(undefined, {
+    ...part,
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Every board, newest first. Today is there even if the clock is set before the first one. */
+function listBoards(today) {
+  const days = [today];
+  while (days.at(-1) > FIRST_BOARD) {
+    days.push(dailyDate(new Date(Date.parse(`${days.at(-1)}T00:00:00Z`) - MS_PER_DAY)));
+  }
+  // The menu has to fit a 320px screen, so a date gets a weekday or a year, never both.
+  // The list grows every day, and a new formatter for each date would be slow on a phone.
+  const withWeekday = dateFormat({ weekday: 'short' });
+  const withYear = dateFormat({ year: 'numeric' });
+  const label = (day, age) => {
+    if (age < 2) return `${age ? 'Yesterday' : 'Today'}, ${formatDailyDate(day)}`;
+    return (age < 365 ? withWeekday : withYear).format(new Date(`${day}T00:00:00Z`));
+  };
+  return days.map((day, age) => ({ day, label: label(day, age) }));
 }
 
 /** Keep each board that has loaded, so switching days shows it while it refreshes. */
@@ -57,6 +83,22 @@ function summarize({ entries, totals }, isToday) {
   const parts = [`${totals.finished} finished`, `${totals.won} won`];
   if (totals.won > entries.length) parts.push(`Top ${entries.length} shown`);
   return parts.join(' · ');
+}
+
+/** At either end the arrow does nothing. A disabled button would lose keyboard focus there. */
+function StepButton({ label, to, onPick }) {
+  return (
+    <button
+      type="button"
+      className="tt-button"
+      aria-label={label}
+      title={label}
+      aria-disabled={to ? undefined : 'true'}
+      onClick={() => to && onPick(to)}
+    >
+      <TableIcon name="chevron" />
+    </button>
+  );
 }
 
 function StandingsTable({ date, entries, own, onWatch }) {
@@ -108,23 +150,21 @@ function StandingsTable({ date, entries, own, onWatch }) {
 
 /**
  * @param {Object} props
- * @param {string} [props.initialDate] - The board to open on, if it is today's or yesterday's
+ * @param {string} [props.initialDate] - The board to open on. Today's if there is no such board
  * @param {boolean} [props.open] - False while a game opened from here is on screen
  * @param {(replay: Object) => void} props.onWatch
  * @param {() => void} props.onClose
  */
 export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClose }) {
-  const [picked, setPicked] = useState(initialDate);
+  const today = dailyDate();
+  // Hold a date, not a position, so the board on screen stays put if midnight passes.
+  const [picked, setPicked] = useState(initialDate ?? today);
   const [notice, setNotice] = useState(null);
   const latest = useRef(0);
   const watched = useRef(null);
-  // Hold a date, not a tab, so the board on screen stays put if midnight passes.
-  const today = dailyDate();
-  const days = [
-    [today, 'Today'],
-    [dailyDate(new Date(Date.parse(`${today}T00:00:00Z`) - MS_PER_DAY)), 'Yesterday'],
-  ];
-  const date = days.some(([day]) => day === picked) ? picked : today;
+  const boards = useMemo(() => listBoards(today), [today]);
+  const date = boards.some(({ day }) => day === picked) ? picked : today;
+  const age = boards.findIndex(({ day }) => day === date);
   const [{ page, error }, retry] = useBoards(date);
 
   const official = readDailyRecord(dailyIdForDate(date)).record?.official;
@@ -145,6 +185,11 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
   function dropNotice() {
     latest.current++;
     setNotice(null);
+  }
+
+  function pick(day) {
+    dropNotice();
+    setPicked(day);
   }
 
   /** A late answer is dropped after another press, a change of day or a close. */
@@ -168,22 +213,21 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
   return (
     <SetupDialog title="Daily standings" open={open} onClose={onClose}>
       <div className="daily-standings">
-        <div className="standings-days" role="group" aria-label="Board">
-          {days.map(([day, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={day === date}
-              onClick={() => {
-                dropNotice();
-                setPicked(day);
-              }}
-            >
-              {label} <time dateTime={day}>{formatDailyDate(day)}</time>
-            </button>
-          ))}
+        <div className="standings-day">
+          <StepButton label="Previous day" to={boards[age + 1]?.day} onPick={pick} />
+          <select aria-label="Day" value={date} onChange={event => pick(event.currentTarget.value)}>
+            {boards.map(({ day, label }) => (
+              <option key={day} value={day}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <TableIcon name="chevron" />
+          <StepButton label="Next day" to={boards[age - 1]?.day} onPick={pick} />
         </div>
-        <p className="standings-status" aria-live="polite">
+        {/* The arrows don't say where they lead, and two boards can have the same totals. */}
+        <p className="standings-status" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{boards[age].label}: </span>
           {notice ?? error?.message ?? (page ? summarize(page, date === today) : 'Loading…')}
         </p>
         {date === today && page?.entries.length > 0 && (

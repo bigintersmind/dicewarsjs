@@ -129,16 +129,10 @@ export function readDailyRecord(id, storage) {
   }
 }
 
-// The first completed attempt, including elimination or a draw, is final, unless the
-// caller asks to replace it (dailyRescore.js). A posted one always stands.
-export function saveDailyOfficial(
-  id,
-  { won, drew = false, turns, attacks, captures },
-  storage,
-  { replace = false } = {}
-) {
+// The first completed attempt, including elimination or a draw, is final.
+export function saveDailyOfficial(id, { won, drew = false, turns, attacks, captures }, storage) {
   return mutate(id, storage, existing => {
-    if (existing?.official && (!replace || existing.official.submission)) return existing;
+    if (existing?.official) return existing;
     const attackCount = toCount(attacks);
     return {
       official: {

@@ -29,6 +29,7 @@ vi.mock('../../src/store/dailyRecords.js', () => ({
 
 vi.mock('../../src/game/dailyLeaderboard.js', async original => ({
   ...(await original()),
+  FIRST_BOARD: '2026-12-26',
   isLeaderboardEnabled: vi.fn(() => false),
   fetchDailyLeaderboard: vi.fn(),
   fetchDailyReplay: vi.fn(),
@@ -235,16 +236,17 @@ describe('daily standings', () => {
   ])(
     'comes back from a watched game to the same row, then to the %s screen',
     async (screen, link, primary) => {
+      vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
       const own = { version: 2, actions: [], metadata: {} };
-      const { seed, playerCount } = createDailyChallenge(today);
+      const challenge = createDailyChallenge();
+      const { seed, playerCount } = challenge;
       const store = createGameStore({
         screen,
         gameState: screen === 'gameOver' ? createGame({ seed, playerCount }) : null,
-        dailyChallenge: screen === 'gameOver' ? createDailyChallenge(today) : null,
+        dailyChallenge: screen === 'gameOver' ? challenge : null,
         currentReplay: screen === 'gameOver' ? own : null,
       });
       const controller = createGameController(store, { drawMap: vi.fn(), update: vi.fn() });
-      const yesterday = '2026-09-06';
       fetchDailyLeaderboard.mockImplementation(async date => ({
         ...page,
         date,
@@ -253,7 +255,8 @@ describe('daily standings', () => {
       fetchDailyReplay.mockImplementation(async (date, entry) => dailyRecording(date, entry));
       mount(App, { store, controller });
       click(button(link));
-      click([...standings().querySelectorAll('button')].find(b => b.textContent.includes('Sep 6')));
+      click(button('Previous day'));
+      click(button('Previous day'));
       await flush();
       const sheet = standings();
       const watch = button('Watch #2, BEE');
@@ -271,7 +274,7 @@ describe('daily standings', () => {
         expect(store.getState().screen).toBe(screen);
         expect(standings()).toBe(sheet);
         expect(sheet.open).toBe(true);
-        expect(sheet.querySelector('[aria-pressed="true"] time').dateTime).toBe(yesterday);
+        expect(sheet.querySelector('select').value).toBe('2026-12-26');
         expect(button('Watch #2, BEE')).toBe(watch);
         expect(document.activeElement).toBe(watch);
       }
@@ -316,32 +319,6 @@ describe('daily standings', () => {
     finishYesterday(page);
     await flush();
     expect(board()).toBe('Nobody has finished today yet.');
-  });
-});
-
-describe('a run finished before the leaderboard opened', () => {
-  const early = record({ won: true, turns: 9 });
-  beforeEach(() => {
-    vi.setSystemTime(new Date('2026-12-26T12:00:00Z'));
-    readDailyRecord.mockReturnValue(early);
-    fetchDailyLeaderboard.mockResolvedValue(null);
-  });
-
-  it('offers a scored replay and says that it replaces the old result', async () => {
-    isLeaderboardEnabled.mockReturnValue(true);
-    openDaily();
-    await act(async () => {});
-    expect(subtitle()).toBe('Play again for the leaderboard');
-    expect(play().textContent).toBe('Play daily');
-    expect(dialog().textContent).toContain('Today: won in 9 turns.');
-    expect(dialog().textContent).toContain('your next finished run replaces this one');
-    expect(dialog().textContent).not.toContain('Practice runs');
-  });
-
-  it('stays practice in a build without a leaderboard', () => {
-    openDaily();
-    expect(subtitle()).toBe('Won in 9 turns · Practice');
-    expect(play().textContent).toBe('Practice');
   });
 });
 

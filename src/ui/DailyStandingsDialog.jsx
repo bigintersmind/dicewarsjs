@@ -89,18 +89,24 @@ function summarize({ entries, totals }, isToday) {
   return parts.join(' · ');
 }
 
-/** At either end the arrow does nothing. A disabled button would lose keyboard focus there. */
+/**
+ * The date shows which way the arrow goes. CSS hides it in a narrow dialog.
+ * At either end the arrow does nothing. A disabled button would lose keyboard focus there.
+ */
 function StepButton({ label, to, onPick }) {
+  const date = to && formatDailyDate(to);
+  const name = date ? `${label}, ${date}` : label;
   return (
     <button
       type="button"
       className="tt-button"
-      aria-label={label}
-      title={label}
+      aria-label={name}
+      title={name}
       aria-disabled={to ? undefined : 'true'}
       onClick={() => to && onPick(to)}
     >
       <TableIcon name="chevron" />
+      {date && <span>{date}</span>}
     </button>
   );
 }
@@ -233,7 +239,7 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
           <StepButton label="Next day" to={boards[age - 1]?.day} onPick={pick} />
         </div>
         <div className="standings-status">
-          {/* The arrows don't say where they lead, and two boards can have the same totals. */}
+          {/* Name the day a press led to. Two boards can have the same totals. */}
           <p aria-live="polite" aria-atomic="true">
             <span className="sr-only">{boards[age].label}: </span>
             {notice ?? error?.message ?? (page ? summarize(page, date === today) : 'Loading…')}

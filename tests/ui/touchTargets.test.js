@@ -89,9 +89,11 @@ describe('Tabletop touch targets', () => {
     for (const value of others) expect(px(value)).toBeGreaterThanOrEqual(40);
   });
 
-  it('keeps the day arrows in the standings 44px wide', () => {
+  it('keeps the day arrows in the standings at least 44px wide', () => {
     expect(values('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
       '44px minmax(0, 1fr) 44px',
+      // With dates on the arrows. The dialog's text is at least 15px, so this is 90px or more.
+      '6em minmax(0, 1fr) 6em',
     ]);
     // The arrows fill their columns only while the Retry button's alignment can't reach them.
     expect(values('dailyStandings', '.daily-standings .tt-button', 'justify-self')).toEqual([]);

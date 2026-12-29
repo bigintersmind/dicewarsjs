@@ -1,17 +1,21 @@
 import {
   ACCOUNT_KEY,
+  CODE_MINUTES,
   deleteAccount,
   fetchSession,
   googleSignInUrl,
   isAccountsEnabled,
+  readCodeAddress,
   readRememberedAccount,
   rememberAccount,
+  rememberCodeAddress,
   requestCode,
   saveName,
   signInWithCode,
   signOut,
   takeSignInReturn,
 } from '../../src/game/accounts.js';
+import { CODE_MINUTES as SERVER_CODE_MINUTES } from '../../server/accounts/src/auth.js';
 
 const url = 'https://api.example';
 const reply = (body, status = 200) => vi.fn(async () => Response.json(body, { status }));
@@ -115,6 +119,37 @@ it('remembers the name, a missing name and a sign-out', () => {
 it('copes with blocked storage', () => {
   expect(readRememberedAccount(blocked)).toBeNull();
   expect(() => rememberAccount({ name: 'Ann' }, blocked)).not.toThrow();
+  expect(readCodeAddress(blocked)).toBeNull();
+  expect(() => rememberCodeAddress('a@b.c', blocked)).not.toThrow();
+});
+
+describe('the address waiting for a code', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is kept until the server refuses the code', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 0 });
+    const storage = memory();
+    expect(readCodeAddress(storage)).toBeNull();
+    rememberCodeAddress('a@b.c', storage);
+    vi.setSystemTime(SERVER_CODE_MINUTES * 60000 - 1);
+    expect(readCodeAddress(storage)).toBe('a@b.c');
+    vi.setSystemTime(SERVER_CODE_MINUTES * 60000);
+    expect(readCodeAddress(storage)).toBeNull();
+    expect(CODE_MINUTES).toBe(SERVER_CODE_MINUTES);
+  });
+
+  it('is forgotten when the player is done with it', () => {
+    const storage = memory();
+    rememberCodeAddress('a@b.c', storage);
+    rememberCodeAddress(null, storage);
+    expect(readCodeAddress(storage)).toBeNull();
+  });
+
+  it.each(['{', '7', '{"email":"a@b.c"}', '{"email":7,"sentAt":9e15}'])('ignores %s', value => {
+    expect(readCodeAddress({ getItem: () => value })).toBeNull();
+  });
 });
 
 describe('coming back from Google', () => {

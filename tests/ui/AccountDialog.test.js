@@ -60,6 +60,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   accounts.isAccountsEnabled.mockReturnValue(true);
   localStorage.clear();
+  sessionStorage.clear();
   history.replaceState(null, '', '/');
 });
 
@@ -69,10 +70,60 @@ it('shows nothing in a build without accounts', () => {
   expect(host.innerHTML).toBe('');
 });
 
-it('asks the server nothing until the player opens it', () => {
+it('asks the server nothing for a guest until they open it', async () => {
   mount();
+  await settle();
   expect(opener().textContent).toBe('Sign in');
   expect(accounts.fetchSession).not.toHaveBeenCalled();
+});
+
+describe('a visit by a player who signed in before', () => {
+  beforeEach(() => localStorage.setItem(accounts.ACCOUNT_KEY, 'Ann'));
+
+  it('checks the session, which renews it, and shows the name as it is now', async () => {
+    accounts.fetchSession.mockResolvedValue({ user: { name: 'Anna', email }, google: false });
+    mount();
+    expect(opener().textContent).toBe('Ann');
+    await settle();
+    expect(accounts.fetchSession).toHaveBeenCalledOnce();
+    expect(opener().textContent).toBe('Anna');
+    expect(find('dialog')).toBeNull();
+  });
+
+  it('offers to sign in again when the session has ended', async () => {
+    accounts.fetchSession.mockResolvedValue({ user: null, google: false });
+    mount();
+    await settle();
+    expect(opener().textContent).toBe('Sign in');
+    expect(localStorage.getItem(accounts.ACCOUNT_KEY)).toBeNull();
+  });
+
+  it('keeps the name when the server is unreachable', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    accounts.fetchSession.mockRejectedValue(refusal('network', 'Couldn’t reach the server.'));
+    mount();
+    await settle();
+    expect(opener().textContent).toBe('Ann');
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it('ignores an answer that arrives after the player signs out', async () => {
+    let answer;
+    const user = { name: 'Ann', email };
+    accounts.fetchSession.mockReturnValueOnce(new Promise(resolve => (answer = resolve)));
+    await open({ user, google: false });
+    await press('Sign out');
+    await act(async () => answer({ user, google: false }));
+    expect(opener().textContent).toBe('Sign in');
+  });
+
+  it('asks nothing in a build without accounts', async () => {
+    accounts.isAccountsEnabled.mockReturnValue(false);
+    mount();
+    await settle();
+    expect(accounts.fetchSession).not.toHaveBeenCalled();
+  });
 });
 
 it('takes a new player from email to code to name', async () => {
@@ -129,6 +180,39 @@ it('sends a new code or takes another email', async () => {
   await press('Use another email');
   expect(field().value).toBe(email);
   expect(document.activeElement).toBe(field());
+});
+
+describe('a player who leaves to read the email', () => {
+  const reopen = async session => {
+    act(() => render(null, host));
+    await open(session);
+  };
+
+  it('comes back to the code, and starts over once it is used', async () => {
+    await open();
+    await submit(email);
+    await reopen();
+    expect(find('.account').textContent).toContain(`code to ${email}`);
+    expect(document.activeElement).toBe(field());
+    accounts.signInWithCode.mockResolvedValue({ user: { name: 'Ann', email } });
+    await submit('123456');
+    expect(accounts.signInWithCode).toHaveBeenCalledWith(email, '123456');
+    await reopen();
+    expect(field().getAttribute('type')).toBe('email');
+  });
+
+  it('starts over after picking another email or signing in another way', async () => {
+    await open();
+    await submit(email);
+    await press('Use another email');
+    await reopen();
+    expect(field().getAttribute('type')).toBe('email');
+
+    await submit(email);
+    await reopen({ user: { name: 'Ann', email }, google: true });
+    await press('Sign out');
+    expect(field().getAttribute('type')).toBe('email');
+  });
 });
 
 it('offers Google only when the server has it', async () => {

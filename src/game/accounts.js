@@ -7,6 +7,10 @@ export const ACCOUNTS_URL = (import.meta.env?.VITE_ACCOUNTS_URL || '').replace(/
 /** The signed-in player's name, or '' before they pick one. Absent for a guest. */
 export const ACCOUNT_KEY = 'dicewars_account';
 
+/** How long an emailed code works. The Worker decides, in server/accounts/src/auth.js. */
+export const CODE_MINUTES = 10;
+const CODE_KEY = 'dicewars_account_code';
+
 const REQUEST_TIMEOUT_MS = 10000;
 
 const ACCOUNT_MESSAGES = {
@@ -63,7 +67,7 @@ export const deleteAccount = options => request('delete', {}, options);
 /** Where to send the page. Google returns the player to the game with ?account= set. */
 export const googleSignInUrl = async options => (await request('google', {}, options)).url;
 
-/** Lets the home screen name the player without asking the server on every visit. */
+/** The name to show before the server answers, or null for a guest. */
 export function readRememberedAccount(storage) {
   try {
     return (storage ?? localStorage).getItem(ACCOUNT_KEY);
@@ -80,6 +84,32 @@ export function rememberAccount(user, storage) {
     else target.removeItem(ACCOUNT_KEY);
   } catch {
     // Storage can be blocked. The session cookie still works.
+  }
+}
+
+/**
+ * The email address whose code the player still has to type in, or null. This tab keeps it while
+ * the code works, because reading the email can mean closing the dialog, or a phone reloading the
+ * page.
+ */
+export function readCodeAddress(storage) {
+  try {
+    const { email, sentAt } = JSON.parse((storage ?? sessionStorage).getItem(CODE_KEY)) ?? {};
+    const works = Date.now() - sentAt < CODE_MINUTES * 60000;
+    return works && typeof email === 'string' ? email : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {string | null} email - null once the player is done with the code */
+export function rememberCodeAddress(email, storage) {
+  try {
+    const target = storage ?? sessionStorage;
+    if (email) target.setItem(CODE_KEY, JSON.stringify({ email, sentAt: Date.now() }));
+    else target.removeItem(CODE_KEY);
+  } catch {
+    // Storage can be blocked. The code can still be typed in while the dialog stays open.
   }
 }
 

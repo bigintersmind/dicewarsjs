@@ -1,12 +1,15 @@
 /** Optional accounts: the home-screen button and the dialog behind it. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
+  CODE_MINUTES,
   deleteAccount,
   fetchSession,
   googleSignInUrl,
   isAccountsEnabled,
+  readCodeAddress,
   readRememberedAccount,
   rememberAccount,
+  rememberCodeAddress,
   requestCode,
   saveName,
   signInWithCode,
@@ -115,7 +118,7 @@ function EnterCode({ email, busy, invalid, onCode, onResend, onBack }) {
   return (
     <>
       <p>
-        We sent a six-digit code to <strong>{email}</strong>. It works for 10 minutes.
+        We sent a six-digit code to <strong>{email}</strong>. It works for {CODE_MINUTES} minutes.
       </p>
       <FieldForm
         label="Code"
@@ -225,8 +228,8 @@ function SignedIn({ user, busy, invalid, autoFocus, onName, onSignOut, onDelete 
  */
 export function AccountDialog({ failed, onUser, onClose }) {
   const [session, setSession] = useState(null);
-  const [email, setEmail] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
+  const [email, setEmail] = useState(() => readCodeAddress() ?? '');
+  const [codeSent, setCodeSent] = useState(email !== '');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   // False until the player finishes a step, so opening the dialog doesn't grab a field.
@@ -237,6 +240,12 @@ export function AccountDialog({ failed, onUser, onClose }) {
   function setUser(user) {
     setSession(now => ({ ...now, user }));
     onUser(user);
+  }
+
+  /** @param {string | null} to - The address a code went to, or null to stop waiting for it. */
+  function waitForCode(to) {
+    rememberCodeAddress(to);
+    setCodeSent(to !== null);
   }
 
   /** Run one request at a time. Its error message goes in the live line below the form. */
@@ -265,6 +274,7 @@ export function AccountDialog({ failed, onUser, onClose }) {
       if (!live.current) return;
       setSession(found);
       onUser(found.user);
+      if (found.user) waitForCode(null);
     }, 'Loading…');
   }
   useEffect(() => {
@@ -275,7 +285,7 @@ export function AccountDialog({ failed, onUser, onClose }) {
     run(async () => {
       await requestCode(to);
       setEmail(to);
-      setCodeSent(true);
+      waitForCode(to);
       setStepped(true);
       return message;
     }, 'Sending…');
@@ -284,7 +294,7 @@ export function AccountDialog({ failed, onUser, onClose }) {
     run(async () => {
       const { user } = await signInWithCode(email, code);
       setStepped(true);
-      setCodeSent(false);
+      waitForCode(null);
       setUser(user);
       return user.name ? `Welcome back, ${user.name}.` : 'You’re in. Pick a player name.';
     }, 'Checking…');
@@ -344,7 +354,7 @@ export function AccountDialog({ failed, onUser, onClose }) {
             onCode={enterCode}
             onResend={() => sendCode(email, 'New code sent. The old one no longer works.')}
             onBack={() => {
-              setCodeSent(false);
+              waitForCode(null);
               setStatus(null);
             }}
           />
@@ -381,7 +391,26 @@ export function AccountButton() {
   const [returned] = useState(() => (isAccountsEnabled() ? takeSignInReturn() : null));
   const [open, setOpen] = useState(returned !== null);
   const [name, setName] = useState(readRememberedAccount);
-  if (!isAccountsEnabled()) return null;
+  const enabled = isAccountsEnabled();
+
+  function update(user) {
+    rememberAccount(user);
+    setName(user && (user.name ?? ''));
+  }
+
+  // The server renews the sign-in when it is asked for the session, so ask on every visit, not
+  // only when the player opens the dialog. A guest has no session to ask about.
+  useEffect(() => {
+    if (!enabled || open || name === null) return undefined;
+    let ignore = false;
+    fetchSession().then(
+      ({ user }) => !ignore && update(user),
+      err => console.warn('[Accounts] could not check the session:', err)
+    );
+    return () => (ignore = true);
+  }, [open]);
+
+  if (!enabled) return null;
 
   const label = name === null ? 'Sign in' : name || 'Your account';
   return (
@@ -399,10 +428,7 @@ export function AccountButton() {
       {open && (
         <AccountDialog
           failed={returned === 'failed'}
-          onUser={user => {
-            rememberAccount(user);
-            setName(user && (user.name ?? ''));
-          }}
+          onUser={update}
           onClose={() => setOpen(false)}
         />
       )}

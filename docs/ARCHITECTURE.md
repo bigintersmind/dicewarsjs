@@ -194,8 +194,9 @@ controller doesn't know about it, and builds without its URL report nothing.
 Optional accounts live outside the game loop too. `src/ui/AccountDialog.jsx` holds the
 home-screen button and dialog, `src/game/accounts.js` is the HTTP client, and
 [`server/accounts/`](../server/accounts/README.md) is a third Worker that wraps Better
-Auth. The session is a cookie that page scripts can't read. Only the player's name is
-remembered in `localStorage`, so a guest's visit sends no account request.
+Auth. The session is a cookie that page scripts can't read. The player's name is
+remembered in `localStorage`, so the home screen can show it at once. It then asks
+for the session, which renews the sign-in. A guest's visit sends no account request.
 
 ## Arena and Bot leaderboard
 

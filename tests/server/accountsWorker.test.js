@@ -105,6 +105,17 @@ describe('email codes', () => {
     expect((await player.session()).user).toEqual(user);
   });
 
+  it('renews the cookie daily, because Safari keeps one for only a week', async () => {
+    const player = browser();
+    await player.signIn('ann@example.com');
+    const visit = async () =>
+      (await player.request('GET', '/auth/session')).headers.getSetCookie().join();
+    expect(await visit()).toBe('');
+    wait(DAY);
+    expect(await visit()).toMatch(/session_token=.+Max-Age=7776000/);
+    expect(await visit()).toBe('');
+  });
+
   it('signs a returning player in to the same account', async () => {
     await browser().signIn('ann@example.com');
     await browser().signIn('ANN@example.com');

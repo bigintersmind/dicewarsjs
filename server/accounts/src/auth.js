@@ -41,10 +41,12 @@ export function authOptions(env, { origins, sendCode }) {
         }
       : {},
     account: { updateAccountOnSignIn: false },
-    session: { expiresIn: 90 * DAY, updateAge: 7 * DAY },
+    // Safari keeps the cookie for only 7 days, because this API and the site have different IP
+    // addresses. The game asks for the session on every visit, so renew it daily.
+    session: { expiresIn: 90 * DAY, updateAge: DAY },
     user: {
       additionalFields: {
-        // The display name, folded so that two accounts can't look alike.
+        // The display name, folded so that case and spacing can't tell two accounts apart.
         nameKey: { type: 'string', required: false, unique: true, input: false, returned: false },
       },
       deleteUser: { enabled: true },

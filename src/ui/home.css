@@ -158,10 +158,13 @@
 .home-tools .home-account ~ .tt-settings {
   margin-left: 0.7em;
 }
+/* A long player name is cut short before "How to play" wraps. */
+.home-help span {
+  white-space: nowrap;
+}
 .home-account span {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .home-help,
 .home-close {

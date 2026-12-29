@@ -2,10 +2,13 @@ import { useEffect, useReducer, useRef } from 'preact/hooks';
 
 const MS_PER_MINUTE = 60000;
 const MS_PER_DAY = 86400000;
+// The server lets a board's games be watched once its own clock reaches midnight, and that
+// can be a little after this one does.
+const MS_LATE = 5000;
 
 /**
- * How long today's board has left, such as "5 hr 12 min". The component renders again as each
- * minute starts, so a date read while rendering changes together with the count.
+ * How long today's board has left, such as "5 hr 12 min". The component renders again a few
+ * seconds into each minute, so a date read while rendering changes together with the count.
  * @param {() => void} [onMinute] - Runs just before that render, for a date kept in state
  */
 export function useTimeLeft(onMinute) {
@@ -22,7 +25,7 @@ export function useTimeLeft(onMinute) {
           latest.current?.();
           tick();
         },
-        MS_PER_MINUTE - (Date.now() % MS_PER_MINUTE)
+        MS_PER_MINUTE - (Date.now() % MS_PER_MINUTE) + MS_LATE
       );
     }
     wait();

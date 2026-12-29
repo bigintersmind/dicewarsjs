@@ -43,8 +43,11 @@ function listBoards(today) {
   return days.map((day, age) => ({ day, label: label(day, age) }));
 }
 
-/** Keep each board that has loaded, so switching days shows it while it refreshes. */
-function useBoards(date) {
+/**
+ * Keep each board that has loaded, so switching days shows it while it refreshes. The end of
+ * a day loads the board again, because its games can be watched from then on.
+ */
+function useBoards(date, today) {
   const [boards, setBoards] = useState({});
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -63,7 +66,7 @@ function useBoards(date) {
     return () => {
       live = false;
     };
-  }, [date, attempt]);
+  }, [date, today, attempt]);
   return [boards[date] ?? {}, () => setAttempt(n => n + 1)];
 }
 
@@ -167,7 +170,9 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
   const boards = useMemo(() => listBoards(today), [today]);
   const date = boards.some(({ day }) => day === picked) ? picked : today;
   const age = boards.findIndex(({ day }) => day === date);
-  const [{ page, error }, retry] = useBoards(date);
+  const [{ page, error }, retry] = useBoards(date, today);
+  // Beside Retry, the count could pass for the time until the next try.
+  const counting = date === today && !error;
 
   const official = readDailyRecord(dailyIdForDate(date)).record?.official;
   const own = page && official ? findOwnEntry(page.entries, official) : null;
@@ -233,11 +238,11 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
             <span className="sr-only">{boards[age].label}: </span>
             {notice ?? error?.message ?? (page ? summarize(page, date === today) : 'Loading…')}
           </p>
-          {/* Not in the live region, which would announce every minute, and never beside Retry. */}
-          {date === today && !error && <p>{timeLeft} left</p>}
+          {/* Not in the live region, which would announce every minute. */}
+          {counting && <p>{timeLeft} left</p>}
         </div>
-        {date === today && page?.entries.length > 0 && (
-          <p className="standings-status">Watch today’s top three from 00:00 UTC.</p>
+        {counting && page?.entries.length > 0 && (
+          <p className="standings-status">Watch the top three when time runs out.</p>
         )}
         {beyondList && <p>You were #{official.submission.rank} when you posted.</p>}
         {error && (

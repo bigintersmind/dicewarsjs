@@ -60,6 +60,11 @@ async function go(label) {
   await settle();
 }
 
+async function wait(seconds) {
+  act(() => vi.advanceTimersByTime(seconds * 1000));
+  await settle();
+}
+
 async function jump(date) {
   menu().value = date;
   act(() => menu().dispatchEvent(new Event('change', { bubbles: true })));
@@ -311,14 +316,15 @@ it.each([
   vi.setSystemTime(new Date(`${today}T23:58:40Z`));
   await mount(props);
   expect(timeLeft()).toBe('2 min left');
-  act(() => vi.advanceTimersByTime(20000));
+  await wait(25);
   expect(shown()).toBe('Today, Dec 29');
   expect(timeLeft()).toBe('1 min left');
-  act(() => vi.advanceTimersByTime(60000));
+  expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
+  await wait(60);
   expect(shown()).toBe('Yesterday, Dec 29');
   expect(timeLeft()).toBeUndefined();
   expect(atEnd('Next day')).toBe(false);
-  expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
+  expect(fetchDailyLeaderboard.mock.calls.flat()).toEqual([today, today]);
 });
 
 describe('watching the top games', () => {
@@ -335,7 +341,7 @@ describe('watching the top games', () => {
       b.getAttribute('aria-label').endsWith(name)
     );
   const topThree = ['Watch #1, ACE', 'Watch #2, BEE', 'Watch #3, CEE'];
-  const hint = 'Watch today’s top three from 00:00 UTC.';
+  const hint = 'Watch the top three when time runs out.';
   let onWatch;
 
   beforeEach(() => {
@@ -373,6 +379,26 @@ describe('watching the top games', () => {
       metadata: { bots: ['BEE', 'Balanced AI', 'Balanced AI', 'Balanced AI'], turnCount: 8 },
     });
     expect(status()).toBe('Sat, Dec 26: 4 finished · 4 won');
+  });
+
+  it('offers today’s top three to a player who waits for the day to end', async () => {
+    // The server goes by its own clock, which is two seconds behind here.
+    fetchDailyLeaderboard.mockImplementation(async date => {
+      const over = date < new Date(Date.now() - 2000).toISOString().slice(0, 10);
+      return board(date, over ? wins : wins.map(([name, turns]) => [name, turns]));
+    });
+    vi.setSystemTime(new Date(`${today}T23:59:30Z`));
+    await mount({ onWatch });
+    expect(timeLeft()).toBe('1 min left');
+    expect(host.textContent).toContain(hint);
+    expect(watchButtons()).toEqual([]);
+    // One second into the new day, asking would still be too early.
+    await wait(31);
+    expect(watchButtons()).toEqual([]);
+    await wait(5);
+    expect(shown()).toBe('Yesterday, Dec 29');
+    expect(watchButtons()).toEqual(topThree);
+    expect(host.textContent).not.toContain(hint);
   });
 
   it('offers only the wins that have a recording', async () => {

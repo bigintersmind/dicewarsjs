@@ -53,7 +53,8 @@ const tile = () => find('button[aria-labelledby="dw-daily-title"]');
 const subtitle = () => find('#dw-daily-subtitle').textContent;
 const dialog = () => find('dialog[open][aria-label="Daily Conquest"]');
 const play = () => dialog().querySelector('.home-primary');
-const tick = () => act(() => vi.advanceTimersByTime(60000));
+// The page follows the clock a few seconds late.
+const tick = () => act(() => vi.advanceTimersByTime(65000));
 
 function openDaily() {
   const onStart = vi.fn();
@@ -483,7 +484,7 @@ describe('daily rollover', () => {
     expect(dateLine()).toBe(`Sep 7 · New board in ${left}`);
   });
 
-  it('counts down as each minute starts, and starts again with the new date', () => {
+  it('counts down just after each minute starts, and starts again with the new date', () => {
     vi.setSystemTime(new Date(`${today}T23:57:40Z`));
     openDaily();
     const after = seconds => {
@@ -491,7 +492,7 @@ describe('daily rollover', () => {
       return dateLine();
     };
     expect(dateLine()).toBe('Sep 7 · New board in 3 min');
-    expect(after(19)).toBe('Sep 7 · New board in 3 min');
+    expect(after(24)).toBe('Sep 7 · New board in 3 min');
     expect(after(1)).toBe('Sep 7 · New board in 2 min');
     expect(after(60)).toBe('Sep 7 · New board in 1 min');
     expect(after(59)).toBe('Sep 7 · New board in 1 min');

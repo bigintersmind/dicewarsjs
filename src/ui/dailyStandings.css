@@ -51,11 +51,12 @@
 .standings-day .tt-button span {
   display: none;
 }
-/* Below 370px, a long date such as "Yesterday, 29 de dez." wouldn't fit between dated arrows.
+/* From 374px, "Yesterday, 29 de dez." fits between dated arrows.
    The columns are fixed, so the arrows stay put as the dates change or run out. */
-@container daily-standings (width >= 370px) {
+@container daily-standings (width >= 374px) {
   .standings-day {
-    grid-template-columns: 6em minmax(0, 1fr) 6em;
+    --arrow: max(88px, 5.4em);
+    grid-template-columns: var(--arrow) minmax(0, 1fr) var(--arrow);
   }
   .standings-day .tt-button {
     gap: 0.25em;
@@ -64,6 +65,10 @@
   }
   .standings-day .tt-button span {
     display: block;
+  }
+  /* The icon is blank at both sides. Long dates need the room. */
+  .standings-day .tt-button .tt-icon {
+    margin-inline: -4px;
   }
   /* Each arrow is on the outside, pointing away from the menu. */
   .standings-day .tt-button:last-child {

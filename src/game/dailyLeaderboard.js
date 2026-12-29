@@ -1,4 +1,6 @@
 // The browser posts a replay for verification. Server codes map to stable UI copy.
+import { getAIById } from '../ai/aiConfig.js';
+import { createDailyChallenge } from './dailyChallenge.js';
 import { SUBMISSION_VERSION, normalizeName, isPlainObject } from './dailySubmission.js';
 export { NAME_PATTERN, normalizeName } from './dailySubmission.js';
 
@@ -26,6 +28,7 @@ export const LEADERBOARD_MESSAGES = {
   rate_limited:
     'Too many submissions from your network. Wait a minute and try again. Each board also has a limit.',
   not_found: "The leaderboard isn't where this build expects it to be.",
+  replay_not_found: 'That game is not available.',
   method_not_allowed: "The leaderboard didn't understand that request.",
   unavailable: 'The leaderboard is temporarily unavailable. Try again later.',
   network: "Couldn't reach the leaderboard. Check your connection and try again.",
@@ -111,6 +114,8 @@ function boardUrl(url, date) {
   return `${url.replace(/\/+$/, '')}/daily/${encodeURIComponent(date)}`;
 }
 
+const GET_JSON = { method: 'GET', headers: { Accept: 'application/json' } };
+
 function readTotals(totals) {
   return { finished: Number(totals?.finished) || 0, won: Number(totals?.won) || 0 };
 }
@@ -120,10 +125,7 @@ export async function fetchDailyLeaderboard(
   { url = DAILY_LEADERBOARD_URL, fetch = globalThis.fetch } = {}
 ) {
   if (!isLeaderboardEnabled(url)) throw leaderboardError('disabled');
-  const body = await request(fetch, boardUrl(url, date), {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
+  const body = await request(fetch, boardUrl(url, date), GET_JSON);
   if (!Array.isArray(body.entries) || !isPlainObject(body.totals))
     throw leaderboardError('bad_response');
   return {
@@ -131,6 +133,23 @@ export async function fetchDailyLeaderboard(
     entries: body.entries,
     totals: readTotals(body.totals),
   };
+}
+
+/**
+ * Fetch a win from the standings, for prepareReplay to check. The server keeps only the
+ * board and the moves, so the seats get their names here.
+ * @param {string} date
+ * @param {{ replayId: number, name: string, turns: number }} entry - Its row on that board
+ */
+export async function fetchDailyReplay(
+  date,
+  { replayId, name, turns },
+  { url = DAILY_LEADERBOARD_URL, fetch = globalThis.fetch } = {}
+) {
+  if (!isLeaderboardEnabled(url)) throw leaderboardError('disabled');
+  const recording = await request(fetch, `${boardUrl(url, date)}/replays/${replayId}`, GET_JSON);
+  const bots = createDailyChallenge(date).aiAssignments.map(id => (id ? getAIById(id).name : name));
+  return { ...recording, metadata: { bots, turnCount: turns, winner: null } };
 }
 
 export async function submitDailyResult(

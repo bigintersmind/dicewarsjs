@@ -2,6 +2,7 @@ import {
   LEADERBOARD_MESSAGES,
   NAME_PATTERN,
   fetchDailyLeaderboard,
+  fetchDailyReplay,
   isFinalRejection,
   isLeaderboardEnabled,
   normalizeName,
@@ -21,6 +22,8 @@ function respondWith(body, status = 200) {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
   return vi.fn(async () => new Response(text, { status }));
 }
+
+const win = { rank: 1, name: 'Ada', turns: 7, replayId: 42 };
 
 const get = fetch => fetchDailyLeaderboard(date, { url, fetch });
 const post = fetch => submitDailyResult(submission, { url, fetch });
@@ -128,6 +131,7 @@ it('skips the network for disabled builds and invalid submissions', async () => 
     expect(isLeaderboardEnabled(disabled)).toBe(false);
     const options = { url: disabled, fetch };
     await expect(fetchDailyLeaderboard(date, options)).rejects.toMatchObject({ code: 'disabled' });
+    await expect(fetchDailyReplay(date, win, options)).rejects.toMatchObject({ code: 'disabled' });
     await expect(submitDailyResult(submission, options)).rejects.toMatchObject({
       code: 'disabled',
     });
@@ -158,6 +162,23 @@ it('loads a board and uses the requested date if the server omits it', async () 
     code: 'unavailable',
     message: LEADERBOARD_MESSAGES.unavailable,
   });
+});
+
+it('fetches the recording of a win and names its seats, which the server never stored', async () => {
+  const recording = { version: 2, config: { seed: 1 }, actions: [{ type: 'END_TURN' }] };
+  const fetch = respondWith(recording);
+  await expect(fetchDailyReplay(date, win, { url, fetch })).resolves.toEqual({
+    ...recording,
+    metadata: {
+      bots: ['Ada', 'Balanced AI', 'Balanced AI', 'Balanced AI'],
+      turnCount: 7,
+      winner: null,
+    },
+  });
+  expect(fetch).toHaveBeenCalledWith(
+    `${url}daily/${date}/replays/42`,
+    expect.objectContaining({ method: 'GET' })
+  );
 });
 
 it('posts only the normalized name and versioned replay, and returns the verified score', async () => {
@@ -197,7 +218,7 @@ it('uses client copy for every documented Worker code', async () => {
       ],
     ],
     [403, ['forbidden']],
-    [404, ['not_found']],
+    [404, ['not_found', 'replay_not_found']],
     [405, ['method_not_allowed']],
     [429, ['rate_limited']],
     [503, ['unavailable']],

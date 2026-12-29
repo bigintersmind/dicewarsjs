@@ -240,6 +240,11 @@ needs to run.
 expanded matches, scroll position and focused control. Reopening a finished
 game redraws the live board before the player can resume spectating.
 
+The daily standings can open over the title or a result card, and a replay
+unmounts both. `App` therefore holds `DailyStandingsDialog` and hides it while
+one of its games plays, so Back returns to the same day and row. From a result
+card, the controller also puts the finished game's own recording back for History.
+
 Copy link embeds the recording in a URL fragment. At startup,
 `src/controller/sharedReplay.js` limits the input to 1 MiB and 10,000 actions,
 checks the board and player data and replays the moves through the engine.

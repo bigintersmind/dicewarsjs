@@ -16,6 +16,7 @@ import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
 import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
+import { useTimeLeft } from './hooks/useTimeLeft.js';
 import './dailyChallenge.css';
 
 function formatTurns(count) {
@@ -137,6 +138,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
     }
     return today;
   };
+  const timeLeft = useTimeLeft(currentBoard);
   const readPending = () => (onPost && isLeaderboardEnabled() ? readDailyPending() : null);
 
   useEffect(() => {
@@ -145,17 +147,15 @@ export function DailyChallengeCard({ onStart, onPost }) {
       // A null key signals that another tab cleared all storage.
       if ([null, DAILY_STORAGE_KEY, DAILY_PENDING_KEY].includes(event.key)) refresh();
     };
-    const timer = setInterval(currentBoard, 60000);
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', onStorage);
     return () => {
-      clearInterval(timer);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', onStorage);
     };
   }, [date]);
 
-  // Midnight can fall between ticks, including while the dialog is open.
+  // The timer can run late, such as after sleep, so opening and starting check the date too.
   const showDetails = () => {
     currentBoard();
     setPending(readPending());
@@ -204,7 +204,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
         >
           <div className="daily-details">
             <p className="daily-date">
-              <time dateTime={date}>{formatDailyDate(date)}</time> · New board at 00:00 UTC
+              <time dateTime={date}>{formatDailyDate(date)}</time> · New board in {timeLeft}
             </p>
             <p>4 players · Small · Hard · Fair dice</p>
             {official ? (

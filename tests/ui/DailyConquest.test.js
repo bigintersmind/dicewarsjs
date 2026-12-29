@@ -87,7 +87,7 @@ describe('daily setup', () => {
     expect(controller.startDailyGame).not.toHaveBeenCalled();
     expect(find('time').getAttribute('datetime')).toBe(today);
     for (const detail of [
-      'New board at 00:00 UTC',
+      'New board in 1 min',
       '4 players · Small · Hard · Fair dice',
       'same board and the same dice',
       'Win in as few turns as you can',
@@ -402,6 +402,42 @@ describe('posting a run later', () => {
 });
 
 describe('daily rollover', () => {
+  const dateLine = () => find('.daily-date').textContent;
+
+  it.each([
+    ['00:00:00', '24 hr 0 min'],
+    ['00:23:14', '23 hr 37 min'],
+    ['12:00:00', '12 hr 0 min'],
+    ['22:59:59', '1 hr 1 min'],
+    ['23:00:00', '1 hr 0 min'],
+    ['23:01:00', '59 min'],
+    ['23:59:59', '1 min'],
+  ])('says at %s UTC that a new board is %s away', (time, left) => {
+    vi.setSystemTime(new Date(`${today}T${time}Z`));
+    openDaily();
+    expect(dateLine()).toBe(`Sep 7 · New board in ${left}`);
+  });
+
+  it('counts down as each minute starts, and starts again with the new date', () => {
+    vi.setSystemTime(new Date(`${today}T23:57:40Z`));
+    openDaily();
+    const after = seconds => {
+      act(() => vi.advanceTimersByTime(seconds * 1000));
+      return dateLine();
+    };
+    expect(dateLine()).toBe('Sep 7 · New board in 3 min');
+    expect(after(19)).toBe('Sep 7 · New board in 3 min');
+    expect(after(1)).toBe('Sep 7 · New board in 2 min');
+    expect(after(60)).toBe('Sep 7 · New board in 1 min');
+    expect(after(59)).toBe('Sep 7 · New board in 1 min');
+    expect(after(1)).toBe('Sep 8 · New board in 24 hr 0 min');
+    expect(after(60)).toBe('Sep 8 · New board in 23 hr 59 min');
+    // Timers stop while a computer sleeps, but coming back to the page corrects the count.
+    vi.setSystemTime(new Date(`${tomorrow}T09:30:00Z`));
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(dateLine()).toBe('Sep 8 · New board in 14 hr 30 min');
+  });
+
   it.each(['timer', 'opening details', 'starting play'])(
     'refreshes stale practice results on %s',
     trigger => {

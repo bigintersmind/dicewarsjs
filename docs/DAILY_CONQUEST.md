@@ -45,7 +45,7 @@ The verifier makes a posted score truthful: it is the result of a real game agai
 
 ### Why midnight UTC
 
-A shared leaderboard needs everyone on the same board at the same time, so the day changes at 00:00 UTC everywhere. West of UTC that can fall in the evening, and east of it in the morning. If the leaderboard is ever dropped, local midnight would suit players better. That would mean deriving the date from the player's own calendar in `dailyDate()` and bumping `DAILY_VERSION`, so older records aren't read as local boards.
+A shared leaderboard needs everyone on the same board at the same time, so the day changes at 00:00 UTC everywhere. West of UTC that can fall in the evening, and east of it in the morning. **Daily Conquest** and today's standings therefore show the time left, which reads the same in every time zone. If the leaderboard is ever dropped, local midnight would suit players better. That would mean deriving the date from the player's own calendar in `dailyDate()` and bumping `DAILY_VERSION`, so older records aren't read as local boards.
 
 ## Supply and campaign reports
 

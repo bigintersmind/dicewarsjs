@@ -5,6 +5,7 @@ import { FIRST_BOARD, fetchDailyLeaderboard } from '../game/dailyLeaderboard.js'
 import { readDailyRecord } from '../store/dailyRecords.js';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
+import { useTimeLeft } from './hooks/useTimeLeft.js';
 import './dailyStandings.css';
 
 const MS_PER_DAY = 86400000;
@@ -128,6 +129,7 @@ function StandingsTable({ date, entries, own }) {
  */
 export function DailyStandingsDialog({ initialDate, onClose }) {
   const today = dailyDate();
+  const timeLeft = useTimeLeft();
   // Hold a date, not a position, so the board on screen stays put if midnight passes.
   const [picked, setPicked] = useState(initialDate ?? today);
   const boards = useMemo(() => listBoards(today), [today]);
@@ -158,11 +160,15 @@ export function DailyStandingsDialog({ initialDate, onClose }) {
           <TableIcon name="chevron" />
           <StepButton label="Next day" to={boards[age - 1]?.day} onPick={setPicked} />
         </div>
-        {/* The arrows don't say where they lead, and two boards can have the same totals. */}
-        <p className="standings-status" aria-live="polite" aria-atomic="true">
-          <span className="sr-only">{boards[age].label}: </span>
-          {error ? error.message : page ? summarize(page, date === today) : 'Loading…'}
-        </p>
+        <div className="standings-status">
+          {/* The arrows don't say where they lead, and two boards can have the same totals. */}
+          <p aria-live="polite" aria-atomic="true">
+            <span className="sr-only">{boards[age].label}: </span>
+            {error ? error.message : page ? summarize(page, date === today) : 'Loading…'}
+          </p>
+          {/* Not in the live region, which would announce every minute, and never beside Retry. */}
+          {date === today && !error && <p>{timeLeft} left</p>}
+        </div>
         {beyondList && <p>You were #{official.submission.rank} when you posted.</p>}
         {error && (
           <button type="button" className="tt-button tt-small" onClick={retry}>

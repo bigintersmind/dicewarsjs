@@ -28,6 +28,8 @@ const atEnd = label => step(label).getAttribute('aria-disabled') === 'true';
 const menu = () => find('select[aria-label="Day"]');
 const shown = () => menu().selectedOptions[0].textContent;
 const status = () => find('[aria-live="polite"][aria-atomic="true"]').textContent;
+const countdown = () => [...host.querySelectorAll('p')].find(p => / left$/.test(p.textContent));
+const timeLeft = () => countdown()?.textContent;
 const rows = () =>
   [...host.querySelectorAll('tbody tr')].map(row => [...row.cells].map(cell => cell.textContent));
 const ownRows = () => [...host.querySelectorAll('tr[data-own]')].map(row => row.rowIndex);
@@ -61,7 +63,7 @@ function posted(date, { turns, name = 'ACE', rank }) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.useFakeTimers();
   vi.setSystemTime(new Date(`${today}T12:00:00Z`));
   readDailyRecord.mockReturnValue({ record: null });
   fetchDailyLeaderboard.mockReset();
@@ -250,18 +252,33 @@ it('says when a board is empty, and shows no table', async () => {
   expect(status()).toBe('Yesterday, Dec 28: No results.');
 });
 
+it('says how long today’s board has left, but never announces it', async () => {
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
+  await mount();
+  expect(timeLeft()).toBe('12 hr 0 min left');
+  // A live region would speak again every minute.
+  expect(countdown().closest('[aria-live]')).toBeNull();
+  await go('Previous day');
+  expect(timeLeft()).toBeUndefined();
+  await go('Next day');
+  expect(timeLeft()).toBe('12 hr 0 min left');
+});
+
 it('explains a failure and can retry it', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const failure = leaderboardError('network');
   fetchDailyLeaderboard.mockRejectedValueOnce(failure);
   await mount();
   expect(status()).toBe(`Today, Dec 29: ${failure.message}`);
+  // Above Retry, it could pass for the time until the next try.
+  expect(timeLeft()).toBeUndefined();
   expect(warn).toHaveBeenCalledExactlyOnceWith(expect.any(String), failure);
   fetchDailyLeaderboard.mockResolvedValue(board(today, [['ACE', 7]]));
   click(button('Retry'));
   await settle();
   expect(status()).toBe('Today, Dec 29: 1 finished · 1 won');
   expect(button('Retry')).toBeUndefined();
+  expect(timeLeft()).toBe('12 hr 0 min left');
   expect(rows()).toHaveLength(1);
 });
 
@@ -279,10 +296,15 @@ it.each([
   ['the home screen', {}],
 ])('keeps the board opened from %s when midnight passes', async (_, props) => {
   fetchDailyLeaderboard.mockImplementation(async date => board(date, [['ACE', 7]]));
+  vi.setSystemTime(new Date(`${today}T23:58:40Z`));
   await mount(props);
-  vi.setSystemTime(new Date('2026-12-30T00:00:20Z'));
-  await mount(props);
+  expect(timeLeft()).toBe('2 min left');
+  act(() => vi.advanceTimersByTime(20000));
+  expect(shown()).toBe('Today, Dec 29');
+  expect(timeLeft()).toBe('1 min left');
+  act(() => vi.advanceTimersByTime(60000));
   expect(shown()).toBe('Yesterday, Dec 29');
+  expect(timeLeft()).toBeUndefined();
   expect(atEnd('Next day')).toBe(false);
   expect(fetchDailyLeaderboard).toHaveBeenCalledOnce();
 });

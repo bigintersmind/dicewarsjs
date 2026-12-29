@@ -19,10 +19,10 @@ afterEach(() => {
   db.close();
 });
 
-async function send(path, { method = 'POST', origin = ORIGIN } = {}) {
+async function send(path, { method = 'POST', origin = ORIGIN, ip = '203.0.113.7' } = {}) {
   const request = new Request(`https://stats.example/${path}`, { method });
   if (origin) request.headers.set('Origin', origin);
-  request.headers.set('CF-Connecting-IP', '203.0.113.7');
+  if (ip) request.headers.set('CF-Connecting-IP', ip);
   return (await handleRequest(request, env)).status;
 }
 
@@ -60,10 +60,14 @@ describe('game stats Worker', () => {
     expect(rows('SELECT * FROM game_counts')).toEqual([]);
   });
 
-  it('limits by address without storing it', async () => {
+  it.each([
+    ['203.0.113.7', '203.0.113.7'],
+    ['2001:db8:1:2::5', '2001:db8:1:2::/64'],
+    [null, 'unknown'],
+  ])('limits a caller at %s by %s', async (ip, key) => {
     limit.mockResolvedValue({ success: false });
-    expect(await send('won/hard')).toBe(429);
-    expect(limit).toHaveBeenCalledWith({ key: '203.0.113.7' });
+    expect(await send('won/hard', { ip })).toBe(429);
+    expect(limit).toHaveBeenCalledExactlyOnceWith({ key });
     expect(rows('SELECT * FROM game_counts')).toEqual([]);
   });
 

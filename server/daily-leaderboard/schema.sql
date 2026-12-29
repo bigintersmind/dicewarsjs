@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS results (
   turns       INTEGER NOT NULL,             -- human turns; the ranking key
   attacks     INTEGER NOT NULL,
   captures    INTEGER NOT NULL,
-  ip_hash     TEXT    NOT NULL,             -- salted SHA-256 of CF-Connecting-IP
+  ip_hash     TEXT    NOT NULL,             -- salted SHA-256 of the address (IPv6: its /64)
   replay_hash TEXT    NOT NULL,             -- SHA-256 of the replay's IDENTITY (see below)
   created_at  TEXT    NOT NULL              -- ISO 8601; ties break on id
 );

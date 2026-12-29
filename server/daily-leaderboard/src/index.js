@@ -3,7 +3,8 @@ import { compactAction, createReplayFromActions } from '../../../src/arena/repla
 import { ACTION_TYPES } from '../../../src/engine/constants.js';
 import { dailyDate, DAILY_DATE_PATTERN } from '../../../src/game/dailyChallenge.js';
 import { SUBMISSION_VERSION, isPlainObject } from '../../../src/game/dailySubmission.js';
-import { isBlockedName, normalizeName } from './names.js';
+import { networkOf } from '../../network.js';
+import { isBlockedName, isWebAddress, normalizeName } from './names.js';
 import {
   MAX_REQUESTS_PER_IP,
   MAX_SUBMISSIONS_PER_IP,
@@ -189,6 +190,9 @@ async function postResult(request, env, date, cors) {
   if (isBlockedName(name)) {
     return fail(cors, 400, 'name_blocked', 'That name is not available. Pick another.');
   }
+  if (isWebAddress(name)) {
+    return fail(cors, 400, 'name_url', "Names can't be web addresses. Pick another.");
+  }
 
   // Fail closed instead of writing an unsalted address identifier.
   if (!env.IP_SALT) {
@@ -213,7 +217,7 @@ async function postResult(request, env, date, cors) {
   const lookup = () => findSubmittedResult(env.DB, date, ipHash, replayHash);
 
   // A lost response may lead to an identical retry. Reuse the result only
-  // for the same address, board, replay and normalized name.
+  // for the same caller, board, replay and normalized name.
   function retry(existing) {
     if (!existing || existing.name !== name) {
       return fail(cors, 400, 'duplicate', 'You have already posted that game to this board.');
@@ -357,13 +361,10 @@ export function isOpenBoard(date, now = new Date()) {
 
 function clientAddress(request, env) {
   const direct = request.headers.get('CF-Connecting-IP');
-  if (direct) return direct;
   // Forwarded addresses are only trusted in explicitly configured local development.
-  if (env?.TRUST_FORWARDED_FOR === '1') {
-    const forwarded = request.headers.get('X-Forwarded-For');
-    if (forwarded) return forwarded.split(',')[0].trim();
-  }
-  return 'unknown';
+  const trusted = env?.TRUST_FORWARDED_FOR === '1';
+  const forwarded = trusted && request.headers.get('X-Forwarded-For')?.split(',')[0].trim();
+  return networkOf(direct || forwarded || 'unknown');
 }
 
 export async function sha256(input) {

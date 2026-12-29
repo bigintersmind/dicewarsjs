@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { TableIcon } from './tabletopIcons.jsx';
 
-/** A native modal keeps Tab inside the sheet and restores focus on dismissal. */
-export function SetupDialog({ title, onClose, actions, children }) {
+/**
+ * A native modal keeps Tab inside the sheet and restores focus on dismissal.
+ * Pass `open={false}` to hide it for a while without losing what is in it.
+ */
+export function SetupDialog({ title, open = true, onClose, actions, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
+    if (!open) return undefined;
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
-  }, []);
+  }, [open]);
 
   return (
     <dialog

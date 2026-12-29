@@ -6,7 +6,6 @@ import { formatDailyDate } from '../game/dailyChallenge.js';
 import { formatDailyShare } from '../game/dailyShare.js';
 import { isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
-import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SeatBadge, TableIcon } from './tabletopIcons.jsx';
 import { copyText, useCopyField } from './copyText.js';
 import './results.css';
@@ -104,6 +103,8 @@ export function GameOverScreen({
   onRules,
   onRetry,
   onSubmitScore,
+  onStandings,
+  standingsOpen,
 }) {
   const [gameState, prefs, playerNames] = useGameStore(store, s => [
     s.gameState,
@@ -122,18 +123,17 @@ export function GameOverScreen({
     s.dailyResult,
   ]);
 
-  const [standings, setStandings] = useState(false);
   const homeRef = useRef(null);
   const shareRef = useRef(null);
   const focusClaimed = useRef(false);
 
   // Let the card scroll the first action into view on short screens.
-  // Wait for any existing Rules dialog and leave later focus returns to it.
+  // Wait for any dialog that was already open and leave later focus returns to it.
   useEffect(() => {
-    if (rulesOpen || focusClaimed.current) return;
+    if (rulesOpen || standingsOpen || focusClaimed.current) return;
     focusClaimed.current = true;
     (shareRef.current ?? homeRef.current)?.focus();
-  }, [rulesOpen]);
+  }, [rulesOpen, standingsOpen]);
 
   if (!gameState) return null;
 
@@ -248,7 +248,7 @@ export function GameOverScreen({
                 type="button"
                 className="tt-button"
                 aria-haspopup="dialog"
-                onClick={() => setStandings(true)}
+                onClick={() => onStandings({ initialDate: daily.date })}
               >
                 <TableIcon name="podium" />
                 Standings
@@ -274,9 +274,6 @@ export function GameOverScreen({
           </div>
         )}
       </div>
-      {standings && (
-        <DailyStandingsDialog initialDate={daily.date} onClose={() => setStandings(false)} />
-      )}
     </main>
   );
 }

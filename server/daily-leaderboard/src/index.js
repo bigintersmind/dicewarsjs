@@ -1,4 +1,5 @@
 import { BOARD_FIELDS, verifyDailyReplay } from '../../../src/game/verifyDailyReplay.js';
+import { compactAction, createReplayFromActions } from '../../../src/arena/replayFormat.js';
 import { ACTION_TYPES } from '../../../src/engine/constants.js';
 import { dailyDate, DAILY_DATE_PATTERN } from '../../../src/game/dailyChallenge.js';
 import { SUBMISSION_VERSION, isPlainObject } from '../../../src/game/dailySubmission.js';
@@ -12,6 +13,7 @@ import {
   insertResult,
   pruneCounters,
   rankOf,
+  readReplay,
   readTopWins,
   readTotals,
 } from './db.js';
@@ -61,6 +63,9 @@ export async function handleRequest(request, env) {
     if (route.kind === 'board' && request.method === 'GET') {
       return await getBoard(env, route.date, cors);
     }
+    if (route.kind === 'replay' && request.method === 'GET') {
+      return await getReplay(env, route, cors);
+    }
     if (route.kind === 'results' && request.method === 'POST') {
       return await postResult(request, env, route.date, cors);
     }
@@ -80,15 +85,29 @@ function matchRoute(pathname) {
   const rest = parts.slice(start + 1);
   if (rest.length === 1) return { kind: 'board', date: rest[0] };
   if (rest.length === 2 && rest[1] === 'results') return { kind: 'results', date: rest[0] };
+  if (rest.length === 3 && rest[1] === 'replays' && /^\d{1,15}$/.test(rest[2])) {
+    return { kind: 'replay', date: rest[0], id: Number(rest[2]) };
+  }
   return null;
 }
 
+// Everyone gets the same dice, so a replay is a recipe for its board. Give none out until
+// that board's day is over. The game can't enforce this: a player could finish in a private
+// window, copy the best game and post it from their own browser.
+function canWatch(date) {
+  return date < dailyDate();
+}
+
 async function getBoard(env, date, cors) {
-  const [entries, totals] = await Promise.all([
-    readTopWins(env.DB, date),
-    readTotals(env.DB, date),
-  ]);
+  const [wins, totals] = await Promise.all([readTopWins(env.DB, date), readTotals(env.DB, date)]);
+  const entries = canWatch(date) ? wins : wins.map(win => ({ ...win, replayId: null }));
   return json(cors, 200, { date, entries, totals });
+}
+
+async function getReplay(env, { date, id }, cors) {
+  const replay = canWatch(date) ? await readReplay(env.DB, date, id) : null;
+  if (!replay) return fail(cors, 404, 'replay_not_found', 'That game is not available.');
+  return json(cors, 200, replay);
 }
 
 // Reject malformed submissions before charging an attempt. Charge before
@@ -213,7 +232,15 @@ async function postResult(request, env, date, cors) {
 
   let accepted;
   try {
-    accepted = await insertResult(env.DB, { date, name, ...verdict, ipHash, replayHash });
+    accepted = await insertResult(env.DB, {
+      date,
+      name,
+      ...verdict,
+      ipHash,
+      replayHash,
+      // Only wins are ranked, so only wins can be watched.
+      replay: verdict.won ? publicReplay(body.replay) : null,
+    });
   } catch (err) {
     // A concurrent request may have committed after the lookup.
     if (!isUniqueViolation(err)) throw err;
@@ -296,6 +323,13 @@ function actionIdentity(action) {
   if (!isPlainObject(action)) return null;
   const { type, from, to } = action;
   return type === ACTION_TYPES.ATTACK ? [type, from, to] : [type];
+}
+
+// Players can fetch this. Rebuild it from the fields the verifier checked, so that
+// nothing else a client put in its post gets published.
+function publicReplay({ config, actions }) {
+  const replay = createReplayFromActions(actions.map(compactAction), config);
+  return { version: replay.version, config: replay.config, actions: replay.actions };
 }
 
 // Stable board field order excludes timestamps, result claims and bot labels.

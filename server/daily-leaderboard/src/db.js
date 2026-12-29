@@ -20,8 +20,8 @@ export const SQL = {
     FROM results WHERE date = ?`,
 
   topWins: `
-    SELECT name, turns, created_at
-    FROM results
+    SELECT name, turns, created_at, result_id AS replay_id
+    FROM results LEFT JOIN replays ON result_id = id
     WHERE date = ? AND won = 1
     ORDER BY turns ASC, created_at ASC, id ASC
     LIMIT ?`,
@@ -31,6 +31,19 @@ export const SQL = {
     FROM results
     WHERE date = ? AND won = 1
       AND (turns < ? OR (turns = ? AND (created_at < ? OR (created_at = ? AND id < ?))))`,
+
+  // Runs in the batch that stores the result. A post over the cap has no row to match,
+  // unless an identical post stored it a moment ago, and that one saved the replay too.
+  insertReplay: `
+    INSERT INTO replays (result_id, replay)
+    SELECT id, ? FROM results
+    WHERE date = ? AND ip_hash = ? AND replay_hash = ?
+    ON CONFLICT (result_id) DO NOTHING`,
+
+  replay: `
+    SELECT replay
+    FROM replays JOIN results ON id = result_id
+    WHERE id = ? AND date = ?`,
 
   // Conditional writes enforce both caps even when concurrent requests race.
   bumpIpCount: `
@@ -73,7 +86,15 @@ export async function readTopWins(db, date, limit = LEADERBOARD_LIMIT) {
     name: row.name,
     turns: Number(row.turns),
     at: row.created_at,
+    // Null for a win posted before the server kept replays.
+    replayId: row.replay_id,
   }));
+}
+
+/** The recording of one win on that date's board, or null. */
+export async function readReplay(db, date, id) {
+  const row = await db.prepare(SQL.replay).bind(id, date).first();
+  return row ? JSON.parse(row.replay) : null;
 }
 
 export async function findSubmittedResult(db, date, ipHash, replayHash) {
@@ -100,12 +121,12 @@ export async function pruneCounters(db, before) {
   ]);
 }
 
-// D1 runs the batch atomically. A uniqueness conflict rolls back the count.
+// D1 runs the batch atomically. A uniqueness conflict rolls back the count and the replay.
 // Returns whether the result was stored. Read its id with findSubmittedResult:
 // D1 doesn't document whose row a batch reports in meta.last_row_id.
 export async function insertResult(db, entry, limit = MAX_SUBMISSIONS_PER_IP) {
   const createdAt = entry.createdAt ?? new Date().toISOString();
-  const [inserted] = await db.batch([
+  const statements = [
     db
       .prepare(SQL.insertResult)
       .bind(
@@ -124,8 +145,15 @@ export async function insertResult(db, entry, limit = MAX_SUBMISSIONS_PER_IP) {
         limit
       ),
     db.prepare(SQL.bumpIpCount).bind(entry.date, entry.ipHash, limit),
-  ]);
-
+  ];
+  if (entry.replay) {
+    statements.push(
+      db
+        .prepare(SQL.insertReplay)
+        .bind(JSON.stringify(entry.replay), entry.date, entry.ipHash, entry.replayHash)
+    );
+  }
+  const [inserted] = await db.batch(statements);
   return changed(inserted);
 }
 

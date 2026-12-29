@@ -29,7 +29,11 @@ export const SUPPORTED_REPLAY_VERSIONS = Object.freeze([1, 2]);
  * @property {boolean}     [competition] - Use roster icons in the viewer (optional display hint)
  */
 
-// Battle results are reproduced from the seed. Keep only replay inputs.
+/** Battle results are reproduced from the seed. Keep only replay inputs. */
+export function compactAction({ type, from, to }) {
+  return type === 'ATTACK' ? { type, from, to } : { type: 'END_TURN' };
+}
+
 function compactHistory({ history, config }) {
   // With history off the list is empty, which would replay as an unplayed board.
   if (config.recordHistory === false) {
@@ -37,9 +41,7 @@ function compactHistory({ history, config }) {
       'Cannot create replay: the match was played with recordHistory: false. Record it with recordTrajectory: true.'
     );
   }
-  return history.map(({ type, from, to }) =>
-    type === 'ATTACK' ? { type, from, to } : { type: 'END_TURN' }
-  );
+  return history.map(compactAction);
 }
 
 /** @returns {Replay} */

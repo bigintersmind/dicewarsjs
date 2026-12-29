@@ -13,9 +13,9 @@ import { DAILY_STORAGE_KEY, readDailyRecord } from '../store/dailyRecords.js';
 import { DAILY_PENDING_KEY, readDailyPending } from '../store/dailyPending.js';
 import { fetchDailyLeaderboard, isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { DailyPostForm, DailyStatus } from './DailyPostForm.jsx';
-import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupDialog } from './SetupDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
+import { useTimeLeft } from './hooks/useTimeLeft.js';
 import './dailyChallenge.css';
 
 function formatTurns(count) {
@@ -119,10 +119,10 @@ function readBoard(date = dailyDate()) {
  *   the first time it is completed, practice after that)
  * @param {(pending: import('../store/dailyPending.js').DailyPending, name: string) =>
  *   Promise<{name: string, rank: number | null}>} [props.onPost] - Post an earlier run
+ * @param {() => void} props.onStandings - Open the full standings above this dialog
  */
-export function DailyChallengeCard({ onStart, onPost }) {
+export function DailyChallengeCard({ onStart, onPost, onStandings }) {
   const [open, setOpen] = useState(false);
-  const [standings, setStandings] = useState(false);
   const [pending, setPending] = useState(null);
   const [{ date, record, available, streak }, setBoard] = useState(readBoard);
 
@@ -137,6 +137,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
     }
     return today;
   };
+  const timeLeft = useTimeLeft(currentBoard);
   const readPending = () => (onPost && isLeaderboardEnabled() ? readDailyPending() : null);
 
   useEffect(() => {
@@ -145,17 +146,15 @@ export function DailyChallengeCard({ onStart, onPost }) {
       // A null key signals that another tab cleared all storage.
       if ([null, DAILY_STORAGE_KEY, DAILY_PENDING_KEY].includes(event.key)) refresh();
     };
-    const timer = setInterval(currentBoard, 60000);
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', onStorage);
     return () => {
-      clearInterval(timer);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', onStorage);
     };
   }, [date]);
 
-  // Midnight can fall between ticks, including while the dialog is open.
+  // The timer can run late, such as after sleep, so opening and starting check the date too.
   const showDetails = () => {
     currentBoard();
     setPending(readPending());
@@ -204,7 +203,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
         >
           <div className="daily-details">
             <p className="daily-date">
-              <time dateTime={date}>{formatDailyDate(date)}</time> · New board at 00:00 UTC
+              <time dateTime={date}>{formatDailyDate(date)}</time> · New board in {timeLeft}
             </p>
             <p>4 players · Small · Hard · Fair dice</p>
             {official ? (
@@ -250,7 +249,7 @@ export function DailyChallengeCard({ onStart, onPost }) {
                   type="button"
                   className="tt-button tt-small daily-all"
                   aria-haspopup="dialog"
-                  onClick={() => setStandings(true)}
+                  onClick={onStandings}
                 >
                   <TableIcon name="podium" />
                   Full standings
@@ -260,8 +259,6 @@ export function DailyChallengeCard({ onStart, onPost }) {
           </div>
         </SetupDialog>
       )}
-      {/* A second modal above the first. Closing it returns focus to its button. */}
-      {standings && <DailyStandingsDialog onClose={() => setStandings(false)} />}
     </section>
   );
 }

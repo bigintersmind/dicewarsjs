@@ -11,7 +11,7 @@
 
 import './tabletop.css';
 import { lazy, Suspense } from 'preact/compat';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useGameStore } from './hooks/useGameStore.js';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
@@ -19,6 +19,7 @@ import { TitleScreen } from './TitleScreen.jsx';
 import { GameHUD } from './GameHUD.jsx';
 import { MapPreview } from './MapPreview.jsx';
 import { GameOverScreen } from './GameOverScreen.jsx';
+import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { QuitConfirm } from './QuitConfirm.jsx';
 import { RulesModal } from './RulesModal.jsx';
 import { OnlineLeaderboardScreen } from './OnlineLeaderboardScreen.jsx';
@@ -97,6 +98,9 @@ function BotHub({ active, watching, prefs, settings, onNavigate, controller }) {
 export function App({ store, controller, preferencesManager, boardRef, rollRef }) {
   const [screen, error, prefs] = useGameStore(store, s => [s.screen, s.error, s.preferences]);
   const [currentReplay, replayOrigin] = useGameStore(store, s => [s.currentReplay, s.replayOrigin]);
+  // The title and the result card open this dialog, but a replay unmounts both of them.
+  // It stays mounted here, so Back returns to the same day and row.
+  const [standings, setStandings] = useState(null);
 
   if (screen === 'replay' && !currentReplay) {
     controller.goToTitle();
@@ -123,6 +127,8 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
           onStart={controller.startNewGame}
           onDaily={controller.startDailyGame}
           onPostDaily={controller.submitPendingScore}
+          onStandings={() => setStandings({})}
+          standingsOpen={Boolean(standings)}
           onNavigate={navigate}
           onRules={controller.openRules}
         />
@@ -169,6 +175,8 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
             onRules={controller.openRules}
             onRetry={controller.retryGame}
             onSubmitScore={controller.submitDailyScore}
+            onStandings={setStandings}
+            standingsOpen={Boolean(standings)}
           />
         </div>
       );
@@ -214,6 +222,16 @@ export function App({ store, controller, preferencesManager, boardRef, rollRef }
         />
       )}
       {content && <ErrorBoundary key={screen}>{content}</ErrorBoundary>}
+      {standings && (
+        <ErrorBoundary>
+          <DailyStandingsDialog
+            {...standings}
+            open={!watching}
+            onWatch={controller.goToReplay}
+            onClose={() => setStandings(null)}
+          />
+        </ErrorBoundary>
+      )}
     </>
   );
 }

@@ -18,7 +18,6 @@ import { useGameStore } from './hooks/useGameStore.js';
 import { FooterNav } from './menuChrome.jsx';
 import { AccountButton } from './AccountDialog.jsx';
 import { DailyChallengeCard } from './DailyChallengeCard.jsx';
-import { DailyStandingsDialog } from './DailyStandingsDialog.jsx';
 import { SetupArt, MapSizeArt } from './SetupArt.jsx';
 import { CustomGameDialog } from './CustomGameDialog.jsx';
 import { TableIcon } from './tabletopIcons.jsx';
@@ -75,6 +74,8 @@ export function TitleScreen({
   onRules,
   onDaily,
   onPostDaily,
+  onStandings,
+  standingsOpen,
   settings,
 }) {
   const [prefs] = useGameStore(store, s => [s.preferences]);
@@ -87,10 +88,9 @@ export function TitleScreen({
   const [luck, setLuck] = useState(() => initialLuck(config));
   const [customBots, setCustomBots] = useState(config.aiAssignments ?? []);
   const [editing, setEditing] = useState(false);
-  const [standings, setStandings] = useState(false);
   // Keys the alert, so a refused start announces the same message again.
   const [attempt, setAttempt] = useState(0);
-  const startRef = useMountFocus();
+  const startRef = useMountFocus(!standingsOpen);
 
   const luckHint =
     luck === DEFAULT_LUCK ? 'Fair dice' : LUCK_LEVELS.find(level => level.id === luck).name;
@@ -222,6 +222,7 @@ export function TitleScreen({
                 return onDaily(...args);
               }}
               onPost={onPostDaily}
+              onStandings={onStandings}
             />
           )}
         </div>
@@ -231,7 +232,7 @@ export function TitleScreen({
               type="button"
               className="home-link"
               aria-haspopup="dialog"
-              onClick={() => setStandings(true)}
+              onClick={onStandings}
             >
               <TableIcon name="podium" />
               Daily standings
@@ -250,7 +251,6 @@ export function TitleScreen({
           {onNavigate && <FooterNav onNavigate={onNavigate} />}
         </footer>
       </div>
-      {standings && <DailyStandingsDialog onClose={() => setStandings(false)} />}
       {editing && (
         <CustomGameDialog
           playerCount={playerCount}

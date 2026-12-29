@@ -1674,6 +1674,20 @@ describe('replay navigation', () => {
     return live;
   }
 
+  it('gives the result card its own recording back after another game was watched', async () => {
+    const live = await openHistory();
+    controller.goBackFromReplay();
+    const own = state().currentReplay;
+    controller.goToReplay(replay);
+    expect(state()).toMatchObject({ screen: 'replay', replayOrigin: 'gameOver' });
+    expect(state().currentReplay).toBe(replay);
+    controller.updateReplayBoard(a);
+    controller.goBackFromReplay();
+    expect(state()).toMatchObject({ screen: 'gameOver', replayOrigin: null });
+    expect(state().currentReplay).toBe(own);
+    expect(renderer.drawMap).toHaveBeenLastCalledWith(live);
+  });
+
   it('skips a restore if History never drew a frame', async () => {
     await openHistory();
     controller.goBackFromReplay();

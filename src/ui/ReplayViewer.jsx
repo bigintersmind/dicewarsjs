@@ -130,7 +130,12 @@ export function ReplayViewer({ replay, onStateChange, onBack, boardRef, colorBli
   const [showPlayers, setShowPlayers] = useState(false);
   const [error, setError] = useState(null);
   const primary = useMountFocus();
-  useEscape(showPlayers ? null : onBack);
+  const leaveOnEscape = event => {
+    // Back can bring up the daily standings. Unclaimed, the same press closes them too.
+    event.preventDefault();
+    onBack();
+  };
+  useEscape(showPlayers ? null : leaveOnEscape);
   const frames = useRef({ replay, checkpoints: [] });
 
   function seek(step) {

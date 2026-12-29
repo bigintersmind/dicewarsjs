@@ -17,7 +17,7 @@ On a phone, pinch to zoom and drag to pan. Settings lets you change the dice sty
 ## Other ways to play
 
 - **Custom** lets you choose each opponent, repeat one, or give yourself extra dice. Lucky and Very lucky drop the lowest one or two rolls on both attack and defense. Presets and competitive games always use fair dice.
-- [**Daily Conquest**](docs/DAILY_CONQUEST.md) gives everyone the same board and opponents at midnight UTC. Your first finish counts toward your streak. Share it, post it to the leaderboard where enabled, or practice again.
+- [**Daily Conquest**](docs/DAILY_CONQUEST.md) gives everyone the same board and opponents at midnight UTC. Your first finish counts toward your streak. Share it, post it to the leaderboard where enabled, or practice again. The next day, watch how the top three won.
 - **Arena** runs the bots against each other, in a free-for-all ranked by Elo or a head-to-head elimination bracket. Watch the last match there, or notable ones on the published **Bot leaderboard**.
 - **History** lets you step through a finished game, watch at up to 8× speed or copy a replay link. Restart an ordinary game to try the same opening again.
 

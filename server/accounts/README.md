@@ -25,9 +25,19 @@ The game reads the base URL from `VITE_ACCOUNTS_URL` at build time and calls it 
 
 ## What is stored
 
-Email address, player name, sign-in times and, for Google, the account ID. The hooks in `src/auth.js` drop Google's name, photo and tokens, and the address and browser behind each session. Codes are stored hashed. Keep `public/privacy.html` in step with any change here.
+Email address, player name, the times of sign-up, sign-in and the last visit and, for Google, the account ID. The hooks in `src/auth.js` drop Google's name, photo and tokens, and the address and browser behind each session. Codes are stored hashed, beside the email address they were sent to, until the daily cleanup.
 
-Names follow the leaderboard's rules and blocklist. `nameKey` treats "Dice King", "dice_king" and "DICE-KING" as one name.
+The browser remembers the player name in `localStorage`. `sessionStorage` holds the email address that a code went to, so closing the dialog or reloading the page doesn't lose that step. It is ignored once the code has expired.
+
+Keep `public/privacy.html` in step with any change here.
+
+Names follow the leaderboard's rules and blocklist, so deploy this Worker too after changing `src/game/dailySubmission.js` or `server/daily-leaderboard/src/names.js`. `nameKey` treats "Dice King", "dice_king" and "DICE-KING" as one name.
+
+## How long a sign-in lasts
+
+90 days from the player's last visit. The home screen asks for the session of a player who has signed in, and the server then renews the cookie, at most once a day.
+
+**In Safari and other iPhone browsers it lasts seven days.** Their engine, WebKit, shortens a cookie when the server that sets it is on another network than the page. The site is on GitHub's network and this Worker on Cloudflare's. A player who comes back within six days stays signed in.
 
 ## Limits
 
@@ -41,25 +51,38 @@ Names follow the leaderboard's rules and blocklist. `nameKey` treats "Dice King"
 
 An IPv6 caller counts as its whole `/64` network (`server/network.js`), because one connection can usually use any address in it.
 
+Cloudflare has a daily sending quota of its own. It starts low for a new account and grows with use. Past it, players are told that the code couldn't be sent.
+
 Someone can use up another person's eight codes for a day. Google sign-in and existing sessions still work for them. A cron trigger at 03:37 UTC deletes expired sessions, codes and counts.
 
 ## Set up
 
 Do these in order. The site shows no sign-in until the last step.
 
-1. **Move DNS for dicewars.cc to Cloudflare** and wait until the domain is **Active**. A Worker can use a custom address only there. On `workers.dev`, browsers would treat the sign-in cookie as another site's and not send it.
-2. **Turn on email.** In the Cloudflare dashboard, open **Compute > Email Service > Email Sending**, choose **Onboard Domain** and pick `dicewars.cc`. Sending to players needs the Workers Paid plan, which the leaderboard already uses. If the domain has no DMARC record, this adds one that tells receivers to reject mail from dicewars.cc that doesn't pass its checks. If you send mail from that domain elsewhere, set those records up first.
-3. **Create the database.** From the repository root, run `npm ci`, which installs Better Auth. Then, from `server/accounts/`:
+1. **Move DNS for dicewars.cc to Cloudflare.** A Worker can use a custom address only there. On `workers.dev`, browsers would treat the sign-in cookie as another site's and not send it.
+
+   The domain is registered with Squarespace and has DNSSEC on. **Turn DNSSEC off well before you change the nameservers.** Otherwise the site is offline for many visitors until their resolvers forget the old DNSSEC record, which takes up to a day.
+
+   1. In the Cloudflare dashboard, add `dicewars.cc` and compare the records it imports with the ones in Squarespace. Add any it missed, such as the TXT records `_dmarc` and `_github-pages-challenge-bigintersmind`. Set them all to **DNS only**, so that GitHub can keep renewing the site's certificate. Leave the nameservers alone for now.
+   2. In Squarespace, open the domain and turn off **DNS > DNSSEC**. Wait 36 hours, then check that `dig +short DS dicewars.cc` prints nothing.
+   3. In Squarespace, open **DNS > Domain Nameservers**, choose **Use Custom Nameservers** and enter the two from Cloudflare. Wait until Cloudflare shows the domain as **Active**.
+   4. Turn DNSSEC on in Cloudflare, and copy its DS record to **DNS > DNSSEC > Add record** in Squarespace.
+   5. Correct the hosting line in `CLAUDE.md`, which says that DNS is at Squarespace.
+
+2. **Install, turn on email and create the database.** From the repository root, run `npm ci`, which installs Better Auth. Then, from `server/accounts/`:
 
    ```sh
    npm install
    npx wrangler login
+   npx wrangler email sending enable dicewars.cc
    npx wrangler d1 create dicewars-accounts
    ```
 
    Copy the printed id into `database_id` in `wrangler.toml` and commit it. It isn't a secret.
 
-4. **Apply the schema, set the secret and deploy.** `wrangler deploy` also creates the `api.dicewars.cc` address.
+   Sending to players needs the Workers Paid plan, which the leaderboard already uses. The domain's DMARC and SPF records tell receivers to reject any other mail from dicewars.cc. The sign-in emails pass, because Cloudflare signs them as dicewars.cc. Change those records before sending mail from the domain in any other way.
+
+3. **Apply the schema, set the secret and deploy.** `wrangler deploy` also creates the `api.dicewars.cc` address. Changing the secret later signs everyone out.
 
    ```sh
    npm run migrate
@@ -70,23 +93,18 @@ Do these in order. The site shows no sign-in until the last step.
 
    Check that https://api.dicewars.cc/auth/session answers `{"user":null,"google":false}`.
 
-5. **Optional: Google.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a web OAuth client with the redirect URI `https://api.dicewars.cc/auth/callback/google`. On the consent screen, set the home page to `https://dicewars.cc/` and the privacy policy to `https://dicewars.cc/privacy.html`, and publish the app. Then set both values:
+4. **Optional: Google.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a web OAuth client with the redirect URI `https://api.dicewars.cc/auth/callback/google`. On the consent screen, set the home page to `https://dicewars.cc/` and the privacy policy to `https://dicewars.cc/privacy.html`, and publish the app. Then set both values:
 
    ```sh
    npx wrangler secret put GOOGLE_CLIENT_ID
    npx wrangler secret put GOOGLE_CLIENT_SECRET
    ```
 
-6. **Turn it on.** In `.github/workflows/deploy.yml`, make sure the build step's `env:` has this line:
-
-   ```yaml
-   VITE_ACCOUNTS_URL: ${{ vars.ACCOUNTS_URL }}
-   ```
-
-   Then set the variable. The next Pages deploy shows the sign-in button. Deleting the variable hides it again.
+5. **Turn it on.** Set the repository variable and deploy the site. To hide the sign-in button again, delete the variable and deploy once more.
 
    ```sh
    gh variable set ACCOUNTS_URL --body "https://api.dicewars.cc"
+   gh workflow run deploy.yml
    ```
 
 The leaderboard can later join this address with a route for `api.dicewars.cc/daily/*`, which runs ahead of a custom domain.

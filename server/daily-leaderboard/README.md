@@ -226,6 +226,9 @@ An older verifier may reject legitimate games. The shared dependencies include
 - `src/game/dailyChallenge.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
 - `src/arena/replayFormat.js`
 
+`server/accounts/` bundles the name rules (`src/game/dailySubmission.js` and
+`src/names.js`), so deploy that Worker too when they change.
+
 Bump `DAILY_VERSION` for intentional board changes so different recipes receive
 distinct identifiers.
 

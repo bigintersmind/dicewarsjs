@@ -30,8 +30,9 @@ describe('Daily Conquest recipe', () => {
     expect(first.config.handicap).toBeNull();
 
     // The deployed Worker must reproduce both the initial map and the full
-    // sequence of bot decisions, battles and reinforcements. Intentional recipe
-    // changes require a DAILY_VERSION bump and a Worker deploy.
+    // sequence of bot decisions, battles and reinforcements. Changing a
+    // board that may already have been played requires a DAILY_VERSION bump and a
+    // Worker deploy.
     expect(createHash('sha256').update(JSON.stringify(first)).digest('hex')).toBe(
       'a1c2eccd124fe9b17a2f6b11f09a343021e6629a708d7e39dc76c73e0166184c'
     );
@@ -57,7 +58,7 @@ describe('Daily Conquest recipe', () => {
     const neverActs = [];
     for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2032, 0, 1); day += 864e5) {
       const { id, date, seed, mapSize } = createDailyChallenge(dailyDate(new Date(day)));
-      if (seed !== hash(id)) replaced.push(date);
+      if (seed !== hash(id)) replaced.push([date, seed]);
 
       let state = createGame({ playerCount: 4, ...resolveMapSize(mapSize), seed });
       while (state.turnOrder[state.currentPlayerIndex] !== 0 && !state.players[0].eliminated) {
@@ -66,12 +67,21 @@ describe('Daily Conquest recipe', () => {
       if (state.players[0].eliminated) neverActs.push(date);
     }
     expect(neverActs).toEqual([]);
-    expect(replaced).toEqual(['2027-04-01', '2029-12-02', '2030-09-25', '2030-10-29']);
+    // The game and the deployed Worker must agree on the new seeds too.
+    expect(replaced).toEqual([
+      ['2027-04-01', 1106350503],
+      ['2029-12-02', 749585145],
+      ['2030-09-25', 1152102856],
+      ['2030-10-29', 16807746],
+    ]);
+    // The first replacement for this date is a dead board as well.
+    expect(createDailyChallenge('2107-07-19').seed).toBe(3837399053);
   });
 
   it('gives a year of boards that can be won', () => {
-    // Play Lookahead and Strategist by turns in the human seat. After one plain
-    // game each, a seeded detour now and then finds other lines on the same dice.
+    // Alternate Lookahead and Strategist in the human seat, one per game. After one
+    // plain game each, ai_default makes a seeded 10% of the decisions, which finds
+    // other lines on the same board.
     const winnable = date => {
       const { seed, mapSize } = createDailyChallenge(date);
       const config = { playerCount: 4, ...resolveMapSize(mapSize), seed, recordHistory: false };

@@ -3,7 +3,8 @@ import { runFullAITurn } from '../engine/AIAdapter.js';
 import { ai_default } from '../ai/ai_default.js';
 import { resolveMapSize } from '../utils/config.js';
 
-// Version the board identity, local records and replay seed together.
+// Version the board identity, local records and replay seed together. A bump
+// changes every date's board.
 export const DAILY_VERSION = 1;
 
 const PLAYER_COUNT = 4;
@@ -54,7 +55,8 @@ function reachesFirstTurn(seed) {
 
 // About one board in 450 wipes the human out before their first turn, so nobody
 // could win it. Only those dates take another seed. A board that is merely hard
-// stays. The cap only guards against a loop that never ends.
+// stays. The cap only guards against an endless loop: nine dead boards in a row
+// would leave the tenth unchecked.
 function dailySeed(id) {
   let seed = hashSeed(id);
   for (let i = 1; i < MAX_SEED_TRIES && !reachesFirstTurn(seed); i++) seed = hashSeed(`${id}#${i}`);

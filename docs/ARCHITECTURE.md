@@ -177,8 +177,9 @@ does not change engine state; the controller freezes it at the human's result,
 including an early elimination, for the campaign report.
 
 Daily Conquest (`src/game/dailyChallenge.js`) derives a versioned seed from the
-UTC date and starts the game with a fixed setup kept outside the ordinary
-setup config. The first completed attempt of a date is recorded locally as the
+UTC date. It plays the opponents' opening with the engine and `ai_default`, and
+picks another seed if the human would be eliminated before their first turn. The
+game starts with a fixed setup kept outside the ordinary setup config. The first completed attempt of a date is recorded locally as the
 official result (`src/store/dailyRecords.js`); later attempts are practice.
 With the leaderboard on, `src/store/dailyPending.js` keeps that run's replay
 until it is posted or its board closes, so the home dialog can post it later.

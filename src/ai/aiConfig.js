@@ -2,6 +2,7 @@ import { legacyBots, modernBots } from '../arena/competitiveBots.js';
 import { adaptModernBot } from '../arena/modernBotAdapter.js';
 
 // Keep implementations and weights off the setup screen until a bot is selected.
+// ai_default is always in the main bundle: dailyChallenge.js checks the board with it.
 export const load_ai_default = legacyBots.ai_default;
 export const load_ai_defensive = async () => (await import('./ai_defensive.js')).ai_defensive;
 export const load_ai_example = async () => (await import('./ai_example.js')).ai_example;

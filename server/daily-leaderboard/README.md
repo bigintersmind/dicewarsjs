@@ -226,8 +226,10 @@ An older verifier may reject legitimate games. The shared dependencies include
 - `src/game/dailyChallenge.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
 - `src/arena/replayFormat.js`
 
-Bump `DAILY_VERSION` for intentional board changes so different recipes receive
-distinct identifiers.
+Bump `DAILY_VERSION` when a change alters a board that may already have been
+played, so different recipes receive distinct identifiers. A change that affects
+only dates that haven't opened yet can keep the version. Deploy the Worker
+before the first of those dates.
 
 ### Local development
 

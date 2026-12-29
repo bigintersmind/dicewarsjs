@@ -5,8 +5,11 @@ import {
   formatDailyDate,
   isDailyId,
 } from '../../src/game/dailyChallenge.js';
-import { createGame, simulateGame } from '../../src/engine/index.js';
+import { createGame, runFullAITurn, simulateGame } from '../../src/engine/index.js';
+import { mulberry32 } from '../../src/engine/rng.js';
 import { ai_default } from '../../src/ai/ai_default.js';
+import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
+import { ai_strategist } from '../../src/ai/ai_strategist.js';
 import { resolveMapSize } from '../../src/utils/config.js';
 import { createHash } from 'node:crypto';
 
@@ -45,6 +48,49 @@ describe('Daily Conquest recipe', () => {
     expect(recipe.aiAssignments).toEqual([null, 'ai_default', 'ai_default', 'ai_default']);
     expect(createDailyChallenge('2026-09-08').seed).not.toBe(recipe.seed);
   });
+
+  it('replaces only the boards that end before the player can act', () => {
+    // The seed is the hash of the id, unless that board had to be replaced.
+    const hash = text =>
+      [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    const replaced = [];
+    const neverActs = [];
+    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2032, 0, 1); day += 864e5) {
+      const { id, date, seed, mapSize } = createDailyChallenge(dailyDate(new Date(day)));
+      if (seed !== hash(id)) replaced.push(date);
+
+      let state = createGame({ playerCount: 4, ...resolveMapSize(mapSize), seed });
+      while (state.turnOrder[state.currentPlayerIndex] !== 0 && !state.players[0].eliminated) {
+        state = runFullAITurn(state, ai_default);
+      }
+      if (state.players[0].eliminated) neverActs.push(date);
+    }
+    expect(neverActs).toEqual([]);
+    expect(replaced).toEqual(['2027-04-01', '2029-12-02', '2030-09-25', '2030-10-29']);
+  });
+
+  it('gives a year of boards that can be won', () => {
+    // Play Lookahead and Strategist by turns in the human seat. After one plain
+    // game each, a seeded detour now and then finds other lines on the same dice.
+    const winnable = date => {
+      const { seed, mapSize } = createDailyChallenge(date);
+      const config = { playerCount: 4, ...resolveMapSize(mapSize), seed, recordHistory: false };
+      const random = mulberry32(seed);
+      for (let attempt = 0; attempt < 1000; attempt++) {
+        const bot = attempt % 2 ? ai_strategist : ai_lookahead;
+        const human = game => (attempt > 1 && random() < 0.1 ? ai_default(game) : bot(game));
+        const aiAssignments = [human, ai_default, ai_default, ai_default];
+        if (simulateGame({ config, aiAssignments }).winner === 0) return true;
+      }
+      return false;
+    };
+    const lost = [];
+    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2027, 11, 26); day += 864e5) {
+      const date = dailyDate(new Date(day));
+      if (!winnable(date)) lost.push(date);
+    }
+    expect(lost).toEqual([]);
+  }, 120_000);
 
   it('returns independent lineups and rejects impossible dates', () => {
     const recipe = createDailyChallenge('2026-09-07');

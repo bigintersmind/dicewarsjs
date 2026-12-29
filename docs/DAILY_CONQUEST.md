@@ -14,6 +14,12 @@ The scored attempt is remembered per browser. Clearing site data, a private wind
 
 The board's seed fixes the map, the turn order and the whole sequence of dice. Two players who make the same moves see the same rolls, and the opponents, who are deterministic, respond the same way. Nobody tops the leaderboard because of better dice. Different moves lead to different rolls from that point on, so repeating a board does not guarantee the same battles after different decisions.
 
+## Every board gives you a turn
+
+The opponents ahead of you always open a given board the same way. On about one board in 450 they would take all your land before your first turn, so nobody could win it. `createDailyChallenge` plays that opening and gives such a date another seed. The first is April 1, 2027.
+
+That is the only board it replaces. Some boards leave you one territory by your first turn, and most of those can still be won. In a search of the next 100 years, the first board that gives you a turn but still seems lost whatever you do is September 11, 2032 (no win in 20,000 bot games).
+
 ## Score, streak and sharing
 
 The score is **your turns**: a turn counts when you first attack or end it, and a victory during an attack includes that final turn. An elimination before your first action counts as zero turns.
@@ -61,7 +67,7 @@ The end-of-match report shows your turns, attacks won, most land held, and your 
 
 ## Implementation contract
 
-- `src/game/dailyChallenge.js` owns the UTC date, the versioned identity (`daily-v1-YYYY-MM-DD`) and the deterministic seed. Version 1 is four seats on Small, the original `ai_default` in all three opponent seats, human seat 0, no handicap. A pinned checksum test guards the real initial engine state; if a future engine, map or AI change alters daily reproducibility, advance `DAILY_VERSION`, which also moves the storage namespace and the id prefix, rather than mixing incompatible results.
+- `src/game/dailyChallenge.js` owns the UTC date, the versioned identity (`daily-v1-YYYY-MM-DD`) and the deterministic seed, including the replacement for a board that ends before the human's first turn. Version 1 is four seats on Small, the original `ai_default` in all three opponent seats, human seat 0, no handicap. A pinned checksum test guards the real initial engine state; if a future engine, map or AI change alters daily reproducibility, advance `DAILY_VERSION`, which also moves the storage namespace and the id prefix, rather than mixing incompatible results.
 - `src/store/dailyRecords.js` keeps the scored result, the practice count and the leaderboard post per date under `dicewars_daily_v<version>`, newest 30 dates retained. A real storage failure reports `available: false` and play continues; a corrupt stored value is replaced on the next save.
 - `src/store/dailyPending.js` keeps the one unposted run (`{ date, replay }`) under its own key, `dicewars_daily_pending_v<version>`, so a quota failure on a replay cannot cost the record or the streak. The controller writes it when the scored result is recorded, not after a failed post, and only in the tab whose attempt counted. Reading it drops bad data and closed boards.
 - Both screens post through `postScoredRun` in the controller and send the replay frozen at scoring (`dailyResult.replay`), never `store.currentReplay`, which spectating replaces: the server recognises a retry by its moves and the name. A rejection listed in `isFinalRejection` (`src/game/dailyLeaderboard.js`) removes the pending run. Any other error keeps it: a rejected name, a rate limit, an outage or a deployment fault. A new server code needs a place in that list if the same replay can never pass.

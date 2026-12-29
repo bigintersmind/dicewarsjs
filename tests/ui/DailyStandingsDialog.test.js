@@ -28,7 +28,7 @@ const first = '2026-12-26';
 const host = uiHost();
 const find = selector => host.querySelector(selector);
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent === text);
-const step = label => find(`button[aria-label="${label}"]`);
+const step = label => find(`.standings-day button[aria-label^="${label}"]`);
 const atEnd = label => step(label).getAttribute('aria-disabled') === 'true';
 const menu = () => find('select[aria-label="Day"]');
 const shown = () => menu().selectedOptions[0].textContent;
@@ -177,6 +177,32 @@ it.each([
     'Yesterday, Dec 28',
     'Sun, Dec 27',
     'Sat, Dec 26',
+  ]);
+});
+
+it('shows on each arrow the day it leads to, and nothing at the ends', async () => {
+  fetchDailyLeaderboard.mockImplementation(async date => board(date, []));
+  await mount();
+  const arrows = () =>
+    ['Previous day', 'Next day'].map(label => {
+      const { textContent, title } = step(label);
+      // Voice control needs the visible date in the name.
+      expect(step(label).getAttribute('aria-label')).toBe(title);
+      return [textContent, title];
+    });
+  expect(arrows()).toEqual([
+    ['Dec 28', 'Previous day, Dec 28'],
+    ['', 'Next day'],
+  ]);
+  await go('Previous day');
+  expect(arrows()).toEqual([
+    ['Dec 27', 'Previous day, Dec 27'],
+    ['Dec 29', 'Next day, Dec 29'],
+  ]);
+  await jump(first);
+  expect(arrows()).toEqual([
+    ['', 'Previous day'],
+    ['Dec 27', 'Next day, Dec 27'],
   ]);
 });
 

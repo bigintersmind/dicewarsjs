@@ -256,8 +256,8 @@ describe('daily standings', () => {
       fetchDailyReplay.mockImplementation(async (date, entry) => dailyRecording(date, entry));
       mount(App, { store, controller });
       click(button(link));
-      click(button('Previous day'));
-      click(button('Previous day'));
+      click(button('Previous day, Dec 27'));
+      click(button('Previous day, Dec 26'));
       await flush();
       const sheet = standings();
       const watch = button('Watch #2, BEE');

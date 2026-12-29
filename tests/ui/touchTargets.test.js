@@ -90,9 +90,20 @@ describe('Tabletop touch targets', () => {
     for (const value of others) expect(px(value)).toBeGreaterThanOrEqual(40);
   });
 
-  it('keeps the day arrows in the standings 44px wide', () => {
-    expect(values('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
-      '44px minmax(0, 1fr) 44px',
+  it('keeps the day arrows in the standings at least 44px wide', () => {
+    // Dates show only in a wide dialog. They don't fit on the 44px arrows.
+    const wide = '@container daily-standings (width >= 374px)';
+    expect(values('dailyStandings', '.daily-standings', 'container')).toEqual([
+      'daily-standings / inline-size',
+    ]);
+    expect(declared('dailyStandings', '.standings-day', 'grid-template-columns')).toEqual([
+      { value: '44px minmax(0, 1fr) 44px', media: null },
+      { value: 'var(--arrow) minmax(0, 1fr) var(--arrow)', media: wide },
+    ]);
+    expect(values('dailyStandings', '.standings-day', '--arrow')).toEqual(['max(88px, 5.4em)']);
+    expect(declared('dailyStandings', '.standings-day .tt-button span', 'display')).toEqual([
+      { value: 'none', media: null },
+      { value: 'block', media: wide },
     ]);
     // The arrows fill their columns only while the Retry button's alignment can't reach them.
     expect(values('dailyStandings', '.daily-standings .tt-button', 'justify-self')).toEqual([]);

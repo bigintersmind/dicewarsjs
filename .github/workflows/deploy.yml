@@ -42,9 +42,12 @@ jobs:
         # variable. Unset → no visit counting.
         # GAME_STATS_URL is the deployed server/game-stats Worker's base URL. Unset → games
         # aren't counted.
+        # ACCOUNTS_URL is the deployed server/accounts Worker's base URL. Unset → the game has no
+        # sign-in.
         env:
           VITE_DAILY_LEADERBOARD_URL: ${{ vars.DAILY_LEADERBOARD_URL }}
           VITE_GAME_STATS_URL: ${{ vars.GAME_STATS_URL }}
+          VITE_ACCOUNTS_URL: ${{ vars.ACCOUNTS_URL }}
           WEB_ANALYTICS_TOKEN: ${{ vars.WEB_ANALYTICS_TOKEN }}
         run: npm run build
       - name: Upload artifact

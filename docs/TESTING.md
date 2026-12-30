@@ -21,6 +21,8 @@ For a battle animation, put the store writes that clear a roll and start the nex
 
 `npm run compare-screens` shows what a change does to the game's screens. It builds the commit where your branch left `origin/master` and your working tree, including uncommitted changes. Then it opens the main screens of each in Google Chrome, which must be installed, at four window sizes in the dark, light and color-blind looks, and scrolls each one to its end. A full run takes about two minutes.
 
+It's optional, and CI doesn't run it. It helps most when nothing should look different: after a refactor or a package upgrade, or while a feature is still switched off. It can also make the before and after pictures for a pull request. A change to a shared part, such as a button, can alter dozens of pictures, so start with `--only dark` there.
+
 ```bash
 npm run compare-screens                                 # everything
 npm run compare-screens -- --only board,attack,phone    # two screens, on a phone

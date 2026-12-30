@@ -16,11 +16,12 @@ npx vitest run <path>   # only the tests for the area you changed
 npm run test:coverage   # coverage, with per-directory thresholds in vite.config.js
 npm run lint            # ESLint 10 includes JSX support (lint:fix applies fixes)
 npm run format:check    # prettier --check . as CI runs it (format writes)
+npm run compare-screens # before and after pictures of each screen a change affects (docs/TESTING.md)
 ```
 
 Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean win%/ELO with 95% CIs), `new-bot`, `validate-bot`, `benchmark-bot`, `tournament` (the playable field; persists ELO and the leaderboard). ML scripts are under [ML bot pipeline](#ml-bot-pipeline).
 
-**Before calling a task done**, `npm run format:check`, `npm run lint`, `npm run build` and `npm test` pass, and `npm run test:coverage` stays above the thresholds in `vite.config.js`. New behavior comes with tests. For changes under `ml/`, also run `ruff check . && REQUIRE_ONNX=1 python -m pytest` from `ml/` in its virtualenv (setup in `ml/README.md`). The default suite includes a 36-game checkpoint smoke test. Run `CURVE_ACCEPTANCE=1 npx vitest run tests/scripts/strengthCurveE2E.test.js` for the full 810-game strength regression check.
+**Before calling a task done**, `npm run format:check`, `npm run lint`, `npm run build` and `npm test` pass, and `npm run test:coverage` stays above the thresholds in `vite.config.js`. New behavior comes with tests. After a change that can alter how the game looks, run `npm run compare-screens` and open the pictures it saves. For changes under `ml/`, also run `ruff check . && REQUIRE_ONNX=1 python -m pytest` from `ml/` in its virtualenv (setup in `ml/README.md`). The default suite includes a 36-game checkpoint smoke test. Run `CURVE_ACCEPTANCE=1 npx vitest run tests/scripts/strengthCurveE2E.test.js` for the full 810-game strength regression check.
 
 ## Architecture
 

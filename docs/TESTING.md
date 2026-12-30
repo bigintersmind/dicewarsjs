@@ -17,6 +17,24 @@ Keep game failures reproducible with an explicit seed. Prefer observable outcome
 
 For a battle animation, put the store writes that clear a roll and start the next attack, turn or game over in the **same** `act()`. Preact batches these writes. The exception is a win with motion on, where the celebration plays between them. Rendering the intermediate state can hide a dropped screen-reader announcement.
 
+## Comparing screens
+
+`npm run compare-screens` shows what a change does to the game's screens. It builds the commit where your branch left `origin/master` and your working tree, including uncommitted changes. Then it opens 16 screens of each in Google Chrome, which must be installed, at four window sizes in the dark, light and color-blind looks. Comparing all 192 pictures takes about a minute and a half.
+
+```bash
+npm run compare-screens                                 # everything
+npm run compare-screens -- --only board,attack,phone    # two screens, on a phone
+npm run compare-screens -- --base HEAD                  # only the uncommitted changes
+```
+
+One changed pixel is enough. Each picture that differs gets a file in `test-results/screens/` with before, after and the changed pixels in pink. The full pictures are in `before/` and `after/` there. Open the files and decide whether you meant each change. A change isn't a failure. The command fails when it can't open a screen, for example because a button has a new name.
+
+[`scripts/lib/screens.mjs`](../scripts/lib/screens.mjs) lists the screens and the buttons that open them. Both builds are opened the same way, so after renaming a button, let its entry match the old and the new name, such as `/^(End|Finish) turn$/`. Add new screens there too. They fail on your branch, because the old build doesn't have them, and work once they're on `master`.
+
+Every run plays the same game on the same day with motion reduced, and a stand-in answers for the daily leaderboard. Hover, animations, dice rolls and other browsers still need the manual checks below.
+
+If a screen you didn't touch shows up, run `npm run compare-screens -- --base HEAD` with nothing uncommitted. If that reports changes too, your machine doesn't draw the same page the same way every time, and small differences mean little.
+
 ## Manual checks
 
 Contrast is pinned by unit tests, but the light theme is not the one anyone

@@ -23,6 +23,7 @@ it('narrows the screens by every kind of name it is given', () => {
   const names = only => pickShots(only).map(shot => shot.name);
   expect(names('light,quit,phone,board')).toEqual(['board-phone-light', 'quit-phone-light']);
   expect(names('phone')).toEqual(names().filter(name => name.includes('-phone-')));
+  expect(names()).toContain('home-desktop-dark');
 });
 
 // Both stop before opening Chrome, which the machine running the tests may not have.

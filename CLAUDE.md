@@ -16,7 +16,7 @@ npx vitest run <path>   # only the tests for the area you changed
 npm run test:coverage   # coverage, with per-directory thresholds in vite.config.js
 npm run lint            # ESLint 10 includes JSX support (lint:fix applies fixes)
 npm run format:check    # prettier --check . as CI runs it (format writes)
-npm run compare-screens # before and after pictures of each screen a change affects (docs/TESTING.md)
+npm run compare-screens # before and after pictures of the main screens a change affects (docs/TESTING.md)
 ```
 
 Bot tooling: `arena` (one seeded ELO ranking), `arena:sweep` (multi-seed mean win%/ELO with 95% CIs), `new-bot`, `validate-bot`, `benchmark-bot`, `tournament` (the playable field; persists ELO and the leaderboard). ML scripts are under [ML bot pipeline](#ml-bot-pipeline).

@@ -1,12 +1,11 @@
 // The screens that npm run compare-screens photographs, and how it opens them.
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { cliError } from './cli-args.mjs';
 
 const SITE = 'https://dicewars.test';
 const TODAY = '2027-01-15';
-// The player moves first on a medium map, and soon loses a small one by only ending turns.
-const SEED = 313;
+// The player moves first, and is out after ending one turn.
+const SEED = 27229;
 
 const SIZES = {
   phone: { width: 360, height: 640, touch: true },
@@ -15,7 +14,9 @@ const SIZES = {
   desktop: { width: 1280, height: 800 },
 };
 
-const LOOKS = {
+// Saved preferences. The game ignores any that it doesn't know, so a test checks these.
+export const PREFS_KEY = 'dicewars_prefs';
+export const LOOKS = {
   dark: { theme: 'dark' },
   light: { theme: 'light' },
   'color-blind': { colorBlindMode: true },
@@ -45,7 +46,7 @@ const SCREENS = {
     press: [...BOARD, 'Dice Wars, return home'],
     shows: ['dialog', 'Abandon this game?'],
   },
-  result: { press: ['Small map', ...BOARD], then: loseGame, shows: ['heading', 'Game over'] },
+  result: { press: BOARD, then: loseGame, shows: ['heading', 'Game over'] },
   arena: { press: ['Arena'], shows: ['heading', 'Arena'] },
   leaderboard: { press: ['Bot leaderboard'], shows: ['button', 'Watch match 1'] },
   replay: {
@@ -90,8 +91,8 @@ async function loseGame(page) {
 
 async function waitFor(page, role, name) {
   const target = find(page, role, name);
-  await target.waitFor().catch(() => {
-    throw new Error(`Couldn't find the ${role} ${name}`);
+  await target.waitFor().catch(error => {
+    throw error.name === 'TimeoutError' ? new Error(`Couldn't find the ${role} ${name}`) : error;
   });
   // A new screen focuses its main button a frame after it appears. Wait for that, or the
   // button could take a key press meant for another one.
@@ -118,15 +119,19 @@ function standings(date) {
   return { date, entries, totals: { finished: 40, won: 12 } };
 }
 
-// Answer from the build and block everything else, so no request leaves this machine.
-const serve = dist => route => {
+// Answer from the build and block everything else, so the game can't reach another site.
+const serve = dist => async route => {
   const { origin, pathname } = new URL(route.request().url());
   if (origin !== SITE) return route.abort();
   if (pathname.startsWith('/leaderboard/')) {
     return route.fulfill({ json: standings(path.basename(pathname)) });
   }
-  const file = path.join(dist, pathname === '/' ? 'index.html' : pathname);
-  return existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
+  try {
+    const file = pathname === '/' ? 'index.html' : decodeURIComponent(pathname);
+    await route.fulfill({ path: path.join(dist, file) });
+  } catch {
+    await route.fulfill({ status: 404 });
+  }
 };
 
 // The dice art and some screens load after the first frame. Accept a picture only when the
@@ -143,7 +148,20 @@ async function holdStill(page, loading) {
   throw new Error('The screen never stopped changing');
 }
 
-/** Open one screen of the build in `dist`, always in the same game, and return a PNG of it. */
+/** Runs in the page. Scroll the first box that still can by its own height, or return false. */
+function scroll(pages) {
+  return [...document.querySelectorAll('*')].some(box => {
+    if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) return false;
+    const { scrollTop } = box;
+    box.scrollBy({ top: pages * box.clientHeight, behavior: 'instant' });
+    return box.scrollTop !== scrollTop;
+  });
+}
+
+/**
+ * Open one screen of the build in `dist`, always in the same game.
+ * @returns {Promise<Buffer[]>} PNGs of the screen as it opens and of each part it scrolls to
+ */
 export async function photograph(browser, dist, { screen, size, look }) {
   const { touch = false, ...viewport } = SIZES[size];
   const context = await browser.newContext({
@@ -152,24 +170,30 @@ export async function photograph(browser, dist, { screen, size, look }) {
     hasTouch: touch,
     reducedMotion: 'reduce',
   });
-  let crash;
+  let problem;
   try {
     context.setDefaultTimeout(10_000);
     await context.route('**/*', serve(dist));
     await context.addInitScript(
-      ({ prefs, seed }) => {
-        localStorage.setItem('dicewars_prefs', JSON.stringify(prefs));
+      ({ key, prefs, seed }) => {
+        localStorage.setItem(key, JSON.stringify(prefs));
         // A new game takes its seed from here.
         Math.random = () => (seed + 0.5) / 0xffffffff;
       },
       {
+        key: PREFS_KEY,
         prefs: { ...LOOKS[look], animationSpeed: 4, muted: true, playedBefore: true },
         seed: SEED,
       }
     );
     const page = await context.newPage();
     await page.clock.setFixedTime(`${TODAY}T15:00:00Z`);
-    page.on('pageerror', error => (crash ??= error));
+    page.on('pageerror', error => (problem ??= error));
+    // The game logs most of its errors, and Chrome logs each file that won't load.
+    page.on('console', message => {
+      if (message.type() !== 'error') return;
+      problem ??= new Error(`${message.text()} ${message.location().url}`);
+    });
     const loading = new Set();
     page.on('request', request => loading.add(request));
     page.on('requestfinished', request => loading.delete(request));
@@ -177,11 +201,15 @@ export async function photograph(browser, dist, { screen, size, look }) {
 
     await page.goto(SITE);
     await openScreen(page, SCREENS[screen]);
-    const picture = await holdStill(page, loading);
-    if (crash) throw crash;
-    return picture;
+    const pictures = [await holdStill(page, loading)];
+    // A short window can open scrolled to a button, so go up first and then all the way down.
+    for (const pages of [-1, 1]) {
+      while (await page.evaluate(scroll, pages)) pictures.push(await holdStill(page, loading));
+    }
+    if (problem) throw problem;
+    return pictures;
   } catch (error) {
-    throw crash ?? error;
+    throw problem ?? error;
   } finally {
     await context.close();
   }

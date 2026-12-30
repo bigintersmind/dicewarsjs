@@ -38,6 +38,7 @@
     "benchmark-bot": "node scripts/benchmark-bot.mjs",
     "stats": "npm --prefix server/game-stats run stats",
     "daily:boards": "node scripts/daily-boards.mjs",
+    "compare-screens": "node scripts/compare-screens.mjs",
     "tournament": "node scripts/run-online-tournament.mjs",
     "selfplay": "node scripts/selfplay.mjs",
     "encode-corpus": "node scripts/encode-corpus.mjs",
@@ -73,6 +74,7 @@
     "husky": "^8.0.0",
     "jsdom": "^24.1.3",
     "lint-staged": "^15.5.1",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.5.3",
     "vite": "^7.3.1",
     "vitest": "^3.2.4"

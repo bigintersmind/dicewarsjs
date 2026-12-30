@@ -5,8 +5,11 @@ import {
   formatDailyDate,
   isDailyId,
 } from '../../src/game/dailyChallenge.js';
-import { createGame, simulateGame } from '../../src/engine/index.js';
+import { createGame, runFullAITurn, simulateGame } from '../../src/engine/index.js';
+import { mulberry32 } from '../../src/engine/rng.js';
 import { ai_default } from '../../src/ai/ai_default.js';
+import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
+import { ai_strategist } from '../../src/ai/ai_strategist.js';
 import { resolveMapSize } from '../../src/utils/config.js';
 import { createHash } from 'node:crypto';
 
@@ -27,8 +30,9 @@ describe('Daily Conquest recipe', () => {
     expect(first.config.handicap).toBeNull();
 
     // The deployed Worker must reproduce both the initial map and the full
-    // sequence of bot decisions, battles and reinforcements. Intentional recipe
-    // changes require a DAILY_VERSION bump and a Worker deploy.
+    // sequence of bot decisions, battles and reinforcements. Changing a
+    // board that may already have been played requires a DAILY_VERSION bump and a
+    // Worker deploy.
     expect(createHash('sha256').update(JSON.stringify(first)).digest('hex')).toBe(
       'a1c2eccd124fe9b17a2f6b11f09a343021e6629a708d7e39dc76c73e0166184c'
     );
@@ -45,6 +49,58 @@ describe('Daily Conquest recipe', () => {
     expect(recipe.aiAssignments).toEqual([null, 'ai_default', 'ai_default', 'ai_default']);
     expect(createDailyChallenge('2026-09-08').seed).not.toBe(recipe.seed);
   });
+
+  it('replaces only the boards that end before the player can act', () => {
+    // The seed is the hash of the id, unless that board had to be replaced.
+    const hash = text =>
+      [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    const replaced = [];
+    const neverActs = [];
+    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2032, 0, 1); day += 864e5) {
+      const { id, date, seed, mapSize } = createDailyChallenge(dailyDate(new Date(day)));
+      if (seed !== hash(id)) replaced.push([date, seed]);
+
+      let state = createGame({ playerCount: 4, ...resolveMapSize(mapSize), seed });
+      while (state.turnOrder[state.currentPlayerIndex] !== 0 && !state.players[0].eliminated) {
+        state = runFullAITurn(state, ai_default);
+      }
+      if (state.players[0].eliminated) neverActs.push(date);
+    }
+    expect(neverActs).toEqual([]);
+    // The game and the deployed Worker must agree on the new seeds too.
+    expect(replaced).toEqual([
+      ['2027-04-01', 1106350503],
+      ['2029-12-02', 749585145],
+      ['2030-09-25', 1152102856],
+      ['2030-10-29', 16807746],
+    ]);
+    // The first replacement for this date is a dead board as well.
+    expect(createDailyChallenge('2107-07-19').seed).toBe(3837399053);
+  });
+
+  it('gives a year of boards that can be won', () => {
+    // Alternate Lookahead and Strategist in the human seat, one per game. After one
+    // plain game each, ai_default makes a seeded 10% of the decisions, which finds
+    // other lines on the same board.
+    const winnable = date => {
+      const { seed, mapSize } = createDailyChallenge(date);
+      const config = { playerCount: 4, ...resolveMapSize(mapSize), seed, recordHistory: false };
+      const random = mulberry32(seed);
+      for (let attempt = 0; attempt < 1000; attempt++) {
+        const bot = attempt % 2 ? ai_strategist : ai_lookahead;
+        const human = game => (attempt > 1 && random() < 0.1 ? ai_default(game) : bot(game));
+        const aiAssignments = [human, ai_default, ai_default, ai_default];
+        if (simulateGame({ config, aiAssignments }).winner === 0) return true;
+      }
+      return false;
+    };
+    const lost = [];
+    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2027, 11, 26); day += 864e5) {
+      const date = dailyDate(new Date(day));
+      if (!winnable(date)) lost.push(date);
+    }
+    expect(lost).toEqual([]);
+  }, 120_000);
 
   it('returns independent lineups and rejects impossible dates', () => {
     const recipe = createDailyChallenge('2026-09-07');

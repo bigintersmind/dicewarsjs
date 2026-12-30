@@ -206,6 +206,18 @@ it.each([true, false])('uses the frozen outcome for a turn-cap finish (drew %s)'
   );
 });
 
+it('keeps the finished board’s rating in the report and shared score after midnight', () => {
+  const writeText = vi.fn().mockResolvedValue();
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2027-01-02T01:30:00Z'));
+  scored({ dailyChallenge: createDailyChallenge('2027-01-01') });
+  expect(find('.result-head').textContent).toContain('Daily Conquest · Jan 1');
+  expect(find('.result-daily strong').textContent).toBe('Difficulty 2/5');
+  press('Copy result');
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Jan 1, 2027 · Difficulty 2/5'));
+});
+
 it('announces repeated copies outside the focused button and clears only its own notice', async () => {
   vi.useFakeTimers();
   const writeText = vi.fn().mockResolvedValue();

@@ -29,6 +29,8 @@ Closing it discards the draft. Preview map and AI vs AI call
 Daily Conquest tile opens a separate dialog with today's status and starts
 the fixed challenge through `startDailyGame`. The controller loads seats
 concurrently, keeping names and any fallback warnings in seat order.
+`aiConfig.js` imports Balanced directly so Daily Conquest and the fallback
+for failed loads need no additional bot download.
 `useGameStore` compares a fixed tuple of selected values so hover and
 focus changes leave unrelated components alone.
 
@@ -177,9 +179,13 @@ does not change engine state; the controller freezes it at the human's result,
 including an early elimination, for the campaign report.
 
 Daily Conquest (`src/game/dailyChallenge.js`) derives a versioned seed from the
-UTC date. It plays the opponents' opening with the engine and `ai_default`, and
-picks another seed if the human would be eliminated before their first turn. The
-game starts with a fixed setup kept outside the ordinary setup config. The first completed attempt of a date is recorded locally as the
+UTC date and the pretested calendar in `src/game/dailyBoards.js`. From January 1,
+2027 the player moves first. The offline survey (`npm run daily:boards`) tests
+multiple winning openings against the actual opponents and verifies a win for
+every date. The game and Worker read only the selected seed attempt and the
+bot win count. The 1–5 rating is separate from the fixed Hard lineup.
+The daily setup stays outside the ordinary setup config. The first completed
+attempt of a date is recorded locally as the
 official result (`src/store/dailyRecords.js`); later attempts are practice.
 With the leaderboard on, `src/store/dailyPending.js` keeps that run's replay
 until it is posted or its board closes, so the home dialog can post it later.

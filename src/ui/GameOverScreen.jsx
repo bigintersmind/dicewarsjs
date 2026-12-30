@@ -164,6 +164,7 @@ export function GameOverScreen({
     formatDailyShare({
       ...outcome,
       date: daily.date,
+      rating: daily.rating,
       streak: dailyResult.streak,
     });
 
@@ -196,9 +197,12 @@ export function GameOverScreen({
       <div className="tt-card result-card">
         <header className="result-head">
           {daily && (
-            <div className="tt-label">
-              Daily Conquest · {formatDailyDate(daily.date)}
-              {daily.practice ? ' · Practice' : ''}
+            <div className="tt-label result-daily">
+              <span>
+                Daily Conquest · {formatDailyDate(daily.date)}
+                {daily.practice ? ' · Practice' : ''}
+              </span>
+              {daily.rating && <strong>Difficulty {daily.rating}/5</strong>}
             </div>
           )}
           <h1 id="dw-result-heading">

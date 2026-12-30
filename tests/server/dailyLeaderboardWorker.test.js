@@ -21,11 +21,15 @@ const BASE = 'https://daily.example.workers.dev';
 const IP = '203.0.113.7';
 const OTHER = '198.51.100.200';
 let db, env, limit, fastWin, slowWin, loss, otherLoss;
+const switchGames = [];
 beforeAll(async () => {
   fastWin = await playDailyGame();
   slowWin = await playDailyGame({ margin: 2 });
   loss = await playDailyGame({ margin: 3 });
   otherLoss = await playDailyGame({ margin: 0 });
+  for (const date of ['2026-12-31', '2027-01-01']) {
+    switchGames.push({ date, ...(await playDailyGame({ date })) });
+  }
 });
 
 beforeEach(() => {
@@ -100,6 +104,21 @@ async function expectError(pending, status, error) {
 }
 
 describe('results and ranking', () => {
+  it('accepts controller recordings on both sides of the daily board switch', async () => {
+    // A tab can finish the old board after midnight. Both dates are open for posts.
+    vi.setSystemTime(new Date('2027-01-01T00:10:00Z'));
+    expect(switchGames.map(game => game.replay.config.seed)).toEqual([2556853022, 176997931]);
+    for (const { date, replay, journal } of switchGames) {
+      const response = await post({ date, replay });
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({
+        accepted: true,
+        won: journal.won,
+        turns: journal.turns,
+      });
+    }
+  });
+
   it('serves empty and historical boards, closing submissions outside the two-day window', async () => {
     for (const date of [BOARD, '2020-01-01']) {
       const response = await get(date);

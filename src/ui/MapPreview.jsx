@@ -16,12 +16,13 @@ import './mapPreview.css';
 
 // Describe the actual handicap. Spectator games retain the saved luck rung
 // but always play with fair dice.
-function describeSetup({ playerCount, mapSize, difficulty }, handicap) {
+function describeSetup({ playerCount, mapSize, difficulty, rating }, handicap) {
   const parts = [];
   if (Number.isInteger(playerCount)) parts.push(`${playerCount} players`);
   if (typeof mapSize === 'string') parts.push(`${mapSize} map`);
   const mode = difficulty === 'custom' ? difficulty : DIFFICULTY_MODES[difficulty]?.name;
-  if (mode) parts.push(mode.toLowerCase());
+  if (rating) parts.push(`Difficulty ${rating}/5`);
+  else if (mode) parts.push(mode.toLowerCase());
   if (handicap?.level >= 1) {
     const option = LUCK_LEVELS.find(entry => entry.id === handicap.level);
     parts.push(option ? option.name.toLowerCase() : `luck level ${handicap.level}`);

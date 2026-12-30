@@ -1,7 +1,4 @@
-import { createGame } from '../engine/GameRunner.js';
-import { runFullAITurn } from '../engine/AIAdapter.js';
-import { ai_default } from '../ai/ai_default.js';
-import { resolveMapSize } from '../utils/config.js';
+import { DAILY_BOARDS } from './dailyBoards.js';
 
 // Version the board identity, local records and replay seed together. A bump
 // changes every date's board.
@@ -9,7 +6,13 @@ export const DAILY_VERSION = 1;
 
 const PLAYER_COUNT = 4;
 const MAP_SIZE = 'small';
-const MAX_SEED_TRIES = 10;
+export const FIRST_RATED_BOARD = '2026-12-26';
+export const FIRST_SCREENED_BOARD = '2027-01-01';
+export const DAILY_TRIALS = 64;
+
+const DAY = 86400000;
+const firstDay = Date.parse(FIRST_RATED_BOARD);
+const launchDays = (Date.parse(FIRST_SCREENED_BOARD) - firstDay) / DAY;
 
 const DAILY_ID_PREFIX = `daily-v${DAILY_VERSION}-`;
 export const DAILY_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,30 +40,36 @@ function hashSeed(text) {
   return seed;
 }
 
-// The opponents ahead of the human always open the same way on a given board.
-// Seat 0 is the human.
-function reachesFirstTurn(seed) {
-  let state = createGame({
-    playerCount: PLAYER_COUNT,
-    ...resolveMapSize(MAP_SIZE),
-    seed,
-    recordHistory: false,
-  });
-  while (state.turnOrder[state.currentPlayerIndex] !== 0) {
-    state = runFullAITurn(state, ai_default);
-    if (state.players[0].eliminated) return false;
-  }
-  return true;
+export function dailyCandidateSeed(date, attempt) {
+  const id = dailyIdForDate(date);
+  return hashSeed(attempt ? `${id}#${attempt}` : id);
 }
 
-// About one board in 450 wipes the human out before their first turn, so nobody
-// could win it. Only those dates take another seed. A board that is merely hard
-// stays. The cap only guards against an endless loop: nine dead boards in a row
-// would leave the tenth unchecked.
-function dailySeed(id) {
-  let seed = hashSeed(id);
-  for (let i = 1; i < MAX_SEED_TRIES && !reachesFirstTurn(seed); i++) seed = hashSeed(`${id}#${i}`);
-  return seed;
+// The cutoffs put roughly a fifth of the screened boards in each band.
+// This is the board's rating. The three opponents always use the Hard lineup.
+export function dailyRating(wins) {
+  if (wins >= 36) return 1;
+  if (wins >= 31) return 2;
+  if (wins >= 27) return 3;
+  if (wins >= 22) return 4;
+  return 5;
+}
+
+function dailyBoard(date, utcMidnight) {
+  let day = (utcMidnight - firstDay) / DAY;
+  if (day < 0) return { seed: dailyCandidateSeed(date, 0), botWins: null, rating: null };
+
+  // If an old build outlives the calendar, repeat a tested board. Keep the new
+  // date's identity and never cycle through the unscreened launch week.
+  const days = DAILY_BOARDS.length / 4;
+  if (day >= days) {
+    day = launchDays + ((day - launchDays) % (days - launchDays));
+    date = dailyDate(new Date(firstDay + day * DAY));
+  }
+  const offset = day * 4;
+  const attempt = Number(DAILY_BOARDS.slice(offset, offset + 2));
+  const botWins = Number(DAILY_BOARDS.slice(offset + 2, offset + 4));
+  return { seed: dailyCandidateSeed(date, attempt), botWins, rating: dailyRating(botWins) };
 }
 
 export function createDailyChallenge(date = dailyDate()) {
@@ -73,11 +82,10 @@ export function createDailyChallenge(date = dailyDate()) {
   ) {
     throw new Error('Daily Conquest requires a valid YYYY-MM-DD date.');
   }
-  const id = dailyIdForDate(date);
   return {
-    id,
+    id: dailyIdForDate(date),
     date,
-    seed: dailySeed(id),
+    ...dailyBoard(date, utcMidnight),
     playerCount: PLAYER_COUNT,
     mapSize: MAP_SIZE,
     difficulty: 'hard',

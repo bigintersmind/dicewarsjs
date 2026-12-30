@@ -92,10 +92,50 @@
 }
 .home-daily .daily-details p {
   margin: 0;
+  text-wrap: pretty;
 }
 .home-daily .daily-date {
   color: var(--lilac);
   font-weight: 900;
+}
+.daily-estimate {
+  padding-block: 0.7em;
+  border-block: 1px solid var(--line);
+}
+.daily-estimate p {
+  color: var(--sub);
+  font-size: 0.9em;
+}
+.daily-rating {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55em;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.daily-dice {
+  display: flex;
+  gap: 0.18em;
+  color: var(--gold);
+}
+.daily-dice i {
+  width: 0.82em;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 25%;
+}
+.daily-dice [data-filled] {
+  background: currentColor;
+  display: grid;
+  place-items: center;
+}
+.daily-dice [data-filled]::after {
+  content: '';
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ui-table-base);
 }
 .home-daily .daily-post {
   display: grid;
@@ -137,9 +177,40 @@
 .home-daily .dw-daily-board li span:first-child {
   color: var(--gold);
 }
+/* Fit the top three and the standings button on a phone or laptop. With an unposted result, the
+   normal spacing needs about 830px. */
+@container home (height < 830px) {
+  .home-daily .home-sheet {
+    gap: 0.7em;
+    padding-block: 0.55em 1em;
+  }
+  .home-daily .daily-details {
+    gap: 0.45em;
+  }
+  .daily-estimate {
+    padding-block: 0.4em;
+  }
+}
+/* In a short window, a second line here would hide third place. */
+@container home (height < 550px) {
+  .daily-estimate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3em 1em;
+    padding-block: 0.15em;
+  }
+  .daily-estimate .daily-dice {
+    display: none;
+  }
+}
 /* An SVG keeps a colour set on itself under forced colours, so the lilac
    chevron stayed faint on a light Canvas (#262). */
 @media (forced-colors: active) {
+  .daily-dice {
+    display: none;
+  }
   .home-daily .daily-label > .tt-icon {
     color: inherit;
   }

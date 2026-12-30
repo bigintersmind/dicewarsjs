@@ -1,7 +1,7 @@
 /** The ranked wins on any daily board, and the best games of past boards to watch. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { prepareReplay } from '../controller/sharedReplay.js';
-import { dailyDate, dailyIdForDate, formatDailyDate } from '../game/dailyChallenge.js';
+import { createDailyChallenge, dailyDate, formatDailyDate } from '../game/dailyChallenge.js';
 import { FIRST_BOARD, fetchDailyLeaderboard, fetchDailyReplay } from '../game/dailyLeaderboard.js';
 import { readDailyRecord } from '../store/dailyRecords.js';
 import { SetupDialog } from './SetupDialog.jsx';
@@ -180,7 +180,8 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
   // Beside Retry, the count could pass for the time until the next try.
   const counting = date === today && !error;
 
-  const official = readDailyRecord(dailyIdForDate(date)).record?.official;
+  const { id, rating } = createDailyChallenge(date);
+  const official = readDailyRecord(id).record?.official;
   const own = page && official ? findOwnEntry(page.entries, official) : null;
   const beyondList = page && !own && official?.submission?.rank > page.entries.length;
 
@@ -239,14 +240,15 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
           <StepButton label="Next day" to={boards[age - 1]?.day} onPick={pick} />
         </div>
         <div className="standings-status">
-          {/* Name the day a press led to. Two boards can have the same totals. */}
-          <p aria-live="polite" aria-atomic="true">
-            <span className="sr-only">{boards[age].label}: </span>
-            {notice ?? error?.message ?? (page ? summarize(page, date === today) : 'Loading…')}
-          </p>
+          {rating && <strong>Difficulty {rating}/5</strong>}
           {/* Not in the live region, which would announce every minute. */}
           {counting && <p>{timeLeft} left</p>}
         </div>
+        {/* Name the day a press led to. Two boards can have the same totals. */}
+        <p className="standings-status" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{boards[age].label}: </span>
+          {notice ?? error?.message ?? (page ? summarize(page, date === today) : 'Loading…')}
+        </p>
         {counting && page?.entries.length > 0 && (
           <p className="standings-status">Watch the top three when time runs out.</p>
         )}

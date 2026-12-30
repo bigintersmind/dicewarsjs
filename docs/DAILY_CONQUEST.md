@@ -1,10 +1,10 @@
 # Daily Conquest
 
-Daily Conquest is a small daily game of classic DiceWars: you and three Hard opponents on a small map. Open **Daily Conquest** on the home screen and choose **Play daily** to preview the board. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
+Daily Conquest puts you on a small map against three Balanced bots, the same opponents as Hard mode. Open **Daily Conquest** on the home screen and choose **Play daily** to preview the board. Everyone running the same game version gets the same starting board, turn order and dice for that UTC date. A new board arrives at **00:00 UTC**.
 
 ## One scored attempt
 
-Your **first completed attempt** on a date is the one that counts. A win, an elimination, or a turn-limit draw completes an attempt; quitting does not. Spectating after elimination and watching a replay change nothing.
+Your **first completed attempt** on a date is the one that counts. A win, an elimination, or a turn-limit draw completes an attempt. Quitting or refreshing before the result leaves the attempt unfinished. Spectating after elimination and watching a replay change nothing.
 
 After that, the same board stays open for **practice**. **Practice** in Daily Conquest and **Practice again** on the result screen replay today's board as often as you like. Practice runs are counted but never change the scored result, and they cannot be posted to the leaderboard.
 
@@ -14,11 +14,21 @@ The scored attempt is remembered per browser. Clearing site data, a private wind
 
 The board's seed fixes the map, the turn order and the whole sequence of dice. Two players who make the same moves see the same rolls, and the opponents, who are deterministic, respond the same way. Nobody tops the leaderboard because of better dice. Different moves lead to different rolls from that point on, so repeating a board does not guarantee the same battles after different decisions.
 
-## Every board gives you a turn
+## Difficulty and winning openings
 
-The opponents ahead of you always open a given board the same way. On about one board in 450 they would take all your land before your first turn, so nobody could win it. `createDailyChallenge` plays that opening and gives such a date another seed. The first is April 1, 2027.
+**1/5 is the easiest, 5/5 the hardest.** The home tile shows the difficulty before your first game. Open it to see how often bots won from your seat. The rating also appears in the preview, beside the board on larger screens, and in the result, shared score and standings. It measures how often a mix of strategies beat this particular board. Your own chances depend on how you play.
 
-No other boards are replaced. Some leave you one territory by your first turn, and most of those can still be won. In a search of the 100 years from December 26, 2026, the first board that gives you a turn but still seems lost whatever you do is September 11, 2032 (no win in 20,000 bot games).
+From **January 1, 2027 UTC** you always move first. Before a board makes the calendar, bots play 64 games in your seat with the same map, dice and three opponents you'll face. They have to win at least 16 times, including at least four wins between Adaptive and Balanced. At least two different first decisions must lead to wins. If the board falls short, we try another seed.
+
+| Difficulty | Bot wins out of 64 |
+| ---------- | ------------------ |
+| 1/5        | 36–64              |
+| 2/5        | 31–35              |
+| 3/5        | 27–30              |
+| 4/5        | 22–26              |
+| 5/5        | 16–21              |
+
+The six leaderboard dates from December 26 through 31, 2026 keep their original seeds and turn orders. We rated those boards too, including two below the new minimum. On December 29 the first opponent took four of the player's five territories. The test bots opened all 64 games with the same attack and won 9. On December 30 they won 4 of 64. Both rate 5/5.
 
 ## Score, streak and sharing
 
@@ -29,8 +39,8 @@ Your **streak** is the number of consecutive UTC dates with a scored attempt, en
 **Copy result** on the result screen produces a short, spoiler-free text for sharing:
 
 ```
-Dice Wars Daily · Sep 7, 2026
-Won in 9 turns · 36/37 attacks won
+Dice Wars Daily · Jan 1, 2027 · Difficulty 2/5
+Won in 10 turns · 40/49 attacks won
 Streak: 3 days
 https://dicewars.cc/
 ```
@@ -65,9 +75,25 @@ The end-of-match report shows your turns, attacks won, most land held, and your 
 
 **Try again** after an ordinary match restores the original setup, starting board, dice and turn order and goes straight into play. If you used **New map**, it retries the board you accepted. If a bot cannot load and Balanced AI takes its seat, the map preview opens first to say so.
 
+## Testing and extending the calendar
+
+Going first helps on its own. On the 365 boards the previous rules would have picked for 2027, the bots won fewer than 16 of 64 games on 112 days. Moving the human to the front of the same turn orders, keeping the maps and the other seats' relative order, brought that down to 49 days. Screening the boards catches those difficult cases too.
+
+`scripts/daily-boards.mjs` tries seeds in order, starting at the hash of the daily ID, then the hash of that ID with `#1`, `#2` and so on. It skips seeds where seat 0 would go later. Choosing an existing turn order keeps the engine, replays and verifier in agreement. If none of 100 candidates qualifies, generation fails before writing.
+
+`scripts/lib/daily-boards.mjs` rotates Lookahead, Strategist, Adaptive and Balanced through seat 0. Each plays once as written, then 15 more times with its own seeded decision stream and a 25% chance per decision of using Balanced's choice. This varies the player's decisions only. All other seats always run `ai_default` with the engine's own streams. Draws at the interactive 300-turn limit count as non-wins. A pass can be a winning first decision.
+
+The rating bands divide the screened calendar into roughly equal groups. To check the ordering, we played the 3,287 boards from 2031 through 2039 using two strategies that had no part in selecting them. Each board got 16 Basic games and 16 Defensive games with a 15% chance per decision of using Basic's choice. Their combined win rate fell with every step up in difficulty, from 61.5% at 1/5 to 47.4%, 40.6%, 36.0% and 31.2% at 5/5. These figures describe bot play only.
+
+- Run `npm run daily:boards` to recompute all selections and win counts, and check a win for every date with `verifyDailyReplay`. The regular tests check the entire calendar's opening seats and a year of verified wins.
+- To extend the calendar, increase `LAST_YEAR` in `scripts/daily-boards.mjs`, run `npm run daily:boards -- --write`, then `npm run daily:boards`. The writer refuses to change existing rows.
+- To change boards that haven't opened yet, start the new rule on the first of a later month, delete the rows in `src/game/dailyBoards.js` from that month on, then run the same two commands. A new `DAILY_VERSION` changes every seed, so delete all the rows first. In both cases, update the table's hash in `tests/game/dailyChallenge.test.js` and deploy the Worker before Pages.
+- Tuning Lookahead, Strategist or Adaptive changes the survey's win counts, but the published boards stay as they are. Leave the table alone and update `tests/scripts/dailyBoards.test.js` as its header says. `npm run daily:boards` fails from then on. To extend the calendar or change unopened boards later, do it on a branch from the last commit where both commands passed, then cherry-pick the result, including `LAST_YEAR`.
+- The browser and Worker read the same `src/game/dailyBoards.js`. Each day stores two digits for the seed attempt and two for the win count. No winning moves ship with the game. There are distinct boards through December 31, 2046. If a build outlives that calendar it cycles through the screened boards under fresh daily IDs, starting with the January 1, 2027 board. Extend before that point to keep old recordings from revealing a future board.
+
 ## Implementation contract
 
-- `src/game/dailyChallenge.js` owns the UTC date, the versioned identity (`daily-v1-YYYY-MM-DD`) and the deterministic seed, including the replacement for a board that ends before the human's first turn. Version 1 is four seats on Small, the original `ai_default` in all three opponent seats, human seat 0, no handicap. A pinned checksum test guards the real initial engine state; if a future engine, map or AI change alters daily reproducibility, advance `DAILY_VERSION`, which also moves the storage namespace and the id prefix, rather than mixing incompatible results. A change that affects only dates that haven't opened yet can keep the version, as replacing the unwinnable boards did.
+- `src/game/dailyChallenge.js` owns UTC dates, the versioned identity (`daily-v1-YYYY-MM-DD`), the seed and the board rating. Version 1 is four seats on Small, the original `ai_default` in all three opponent seats, human seat 0, no handicap. `rating` and `botWins` describe the board. The lineup stays `difficulty: 'hard'`. A pinned checksum guards the initial engine state. If a future engine, map or AI change alters a board that could already have been played, advance `DAILY_VERSION`, which also moves the storage namespace and the ID prefix, and rebuild the calendar as described above. Changes limited to unopened dates can keep the version. Deploy the leaderboard Worker before Pages and before the first changed UTC date.
 - `src/store/dailyRecords.js` keeps the scored result, the practice count and the leaderboard post per date under `dicewars_daily_v<version>`, newest 30 dates retained. A real storage failure reports `available: false` and play continues; a corrupt stored value is replaced on the next save.
 - `src/store/dailyPending.js` keeps the one unposted run (`{ date, replay }`) under its own key, `dicewars_daily_pending_v<version>`, so a quota failure on a replay cannot cost the record or the streak. The controller writes it when the scored result is recorded, not after a failed post, and only in the tab whose attempt counted. Reading it drops bad data and closed boards.
 - Both screens post through `postScoredRun` in the controller and send the replay frozen at scoring (`dailyResult.replay`), never `store.currentReplay`, which spectating replaces: the server recognises a retry by its moves and the name. A rejection listed in `isFinalRejection` (`src/game/dailyLeaderboard.js`) removes the pending run. Any other error keeps it: a rejected name, a rate limit, an outage or a deployment fault. A new server code needs a place in that list if the same replay can never pass.

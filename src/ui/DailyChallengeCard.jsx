@@ -5,8 +5,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   createDailyChallenge,
+  DAILY_TRIALS,
   dailyDate,
   dailyIdForDate,
+  FIRST_SCREENED_BOARD,
   formatDailyDate,
 } from '../game/dailyChallenge.js';
 import { DAILY_STORAGE_KEY, readDailyRecord } from '../store/dailyRecords.js';
@@ -22,7 +24,21 @@ function formatTurns(count) {
   return `${count} ${count === 1 ? 'turn' : 'turns'}`;
 }
 
-function tileSubtitle(official) {
+function BoardRating({ rating }) {
+  return (
+    <span className="daily-rating">
+      Difficulty {rating}/5
+      <span className="daily-dice" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map(n => (
+          <i key={n} data-filled={n <= rating || undefined} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function tileSubtitle(official, rating) {
+  if (!official && rating) return <BoardRating rating={rating} />;
   if (!official) return 'One map for everyone';
   if (official.won) return `Won in ${formatTurns(official.turns)} · Practice`;
   return official.drew ? 'Draw · Practice' : 'Eliminated · Practice';
@@ -110,7 +126,8 @@ function DailyPendingPost({ pending, submission, onPost, onPosted }) {
 }
 
 function readBoard(date = dailyDate()) {
-  return { date, ...readDailyRecord(createDailyChallenge(date).id) };
+  const { id, rating, botWins } = createDailyChallenge(date);
+  return { date, rating, botWins, ...readDailyRecord(id) };
 }
 
 /**
@@ -124,7 +141,7 @@ function readBoard(date = dailyDate()) {
 export function DailyChallengeCard({ onStart, onPost, onStandings }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(null);
-  const [{ date, record, available, streak }, setBoard] = useState(readBoard);
+  const [{ date, rating, botWins, record, available, streak }, setBoard] = useState(readBoard);
 
   // A timer tick only checks the date. Focus and storage events can mean
   // another tab completed the same board, so they also refresh the record.
@@ -187,7 +204,7 @@ export function DailyChallengeCard({ onStart, onPost, onStandings }) {
         </span>
         <div>
           <h2 id="dw-daily-title">Daily Conquest</h2>
-          <span id="dw-daily-subtitle">{tileSubtitle(official)}</span>
+          <span id="dw-daily-subtitle">{tileSubtitle(official, rating)}</span>
         </div>
         <TableIcon name="chevron" />
       </div>
@@ -205,7 +222,15 @@ export function DailyChallengeCard({ onStart, onPost, onStandings }) {
             <p className="daily-date">
               <time dateTime={date}>{formatDailyDate(date)}</time> · New board in {timeLeft}
             </p>
-            <p>4 players · Small · Hard · Fair dice</p>
+            {rating && (
+              <div className="daily-estimate">
+                <BoardRating rating={rating} />
+                <p>
+                  Bots in your seat won {botWins} of {DAILY_TRIALS} games.
+                </p>
+              </div>
+            )}
+            <p>3 Balanced bots · Small · Fair dice</p>
             {official ? (
               <>
                 <strong>{describeResult(official)}</strong>
@@ -220,11 +245,11 @@ export function DailyChallengeCard({ onStart, onPost, onStandings }) {
             ) : (
               <>
                 <p>
-                  Everyone gets the same board and the same dice. Win in as few turns as you can.
+                  {date >= FIRST_SCREENED_BOARD && 'You go first. '}
+                  Everyone gets the same board and dice. Win in as few turns as you can.
                 </p>
                 <p>
-                  <strong>Your first finished run is the scored one.</strong> Practice runs don’t
-                  count.
+                  <strong>Only your first finish counts.</strong> Then you can practice.
                 </p>
                 {!available && <p>Personal results can’t be saved in this browser.</p>}
               </>

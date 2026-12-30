@@ -93,11 +93,11 @@ describe('daily setup', () => {
     expect(find('time').getAttribute('datetime')).toBe(today);
     for (const detail of [
       'New board in 1 min',
-      '4 players · Small · Hard · Fair dice',
-      'same board and the same dice',
+      '3 Balanced bots · Small · Fair dice',
+      'same board and dice',
       'Win in as few turns as you can',
-      'Your first finished run is the scored one',
-      'Practice runs don’t count.',
+      'Only your first finish counts.',
+      'Then you can practice.',
     ])
       expect(dialog().textContent).toContain(detail);
     expect(play().textContent).toBe('Play daily');
@@ -106,6 +106,45 @@ describe('daily setup', () => {
     expect(controller.startNewGame).not.toHaveBeenCalled();
     expect(dialog()).toBeNull();
     expect(fetchDailyLeaderboard).not.toHaveBeenCalled();
+  });
+
+  it('updates the rating, evidence and start date together when the UTC board changes', () => {
+    vi.setSystemTime(new Date('2026-12-31T23:59:00Z'));
+    const start = openDaily();
+    const rating = () => dialog().querySelector('.daily-rating');
+    expect(subtitle()).toBe('Difficulty 2/5');
+    expect(rating().textContent).toBe(subtitle());
+    expect(dialog().textContent).toContain('Bots in your seat won 34 of 64 games.');
+    expect(dialog().textContent).not.toContain('You go first');
+    tick();
+    expect(dialog().textContent).toContain('Bots in your seat won 33 of 64 games.');
+    expect(dialog().textContent).toContain('You go first');
+    vi.setSystemTime(new Date('2027-01-02T12:00:00Z'));
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(subtitle()).toBe('Difficulty 1/5');
+    expect(rating().textContent).toBe(subtitle());
+    expect(rating().querySelectorAll('[data-filled]')).toHaveLength(1);
+    expect(rating().querySelector('[aria-hidden="true"]').children).toHaveLength(5);
+    expect(dialog().textContent).toContain('Bots in your seat won 43 of 64 games.');
+    click(play());
+    expect(start).toHaveBeenCalledExactlyOnceWith('2027-01-02');
+    expect(fetchDailyLeaderboard).not.toHaveBeenCalled();
+  });
+
+  it('keeps the rating on practice and describes the same board on the preview Play button', () => {
+    vi.setSystemTime(new Date('2026-12-30T12:00:00Z'));
+    readDailyRecord.mockReturnValue(record({ won: false, turns: 2 }));
+    openDaily();
+    expect(subtitle()).toBe('Eliminated · Practice');
+    expect(dialog().textContent).toContain('Difficulty 5/5');
+    expect(dialog().textContent).toContain('Bots in your seat won 4 of 64 games.');
+    expect(play().textContent).toBe('Practice');
+    const dailyChallenge = { ...createDailyChallenge(), practice: true };
+    mount(MapPreview, { store: createGameStore({ dailyChallenge }) });
+    const setup = document.getElementById(document.activeElement.getAttribute('aria-describedby'));
+    expect(setup.textContent).toContain('Dec 30 · 4 players · small map · Difficulty 5/5');
+    expect(setup.textContent).toContain('Practice run · not scored');
+    expect(setup.textContent).not.toContain('hard');
   });
 
   it('keeps an active streak before playing and allows both ways to dismiss', () => {

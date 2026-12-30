@@ -4,6 +4,7 @@ import { act } from 'preact/test-utils';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { GameHUD } from '../../src/ui/GameHUD.jsx';
 import { getAttackPreview, getLargestGroup } from '../../src/game/attackPreview.js';
+import { createDailyChallenge } from '../../src/game/dailyChallenge.js';
 import { COLORBLIND_PLAYER_COLORS_CSS, PLAYER_COLORS_CSS } from '../../src/renderer/constants.js';
 import { crossroads } from '../helpers/tabletop.js';
 import { createGame } from '../../src/engine/index.js';
@@ -44,6 +45,11 @@ describe('Tabletop HUD', () => {
     });
     expect(find('.tt-turn .tt-label').textContent).toBe('hard · 4 players');
     expect(find('.tt-daily').textContent).toContain('Daily');
+  });
+
+  it('shows a rated daily’s own difficulty instead of its Hard lineup', () => {
+    mount({ dailyChallenge: createDailyChallenge('2027-01-02') });
+    expect(find('.tt-turn .tt-label').textContent).toBe('Difficulty 1/5');
   });
 
   it('uses actual turn order, seat colors, land counts and stock', () => {

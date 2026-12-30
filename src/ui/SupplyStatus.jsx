@@ -135,6 +135,7 @@ export function SupplyStatus({
   human,
   colorBlind,
   difficulty,
+  rating,
   target,
   group,
   onToggle,
@@ -151,7 +152,7 @@ export function SupplyStatus({
         <SeatBadge id={current} colorBlind={colorBlind} />
         <div>
           <span className="tt-label">
-            {difficulty} · {game.players.length} players
+            {rating ? `Difficulty ${rating}/5` : `${difficulty} · ${game.players.length} players`}
           </span>
           <h2 title={turn}>{turn}</h2>
         </div>

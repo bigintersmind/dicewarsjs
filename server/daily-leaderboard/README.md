@@ -183,9 +183,11 @@ npx wrangler d1 create dicewars-daily
 
 The committed `database_id` in `wrangler.toml` belongs to the live site. On another
 account, replace it with the returned id and set `FIRST_BOARD` in
-`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Check that
-`ALLOWED_ORIGINS` includes the deployed game’s origin, `https://dicewars.cc`. Apply the schema
-(safe to rerun), set a long random secret and deploy.
+`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Don't move
+`FIRST_RATED_BOARD` in `src/game/dailyChallenge.js`, because the calendar's rows
+count from it. Check that `ALLOWED_ORIGINS` includes the deployed game’s origin,
+`https://dicewars.cc`. Apply the schema (safe to rerun), set a long random secret
+and deploy.
 
 ```sh
 npm run migrate
@@ -223,13 +225,20 @@ An older verifier may reject legitimate games. The shared dependencies include
 
 - `src/engine/` and `src/utils/config.js`
 - `src/ai/ai_default.js`, `src/ai/randomAttack.js` and `src/ai/playerCount.js`
-- `src/game/dailyChallenge.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
+- `src/game/dailyChallenge.js`, `src/game/dailyBoards.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
 - `src/arena/replayFormat.js`
 
 Bump `DAILY_VERSION` when a change alters a board that may already have been
 played, so different recipes receive distinct identifiers. A change that affects
 only dates that haven't opened yet can keep the version. Deploy the Worker
-before the first of those dates.
+before the first of those dates. A bump also needs a new calendar. See
+[Testing and extending the calendar](../../docs/DAILY_CONQUEST.md#testing-and-extending-the-calendar).
+
+Both builds need the same calendar. After a change to `dailyBoards.js`, deploy
+the Worker first, then Pages before the first changed date opens. The Worker
+reads the pretested seed and never runs the survey on a request. From the
+repository root, `npm run daily:boards` checks a winning recording for every
+scheduled board against this verifier.
 
 ### Local development
 

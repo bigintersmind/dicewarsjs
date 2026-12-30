@@ -12,6 +12,7 @@ function formatShareDate(date) {
 
 export function formatDailyShare({
   date,
+  rating,
   won,
   turns,
   attacks,
@@ -22,7 +23,7 @@ export function formatDailyShare({
   const outcome = won ? 'Won in' : drew ? 'Draw after' : 'Eliminated after';
   const duration = `${turns} turn${turns === 1 ? '' : 's'}`;
   const lines = [
-    `Dice Wars Daily · ${formatShareDate(date)}`,
+    `Dice Wars Daily · ${formatShareDate(date)}${rating ? ` · Difficulty ${rating}/5` : ''}`,
     `${outcome} ${duration} · ${captures}/${attacks} attacks won`,
   ];
   if (streak >= 2) lines.push(`Streak: ${streak} days`);

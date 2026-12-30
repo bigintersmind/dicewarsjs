@@ -1,14 +1,14 @@
 // The browser posts a replay for verification. Server codes map to stable UI copy.
 import { getAIById } from '../ai/aiConfig.js';
-import { createDailyChallenge } from './dailyChallenge.js';
+import { createDailyChallenge, FIRST_RATED_BOARD } from './dailyChallenge.js';
 import { SUBMISSION_VERSION, normalizeName, isPlainObject } from './dailySubmission.js';
 export { NAME_PATTERN, normalizeName } from './dailySubmission.js';
 
 export const DAILY_LEADERBOARD_URL =
   (import.meta.env?.VITE_DAILY_LEADERBOARD_URL || '').replace(/\/$/, '') || null;
 
-// The leaderboard opened on this board. No earlier one has results.
-export const FIRST_BOARD = '2026-12-26';
+// The standings start on the leaderboard's opening day. A fork can open later.
+export const FIRST_BOARD = FIRST_RATED_BOARD;
 
 const REQUEST_TIMEOUT_MS = 8000;
 

@@ -45,6 +45,15 @@
   font-size: clamp(17px, 4.6cqi, 21px);
   overflow-wrap: anywhere;
 }
+.result-head .result-daily {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1em;
+}
+.result-daily strong {
+  color: var(--gold);
+}
 .result-head h1 {
   display: flex;
   align-items: center;

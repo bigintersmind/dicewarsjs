@@ -2,16 +2,23 @@ import {
   createDailyChallenge,
   dailyDate,
   dailyIdForDate,
+  dailyRating,
+  DAILY_TRIALS,
+  FIRST_RATED_BOARD,
+  FIRST_SCREENED_BOARD,
   formatDailyDate,
   isDailyId,
 } from '../../src/game/dailyChallenge.js';
-import { createGame, runFullAITurn, simulateGame } from '../../src/engine/index.js';
-import { mulberry32 } from '../../src/engine/rng.js';
+import { DAILY_BOARDS } from '../../src/game/dailyBoards.js';
+import { createGame, simulateGame } from '../../src/engine/index.js';
 import { ai_default } from '../../src/ai/ai_default.js';
-import { ai_lookahead } from '../../src/ai/ai_lookahead.js';
-import { ai_strategist } from '../../src/ai/ai_strategist.js';
+import { createReplayFromState } from '../../src/arena/replayFormat.js';
+import { verifyDailyReplay } from '../../src/game/verifyDailyReplay.js';
+import { playTrial } from '../../scripts/lib/daily-boards.mjs';
 import { resolveMapSize } from '../../src/utils/config.js';
 import { createHash } from 'node:crypto';
+
+const calendarEnd = Date.parse(FIRST_RATED_BOARD) + (DAILY_BOARDS.length / 4) * 86400000;
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -50,54 +57,90 @@ describe('Daily Conquest recipe', () => {
     expect(createDailyChallenge('2026-09-08').seed).not.toBe(recipe.seed);
   });
 
-  it('replaces only the boards that end before the player can act', () => {
-    // The seed is the hash of the id, unless that board had to be replaced.
-    const hash = text =>
-      [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-    const replaced = [];
-    const neverActs = [];
-    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2032, 0, 1); day += 864e5) {
-      const { id, date, seed, mapSize } = createDailyChallenge(dailyDate(new Date(day)));
-      if (seed !== hash(id)) replaced.push([date, seed]);
-
-      let state = createGame({ playerCount: 4, ...resolveMapSize(mapSize), seed });
-      while (state.turnOrder[state.currentPlayerIndex] !== 0 && !state.players[0].eliminated) {
-        state = runFullAITurn(state, ai_default);
-      }
-      if (state.players[0].eliminated) neverActs.push(date);
+  it('keeps every launch seed and rates the two tough boards without changing them', () => {
+    const seeds = [2573483546, 2590261165, 2338596880, 2355374499, 2573630641, 2556853022];
+    for (const [index, seed] of seeds.entries()) {
+      const date = `2026-12-${26 + index}`;
+      expect(createDailyChallenge(date)).toMatchObject({ id: `daily-v1-${date}`, seed });
     }
-    expect(neverActs).toEqual([]);
-    // The game and the deployed Worker must agree on the new seeds too.
-    expect(replaced).toEqual([
-      ['2027-04-01', 1106350503],
-      ['2029-12-02', 749585145],
-      ['2030-09-25', 1152102856],
-      ['2030-10-29', 16807746],
-    ]);
-    // The first replacement for this date is a dead board as well.
-    expect(createDailyChallenge('2107-07-19').seed).toBe(3837399053);
+    expect(createDailyChallenge('2026-12-29')).toMatchObject({ rating: 5, botWins: 9 });
+    expect(createDailyChallenge('2026-12-30')).toMatchObject({ rating: 5, botWins: 4 });
+    expect(createDailyChallenge('2027-01-01')).toMatchObject({
+      seed: 176997931,
+      rating: 2,
+      botWins: 33,
+      difficulty: 'hard',
+      luck: 0,
+    });
   });
 
-  it('gives a year of boards that can be won', () => {
-    // Alternate Lookahead and Strategist in the human seat, one per game. After one
-    // plain game each, ai_default makes a seeded 10% of the decisions, which finds
-    // other lines on the same board.
-    const winnable = date => {
-      const { seed, mapSize } = createDailyChallenge(date);
-      const config = { playerCount: 4, ...resolveMapSize(mapSize), seed, recordHistory: false };
-      const random = mulberry32(seed);
-      for (let attempt = 0; attempt < 1000; attempt++) {
-        const bot = attempt % 2 ? ai_strategist : ai_lookahead;
-        const human = game => (attempt > 1 && random() < 0.1 ? ai_default(game) : bot(game));
-        const aiAssignments = [human, ai_default, ai_default, ai_default];
-        if (simulateGame({ config, aiAssignments }).winner === 0) return true;
-      }
-      return false;
-    };
-    const lost = [];
-    for (let day = Date.UTC(2026, 11, 26); day < Date.UTC(2027, 11, 26); day += 864e5) {
+  it('keeps every published board and win count', () => {
+    // The deployed Worker has its own copy of these rows and refuses any other seed.
+    // Extending the calendar only appends, so the hash still holds.
+    const published = DAILY_BOARDS.slice(0, 7311 * 4);
+    expect(createHash('sha256').update(published).digest('hex')).toBe(
+      '0bc44368abe031ffa4676395644f2ae23d238873336dc814b7f13a154a0fef22'
+    );
+  });
+
+  it('rates fewer bot wins as harder and keeps the endpoints inclusive', () => {
+    for (const [rating, min, max] of [
+      [1, 36, 64],
+      [2, 31, 35],
+      [3, 27, 30],
+      [4, 22, 26],
+      [5, 0, 21],
+    ]) {
+      expect(dailyRating(min)).toBe(rating);
+      expect(dailyRating(max)).toBe(rating);
+    }
+  });
+
+  it('gives the human the first move on every screened board, including leap days', () => {
+    expect(DAILY_BOARDS).toMatch(/^(?:\d{4})+$/);
+    expect(calendarEnd).toBeGreaterThanOrEqual(Date.UTC(2047, 0, 1));
+    const seeds = new Set();
+    const ratings = new Set();
+    const failures = [];
+    for (let day = Date.parse(FIRST_SCREENED_BOARD); day < calendarEnd; day += 864e5) {
       const date = dailyDate(new Date(day));
-      if (!winnable(date)) lost.push(date);
+      const { seed, mapSize, playerCount, rating, botWins } = createDailyChallenge(date);
+      const game = createGame({ seed, playerCount, ...resolveMapSize(mapSize) });
+      if (seeds.has(seed) || game.turnOrder[0] !== 0 || botWins < 16 || botWins > DAILY_TRIALS) {
+        failures.push(date);
+      }
+      ratings.add(rating);
+      seeds.add(seed);
+    }
+    expect(failures).toEqual([]);
+    expect(ratings).toEqual(new Set([1, 2, 3, 4, 5]));
+  }, 30_000);
+
+  it('uses a screened board with its rating and a fresh identity if the calendar runs out', () => {
+    const date = dailyDate(new Date(calendarEnd));
+    expect(createDailyChallenge(date)).toEqual({
+      ...createDailyChallenge(FIRST_SCREENED_BOARD),
+      date,
+      id: dailyIdForDate(date),
+    });
+  });
+
+  it('reproduces a leaderboard-verifiable win for every day of the first year', async () => {
+    // The full 64-trial survey for all years runs separately with npm run daily:boards.
+    const lost = [];
+    for (let day = Date.parse(FIRST_RATED_BOARD); day < Date.UTC(2028, 0, 1); day += 864e5) {
+      const date = dailyDate(new Date(day));
+      const { seed, playerCount, mapSize } = createDailyChallenge(date);
+      const initial = createGame({ seed, playerCount, ...resolveMapSize(mapSize) });
+      let won = false;
+      for (let trial = 0; trial < DAILY_TRIALS; trial++) {
+        const game = playTrial(initial, trial);
+        if (game.winner !== 0) continue;
+        won = verifyDailyReplay(date, createReplayFromState(game)).won;
+        break;
+      }
+      if (!won) lost.push(date);
+      await new Promise(resolve => setImmediate(resolve));
     }
     expect(lost).toEqual([]);
   }, 120_000);

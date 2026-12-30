@@ -102,6 +102,7 @@ it('lists every win on today’s board, then yesterday’s', async () => {
   fetchDailyLeaderboard.mockImplementation(async date => pages[date]);
   act(() => render(h(DailyStandingsDialog, { onClose: vi.fn() }), host));
   expect(status()).toBe('Today, Dec 29: Loading…');
+  expect(host.textContent).toContain('Difficulty 5/5');
   await settle();
   expect(status()).toBe('Today, Dec 29: 9 finished · 4 won');
   expect(rows()).toEqual([
@@ -116,6 +117,7 @@ it('lists every win on today’s board, then yesterday’s', async () => {
   click(step('Previous day'));
   // Never show today's rows under yesterday's name.
   expect(rows()).toEqual([]);
+  expect(host.textContent).toContain('Difficulty 4/5');
   await settle();
   expect(shown()).toBe('Yesterday, Dec 28');
   expect(rows()).toEqual([['1', 'EVE', '12']]);

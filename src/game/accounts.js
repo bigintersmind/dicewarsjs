@@ -1,5 +1,5 @@
 // The browser side of optional accounts. The Worker is in server/accounts/. A build without
-// VITE_ACCOUNTS_URL has no accounts, and guests never send it a request.
+// VITE_ACCOUNTS_URL has no accounts. A guest sends the Worker nothing until they open the dialog.
 import { isPlainObject } from './dailySubmission.js';
 
 export const ACCOUNTS_URL = (import.meta.env?.VITE_ACCOUNTS_URL || '').replace(/\/+$/, '') || null;
@@ -11,7 +11,10 @@ export const ACCOUNT_KEY = 'dicewars_account';
 export const CODE_MINUTES = 10;
 const CODE_KEY = 'dicewars_account_code';
 
-const REQUEST_TIMEOUT_MS = 10000;
+const READ_TIMEOUT_MS = 10000;
+// A post changes something on the server, such as using up a code. Wait longer for its reply, so
+// that a slow one isn't reported as a failure.
+const POST_TIMEOUT_MS = 30000;
 
 const ACCOUNT_MESSAGES = {
   forbidden: "This build can't use accounts.",
@@ -40,7 +43,7 @@ async function request(path, body, { url = ACCOUNTS_URL, fetch = globalThis.fetc
       credentials: 'include',
       headers: { Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(body ? POST_TIMEOUT_MS : READ_TIMEOUT_MS),
     });
     reply = await response.json();
   } catch (err) {
@@ -61,9 +64,14 @@ export const fetchSession = options => request('session', null, options);
 export const requestCode = (email, options) => request('code', { email }, options);
 export const signInWithCode = (email, code, options) =>
   request('sign-in', { email, code }, options);
-export const saveName = (name, options) => request('name', { name }, options);
+/**
+ * This and deleteAccount send the address that the dialog shows. If another tab has signed in to
+ * another account since, the Worker refuses and changes nothing.
+ * @returns {Promise<{name: string}>} the name as saved
+ */
+export const saveName = (name, email, options) => request('name', { name, email }, options);
 export const signOut = options => request('sign-out', {}, options);
-export const deleteAccount = options => request('delete', {}, options);
+export const deleteAccount = (email, options) => request('delete', { email }, options);
 /** Where to send the page. Google returns the player to the game with ?account= set. */
 export const googleSignInUrl = async options => (await request('google', {}, options)).url;
 
@@ -83,7 +91,7 @@ export function rememberAccount(user, storage) {
     if (user) target.setItem(ACCOUNT_KEY, user.name ?? '');
     else target.removeItem(ACCOUNT_KEY);
   } catch {
-    // Storage can be blocked. The session cookie still works.
+    // Storage can be blocked. Cookies usually are then too, and no sign-in can last.
   }
 }
 

@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS account (
   updatedAt             DATE NOT NULL
 );
 CREATE INDEX IF NOT EXISTS account_userId_idx ON account (userId);
+-- Better Auth refuses a Google account that it finds twice, and two devices signing in at the same
+-- moment could store it twice.
+CREATE UNIQUE INDEX IF NOT EXISTS account_provider_uidx ON account (providerId, accountId);
 
 -- Hashed email codes and the state of a Google sign-in in progress.
 CREATE TABLE IF NOT EXISTS verification (

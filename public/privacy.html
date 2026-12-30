@@ -71,10 +71,12 @@
 
       <h2>Posting to the daily leaderboard</h2>
       <p>
-        Posting is your choice. The name you type, your result and the date are public. Your moves
-        are sent to check the result. If you won, they are kept so that other players can watch your
-        game once that day is over. The leaderboard also stores a scrambled code made from your
-        network address, to limit repeat posts. The code is different every day.
+        Posting is your choice. Your moves are sent to check the result. If you won, the name you
+        type, your result and the time you posted are public, and your moves are kept so that other
+        players can watch your game once that day is over. If you lost or drew, your name and result
+        are stored but not shown. The leaderboard also stores a scrambled code made from your
+        network address, to limit repeat posts. The code is different every day. Posts and these
+        codes are kept for as long as the leaderboard runs.
       </p>
 
       <h2>If you create an account</h2>
@@ -100,13 +102,19 @@
           stored scrambled, beside the email address it was sent to. To stop abuse, the game also
           counts the codes sent each day against scrambled versions of the email address and network
           address. Unused codes and these counts are deleted within two days, whether or not you
-          sign in.
+          sign in. Database backups can hold them for up to 30 more days.
+        </li>
+        <li>
+          <strong>The email itself:</strong> Cloudflare sends it, and keeps your address and the
+          code in a log for 31 days. If the address doesn’t exist or you mark the email as spam,
+          Cloudflare can also keep the address on a do-not-send list, with no end date.
         </li>
         <li>
           <strong>Deleting it:</strong> your account is kept until you delete it. Open it in the
           game and choose <em>Delete account</em>. That erases your email address, player name and
-          sign-ins. Database backups can hold them for up to 30 more days. Anything you posted to
-          the daily leaderboard stays.
+          sign-ins. Database backups can hold them for up to 30 more days. Cloudflare’s email log
+          and do-not-send list aren’t erased with your account. Anything you posted to the daily
+          leaderboard stays.
         </li>
       </ul>
 
@@ -117,8 +125,9 @@
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement"
           >GitHub</a
         >
-        hosts the game’s files. <a href="https://policies.google.com/privacy">Google</a> is involved
-        only if you choose to sign in with it.
+        hosts the game’s files. Both log visitors’ network addresses, for security.
+        <a href="https://policies.google.com/privacy">Google</a> is involved only if you choose to
+        sign in with it.
       </p>
 
       <h2>Questions</h2>

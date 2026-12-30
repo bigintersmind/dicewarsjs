@@ -196,8 +196,8 @@ npm run deploy
 
 The deploy also creates the cron trigger and the rate limiter, so there is
 nothing to set up in the dashboard. The limiter's `namespace_id` must be unique
-in the Cloudflare account. `dicewars-game-stats` uses `28501` and this Worker
-uses `28502`.
+in the Cloudflare account. `dicewars-game-stats` uses `28501`, this Worker
+`28502` and `dicewars-accounts` `28503`.
 
 Check that the printed URL answers `/daily/<today>` (UTC) with an empty board. The next
 day, open the Worker's **Cron Events** in the dashboard and check that the 03:17

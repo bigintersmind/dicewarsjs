@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { emailOTP } from 'better-auth/plugins/email-otp';
+import { deleteUser } from './db.js';
 import { nameKey } from './names.js';
 
 export const CODE_MINUTES = 10;
@@ -49,15 +50,29 @@ export function authOptions(env, { origins, sendCode }) {
         // The display name, folded so that case and spacing can't tell two accounts apart.
         nameKey: { type: 'string', required: false, unique: true, input: false, returned: false },
       },
-      deleteUser: { enabled: true },
+      deleteUser: {
+        enabled: true,
+        // Better Auth deletes table by table, so a failure could leave half an account.
+        beforeDelete: user => deleteUser(env.DB, user.id),
+      },
     },
     // The Worker has its own limits. This one counts per address, which isn't tracked here.
     rateLimit: { enabled: false },
-    advanced: { cookiePrefix: 'dicewars', ipAddress: { disableIpTracking: true } },
+    advanced: {
+      cookiePrefix: 'dicewars',
+      ipAddress: { disableIpTracking: true },
+      // Each request makes a new instance, which would check the whole schema again.
+      // tests/server/accountsWorker.test.js does that instead.
+      database: { validateSchema: false },
+    },
     telemetry: { enabled: false },
     databaseHooks: {
       user: {
-        create: { before: async user => ({ data: { ...user, name: '', image: null } }) },
+        create: {
+          // Google can report an address that its owner hasn't confirmed. That gets no account.
+          before: async user =>
+            user.emailVerified ? { data: { ...user, name: '', image: null } } : false,
+        },
         update: {
           before: async user =>
             typeof user.name === 'string'
@@ -76,7 +91,8 @@ export function authOptions(env, { origins, sendCode }) {
       emailOTP({
         expiresIn: CODE_MINUTES * 60,
         allowedAttempts: 3,
-        storeOTP: 'hashed',
+        // Keyed, because trying all million codes against a plain hash takes a second.
+        storeOTP: { hash: code => keyedHash(env.BETTER_AUTH_SECRET, `code:${code}`) },
         sendVerificationOTP: ({ email, otp }) => sendCode(email, otp),
       }),
     ],
@@ -85,4 +101,12 @@ export function authOptions(env, { origins, sendCode }) {
 
 export function createAuth(env, deps) {
   return betterAuth(authOptions(env, deps));
+}
+
+export async function keyedHash(secret, value) {
+  const bytes = text => new TextEncoder().encode(text);
+  const algorithm = { name: 'HMAC', hash: 'SHA-256' };
+  const key = await crypto.subtle.importKey('raw', bytes(secret), algorithm, false, ['sign']);
+  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes(value)));
+  return [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
 }

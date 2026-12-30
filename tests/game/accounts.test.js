@@ -55,9 +55,9 @@ it('reads the session with the cookie and nothing else', async () => {
 it.each([
   ['code', options => requestCode('a@b.c', options), { email: 'a@b.c' }],
   ['sign-in', o => signInWithCode('a@b.c', '123456', o), { email: 'a@b.c', code: '123456' }],
-  ['name', options => saveName('Ann', options), { name: 'Ann' }],
+  ['name', options => saveName('Ann', 'a@b.c', options), { name: 'Ann', email: 'a@b.c' }],
   ['sign-out', signOut, {}],
-  ['delete', deleteAccount, {}],
+  ['delete', options => deleteAccount('a@b.c', options), { email: 'a@b.c' }],
 ])('posts %s', async (path, call, body) => {
   const fetch = reply({ ok: true });
   await call({ url, fetch });
@@ -103,6 +103,19 @@ it.each([
   const err = await fetchSession({ url, fetch }).catch(e => e);
   expect(err.code).toBe(code);
   expect(err.message).toMatch(message);
+});
+
+it.each([
+  ['reading the session', 10, fetchSession],
+  ['a post', 30, signOut],
+])('gives up on %s after %i seconds, even if the reply has begun', async (_, seconds, call) => {
+  const expired = AbortSignal.abort(new DOMException('slow', 'TimeoutError'));
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(expired);
+  const fetch = async (address, { signal }) => ({ json: async () => signal.throwIfAborted() });
+  const err = await call({ url, fetch }).catch(e => e);
+  expect(timeout).toHaveBeenCalledWith(seconds * 1000);
+  expect(err.code).toBe('timeout');
+  timeout.mockRestore();
 });
 
 it('remembers the name, a missing name and a sign-out', () => {

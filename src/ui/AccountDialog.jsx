@@ -130,10 +130,20 @@ function EnterCode({ email, busy, invalid, onCode, onResend, onBack }) {
         input={{ type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 12 }}
       />
       <div className="account-more">
-        <button type="button" className="tt-button tt-small" onClick={() => !busy && onResend()}>
+        <button
+          type="button"
+          className="tt-button tt-small"
+          aria-disabled={busy || undefined}
+          onClick={() => !busy && onResend()}
+        >
           Send a new code
         </button>
-        <button type="button" className="tt-button tt-small" onClick={() => !busy && onBack()}>
+        <button
+          type="button"
+          className="tt-button tt-small"
+          aria-disabled={busy || undefined}
+          onClick={() => !busy && onBack()}
+        >
           Use another email
         </button>
       </div>
@@ -182,15 +192,17 @@ function SignedIn({ user, busy, invalid, autoFocus, onName, onSignOut, onDelete 
               ref={keepRef}
               type="button"
               className="tt-button tt-small"
-              onClick={() => setConfirming(false)}
+              aria-disabled={busy || undefined}
+              onClick={() => !busy && setConfirming(false)}
             >
               Keep it
             </button>
+            {/* A refusal can say to sign out first, so bring that button back. */}
             <button
               type="button"
               className="tt-button tt-small account-danger"
               aria-disabled={busy || undefined}
-              onClick={() => !busy && onDelete()}
+              onClick={() => !busy && onDelete().then(() => setConfirming(false))}
             >
               Delete for good
             </button>
@@ -223,19 +235,25 @@ function SignedIn({ user, busy, invalid, autoFocus, onName, onSignOut, onDelete 
 /**
  * @param {Object} props
  * @param {boolean} [props.failed] - A Google sign-in has just come back without succeeding
+ * @param {boolean} [props.known] - The player seems to be signed in. The first reply settles it.
  * @param {(user: import('../game/accounts.js').AccountUser | null) => void} props.onUser
  * @param {() => void} props.onClose
  */
-export function AccountDialog({ failed, onUser, onClose }) {
+export function AccountDialog({ failed, known, onUser, onClose }) {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState(() => readCodeAddress() ?? '');
   const [codeSent, setCodeSent] = useState(email !== '');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
-  // False until the player finishes a step, so opening the dialog doesn't grab a field.
+  // False until the player does something here, so opening the dialog doesn't grab a field.
   const [stepped, setStepped] = useState(false);
   const live = useRef(true);
   useEffect(() => () => (live.current = false), []);
+  const statusRef = useRef(null);
+  // On a small screen the line can be out of view, and then a refusal looks like a dead button.
+  useEffect(() => {
+    if (status) statusRef.current.scrollIntoView?.({ block: 'nearest' });
+  }, [status]);
 
   function setUser(user) {
     setSession(now => ({ ...now, user }));
@@ -258,10 +276,14 @@ export function AccountDialog({ failed, onUser, onClose }) {
     } catch (err) {
       if (!err?.code) console.error('[Accounts] request failed:', err);
       if (!live.current) return;
-      if (err?.code === 'signed_out') setUser(null);
+      if (err?.code === 'signed_out') {
+        setStepped(true);
+        setUser(null);
+      }
       setStatus({
         text: err?.code ? err.message : 'Something went wrong. Try again.',
         error: true,
+        code: err?.code,
       });
     } finally {
       if (live.current) setBusy(false);
@@ -307,11 +329,10 @@ export function AccountDialog({ failed, onUser, onClose }) {
 
   const changeName = name =>
     run(async () => {
-      await saveName(name);
       // The server tidies the spacing, so show what it kept.
-      const { user } = await fetchSession();
-      setUser(user);
-      return `Saved. You’re ${user?.name}.`;
+      const { name: saved } = await saveName(name, user.email);
+      setUser({ ...user, name: saved });
+      return `Saved. You’re ${saved}.`;
     }, 'Saving…');
 
   const leave = (request, message) =>
@@ -322,17 +343,27 @@ export function AccountDialog({ failed, onUser, onClose }) {
       return message;
     }, 'Working…');
 
-  const invalid = Boolean(status?.error);
   const user = session?.user;
-  const shared = { busy, invalid };
+  // Mark the field only when the refusal is about what is in it.
+  const about = user ? /^name_/ : codeSent ? /^code_/ : /^email_(invalid|refused)$/;
+  const shared = { busy, invalid: about.test(status?.code ?? '') };
   return (
-    <SetupDialog title={user ? 'Your account' : 'Sign in'} onClose={onClose}>
+    <SetupDialog title={(session ? user : known) ? 'Your account' : 'Sign in'} onClose={onClose}>
       <div className="account">
         {failed && !user && !stepped && (
           <p>Google sign-in didn’t finish. Try again, or use an email code.</p>
         )}
-        {!session && status?.error && (
-          <button type="button" className="tt-button tt-small" onClick={() => !busy && load()}>
+        {!session && (stepped || status?.error) && (
+          <button
+            type="button"
+            className="tt-button tt-small"
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (busy) return;
+              setStepped(true);
+              load();
+            }}
+          >
             <TableIcon name="refresh" />
             Retry
           </button>
@@ -356,6 +387,7 @@ export function AccountDialog({ failed, onUser, onClose }) {
             onBack={() => {
               waitForCode(null);
               setStatus(null);
+              setStepped(true);
             }}
           />
         )}
@@ -366,10 +398,11 @@ export function AccountDialog({ failed, onUser, onClose }) {
             autoFocus={stepped || !user.name}
             onName={changeName}
             onSignOut={() => leave(signOut, 'You’re signed out.')}
-            onDelete={() => leave(deleteAccount, 'Your account is deleted.')}
+            onDelete={() => leave(() => deleteAccount(user.email), 'Your account is deleted.')}
           />
         )}
         <p
+          ref={statusRef}
           id="dw-account-status"
           className={status?.error ? 'account-status account-error' : 'account-status'}
           aria-live="polite"
@@ -388,26 +421,45 @@ export function AccountDialog({ failed, onUser, onClose }) {
 
 /** Opens by itself when Google sends the player back. */
 export function AccountButton() {
-  const [returned] = useState(() => (isAccountsEnabled() ? takeSignInReturn() : null));
+  // How Google sent the player back, until they open the dialog themselves.
+  const [returned, setReturned] = useState(() => (isAccountsEnabled() ? takeSignInReturn() : null));
   const [open, setOpen] = useState(returned !== null);
-  const [name, setName] = useState(readRememberedAccount);
+  const [name, setName] = useState(() => {
+    const remembered = readRememberedAccount();
+    if (returned !== 'open' || remembered !== null) return remembered;
+    // Remember a Google sign-in at once. The player can close the dialog and start a game before
+    // the server answers, and then no later visit would ask for the session.
+    rememberAccount({ name: null });
+    return '';
+  });
   const enabled = isAccountsEnabled();
+  const buttonRef = useRef(null);
+  const check = useRef(null);
 
   function update(user) {
+    // This is newer than the answer to a check that is still running.
+    check.current = null;
     rememberAccount(user);
     setName(user && (user.name ?? ''));
   }
 
   // The server renews the sign-in when it is asked for the session, so ask on every visit, not
-  // only when the player opens the dialog. A guest has no session to ask about.
+  // only when the player opens the dialog. Ask once more when the dialog closes, because that can
+  // be before its own request is answered. A guest has no session to ask about.
   useEffect(() => {
     if (!enabled || open || name === null) return undefined;
-    let ignore = false;
+    const mine = {};
+    check.current = mine;
     fetchSession().then(
-      ({ user }) => !ignore && update(user),
+      ({ user }) => check.current === mine && update(user),
       err => console.warn('[Accounts] could not check the session:', err)
     );
-    return () => (ignore = true);
+    return () => (check.current = null);
+  }, [open]);
+
+  // Closing returns the focus to whatever opened the dialog. After Google, that is nothing.
+  useEffect(() => {
+    if (returned && !open) buttonRef.current.focus();
   }, [open]);
 
   if (!enabled) return null;
@@ -416,11 +468,15 @@ export function AccountButton() {
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         className="home-help home-account"
         aria-haspopup="dialog"
         aria-label={name ? `Your account: ${name}` : label}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setReturned(null);
+          setOpen(true);
+        }}
       >
         <TableIcon name="person" />
         <span>{label}</span>
@@ -428,6 +484,7 @@ export function AccountButton() {
       {open && (
         <AccountDialog
           failed={returned === 'failed'}
+          known={name !== null}
           onUser={update}
           onClose={() => setOpen(false)}
         />

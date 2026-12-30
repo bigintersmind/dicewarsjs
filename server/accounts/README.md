@@ -15,17 +15,23 @@ The game reads the base URL from `VITE_ACCOUNTS_URL` at build time and calls it 
 | `POST /auth/sign-in`        | `{ email, code }` | `{ user }`, creating the account if needed  |
 | `POST /auth/google`         | `{}`              | `{ url }` to send the page to               |
 | `GET /auth/callback/google` |                   | Redirect to the game with `?account=`       |
-| `POST /auth/name`           | `{ name }`        | `{ ok }`                                    |
+| `POST /auth/name`           | `{ name, email }` | `{ name }`, as saved                        |
 | `POST /auth/sign-out`       | `{}`              | `{ ok }`                                    |
-| `POST /auth/delete`         | `{}`              | `{ ok }`. Needs a sign-in from the last day |
+| `POST /auth/delete`         | `{ email }`       | `{ ok }`. Needs a sign-in from the last day |
 
-`name` is `null` until the player picks one. `google` says whether that button works. Errors are `{ "error": "<code>", "message": "<player-readable>" }`.
+`name` is `null` until the player picks one. `google` says whether that button works. Errors are `{ "error": "<code>", "message": "<player-readable>" }`, except on the callback. A whole page is waiting there, so every failure goes back to the game as `?account=failed`.
+
+The `email` sent with a name or a deletion is the address that the dialog shows. If another tab has signed in to another account since, the Worker answers `other_account` and changes nothing.
 
 **Only these paths are reachable.** Better Auth has many more endpoints, and most of its security advisories concern ones the game doesn't use. `ROUTES` in `src/index.js` maps each public path to one of them, builds its request from checked fields and picks what goes back. Add to that list rather than exposing Better Auth's own paths.
 
 ## What is stored
 
-Email address, player name, the times of sign-up, sign-in and the last visit and, for Google, the account ID. The hooks in `src/auth.js` drop Google's name, photo and tokens, and the address and browser behind each session. Codes are stored hashed, beside the email address they were sent to, until the daily cleanup.
+Email address, player name, the times of sign-up, sign-in and the last visit and, for Google, the account ID. The hooks in `src/auth.js` drop Google's name, photo and tokens, and the address and browser behind each session. An address that Google reports as unverified gets no account. Codes are stored as keyed hashes, beside the email address they were sent to, until they are used or the daily cleanup.
+
+Cloudflare's email service keeps records of its own: the recipient and subject of each email for 31 days, code included, and a list of addresses that bounced or complained, with no end date.
+
+The Worker's error lines stay in the dashboard for a week. `wrangler.toml` leaves out the log of each request, because it holds the caller's IP address.
 
 The browser remembers the player name in `localStorage`. `sessionStorage` holds the email address that a code went to, so closing the dialog or reloading the page doesn't lose that step. It is ignored once the code has expired.
 
@@ -49,7 +55,7 @@ Names follow the leaderboard's rules and blocklist, so deploy this Worker too af
 | Codes in total                  | 1,000 a UTC day |
 | Tries per code                  | 3               |
 
-An IPv6 caller counts as its whole `/64` network (`server/network.js`), because one connection can usually use any address in it.
+An IPv6 caller counts as its whole `/64` network (`server/network.js`), because one connection can usually use any address in it. An email address counts without its `+tag`.
 
 Cloudflare has a daily sending quota of its own. It starts low for a new account and grows with use. Past it, players are told that the code couldn't be sent.
 
@@ -66,7 +72,7 @@ Do these in order. The site shows no sign-in until the last step.
    1. In the Cloudflare dashboard, add `dicewars.cc` and compare the records it imports with the ones in Squarespace. Add any it missed, such as the TXT records `_dmarc` and `_github-pages-challenge-bigintersmind`. Set them all to **DNS only**, so that GitHub can keep renewing the site's certificate. Leave the nameservers alone for now.
    2. In Squarespace, open the domain and turn off **DNS > DNSSEC**. Wait 36 hours, then check that `dig +short DS dicewars.cc` prints nothing.
    3. In Squarespace, open **DNS > Domain Nameservers**, choose **Use Custom Nameservers** and enter the two from Cloudflare. Wait until Cloudflare shows the domain as **Active**.
-   4. Turn DNSSEC on in Cloudflare, and copy its DS record to **DNS > DNSSEC > Add record** in Squarespace.
+   4. Wait two more days, because some resolvers keep using the old nameservers until then. DNSSEC would take the site offline for their visitors. Then turn it on in Cloudflare, and copy the DS record to **DNS > DNSSEC > Add record** in Squarespace.
    5. Correct the hosting line in `CLAUDE.md`, which says that DNS is at Squarespace.
 
 2. **Install, turn on email and create the database.** From the repository root, run `npm ci`, which installs Better Auth. Then, from `server/accounts/`:
@@ -80,6 +86,8 @@ Do these in order. The site shows no sign-in until the last step.
 
    Copy the printed id into `database_id` in `wrangler.toml` and commit it. It isn't a secret.
 
+   In the Cloudflare dashboard, open **Compute > Email Service > Email Sending**, select the domain and turn off **Settings > Enable email preview**. Otherwise Cloudflare keeps a copy of every email for a week, which the privacy page doesn't mention.
+
    Sending to players needs the Workers Paid plan, which the leaderboard already uses. The domain's DMARC and SPF records tell receivers to reject any other mail from dicewars.cc. The sign-in emails pass, because Cloudflare signs them as dicewars.cc. Change those records before sending mail from the domain in any other way.
 
 3. **Apply the schema, set the secret and deploy.** `wrangler deploy` also creates the `api.dicewars.cc` address. Changing the secret later signs everyone out.
@@ -91,9 +99,15 @@ Do these in order. The site shows no sign-in until the last step.
    npm run deploy
    ```
 
-   Check that https://api.dicewars.cc/auth/session answers `{"user":null,"google":false}`.
+   Check that https://api.dicewars.cc/auth/session answers `{"user":null,"google":false}`. Then ask for a code with your own address, which also tests the database and the email:
 
-4. **Optional: Google.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a web OAuth client with the redirect URI `https://api.dicewars.cc/auth/callback/google`. On the consent screen, set the home page to `https://dicewars.cc/` and the privacy policy to `https://dicewars.cc/privacy.html`, and publish the app. Then set both values:
+   ```sh
+   curl https://api.dicewars.cc/auth/code -H 'Origin: https://dicewars.cc' --json '{"email":"you@example.com"}'
+   ```
+
+   It should answer `{"ok":true}`, and the code should arrive. If not, the Worker's log says why (`npm run tail`, or the dashboard).
+
+4. **Optional: Google.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a web OAuth client with the redirect URI `https://api.dicewars.cc/auth/callback/google`. On the consent screen, set the home page to `https://dicewars.cc/` and the privacy policy to `https://dicewars.cc/privacy.html`, and publish the app. Google's sign-in page shows only the domain until you also press **Verify Branding**, which needs the domain verified in Google Search Console and a link to the privacy page on the home screen. Then set both values:
 
    ```sh
    npx wrangler secret put GOOGLE_CLIENT_ID

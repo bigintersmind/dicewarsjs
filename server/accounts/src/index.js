@@ -1,5 +1,5 @@
 import { networkOf } from '../../network.js';
-import { CODE_MINUTES, createAuth, isGoogleEnabled } from './auth.js';
+import { CODE_MINUTES, createAuth, isGoogleEnabled, keyedHash } from './auth.js';
 import { chargeCode, isNameTaken, pruneExpired } from './db.js';
 import { isBlockedName, isWebAddress, nameKey, normalizeName } from './names.js';
 
@@ -37,17 +37,39 @@ const ROUTES = {
     },
     reply: body => ({ url: body.url }),
   },
-  'POST /auth/name': { path: '/auth/update-user', prepare: prepareName, recover: recoverName },
+  'POST /auth/name': {
+    path: '/auth/update-user',
+    prepare: prepareName,
+    recover: recoverName,
+    reply: (_, { name }) => ({ name }),
+  },
   'POST /auth/sign-out': { path: '/auth/sign-out' },
-  'POST /auth/delete': { path: '/auth/delete-user' },
+  'POST /auth/delete': {
+    path: '/auth/delete-user',
+    prepare: async context => {
+      await currentUser(context);
+      return {};
+    },
+  },
 };
 
-// Better Auth's codes for the refusals a player can do something about.
+// Codes from Better Auth and the mail service, for the refusals a player can do something about.
 const REFUSALS = {
-  INVALID_OTP: [400, 'code_wrong', "That code isn't right."],
+  // Also the answer to a code that was used, replaced by a newer one or tried too often.
+  INVALID_OTP: [
+    400,
+    'code_wrong',
+    "That code isn't right, or it no longer works. Check it, or ask for a new one.",
+  ],
   OTP_EXPIRED: [400, 'code_expired', 'That code has expired. Ask for a new one.'],
   TOO_MANY_ATTEMPTS: [400, 'code_expired', 'Too many wrong codes. Ask for a new one.'],
   INVALID_EMAIL: [400, 'email_invalid', 'Check the email address.'],
+  // Mail to this address bounced or was reported as spam, so trying again won't help.
+  E_RECIPIENT_SUPPRESSED: [
+    400,
+    'email_refused',
+    "We can't send email to that address. Check it, or use another one.",
+  ],
   SESSION_EXPIRED: [403, 'sign_in_again', 'Sign out and in again first.'],
 };
 
@@ -95,12 +117,11 @@ export async function handleRequest(request, env) {
       // Better Auth reports success even when this fails, so keep the failure for later.
       sendCode: (email, code) =>
         sendCode(env, email, code).catch(err => {
+          // Log a refused address too: the code is the same when our own sender is refused.
           console.error('[accounts] code not sent:', err?.code ?? err);
-          sendError = new Refusal(
-            503,
-            'email_failed',
-            "The code couldn't be sent. Try again later."
-          );
+          sendError =
+            knownRefusal(err?.code) ??
+            new Refusal(503, 'email_failed', "The code couldn't be sent. Try again later.");
         }),
     });
     const context = { auth, env, origin, request };
@@ -112,17 +133,24 @@ export async function handleRequest(request, env) {
 
     const response = await auth.handler(forward(request, url, route.path, payload));
     if (sendError) throw sendError;
-    if (route.redirect) return response;
+    if (route.redirect) {
+      if (response.status === 302) return response;
+      throw await refusalFrom(response);
+    }
     if (!response.ok) {
       await route.recover?.(context, payload);
       throw await refusalFrom(response);
     }
-    const body = route.reply ? route.reply(await response.json()) : { ok: true };
+    const body = route.reply ? route.reply(await response.json(), payload) : { ok: true };
     if (route === ROUTES['GET /auth/session']) body.google = isGoogleEnabled(env);
     return withCookies(json(cors, 200, body), response);
   } catch (err) {
-    if (err instanceof Refusal) return refuse(err);
-    console.error('[accounts] request failed:', err?.stack ?? err);
+    const refused = err instanceof Refusal;
+    // Better Auth's own errors have an empty stack.
+    if (!refused) console.error('[accounts] request failed:', err?.stack || String(err));
+    // Google has sent the whole page here, so go back to the game instead of showing JSON.
+    if (route.redirect) return Response.redirect(`${origins[0]}/?account=failed`, 302);
+    if (refused) return refuse(err);
     return refuse(
       new Refusal(503, 'unavailable', 'Accounts are temporarily unavailable. Try again later.')
     );
@@ -190,7 +218,8 @@ async function prepareCode({ body, env, request }) {
   // Keyed and dated, so the counters hold no address that could be read back or followed.
   const hash = value => keyedHash(env.BETTER_AUTH_SECRET, `${day}:${value}`);
   const charged = await chargeCode(env.DB, day, {
-    emailHash: await hash(email),
+    // "ann+1@" and "ann+2@" are one mailbox, so they share its codes.
+    emailHash: await hash(email.replace(/\+.*@/, '@')),
     addressHash: await hash(clientAddress(request)),
   });
   if (!charged) {
@@ -199,11 +228,27 @@ async function prepareCode({ body, env, request }) {
   return { email, type: 'sign-in' };
 }
 
-async function prepareName(context) {
-  const { auth, body, request } = context;
+/**
+ * The signed-in player, who has to be the one that the page shows: another tab can have changed
+ * the account since. Better Auth's own check comes later, and calls a player signed out when the
+ * database can't answer. This one throws.
+ */
+async function currentUser({ auth, body, request }) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) throw new Refusal(401, 'signed_out', 'You are signed out. Sign in again.');
-  const name = normalizeName(body.name);
+  if (body.email !== session.user.email) {
+    throw new Refusal(
+      409,
+      'other_account',
+      'Another account is signed in now, so nothing was changed. Close this and open it again.'
+    );
+  }
+  return session.user;
+}
+
+async function prepareName(context) {
+  const user = await currentUser(context);
+  const name = normalizeName(context.body.name);
   if (name === null) {
     throw new Refusal(
       400,
@@ -217,7 +262,7 @@ async function prepareName(context) {
   if (isWebAddress(name)) {
     throw new Refusal(400, 'name_url', "Names can't be web addresses. Pick another.");
   }
-  context.userId = session.user.id;
+  context.userId = user.id;
   await recoverName(context, { name });
   return { name };
 }
@@ -247,14 +292,16 @@ function publicUser(body) {
   return body?.user ? { name: body.user.name || null, email: body.user.email } : null;
 }
 
+function knownRefusal(code) {
+  return Object.hasOwn(REFUSALS, code) ? new Refusal(...REFUSALS[code]) : null;
+}
+
 async function refusalFrom(response) {
   const body = await response.json().catch(() => null);
-  const known = Object.hasOwn(REFUSALS, body?.code ?? '') && REFUSALS[body.code];
-  if (known) return new Refusal(...known);
-  if (response.status === 401) {
-    return new Refusal(401, 'signed_out', 'You are signed out. Sign in again.');
-  }
-  return new Error(`Better Auth answered ${response.status} ${body?.code ?? ''}`);
+  return (
+    knownRefusal(body?.code) ??
+    new Error(`Better Auth answered ${response.status} ${body?.code ?? ''}`)
+  );
 }
 
 function withCookies(reply, response) {
@@ -289,12 +336,4 @@ function clientAddress(request) {
 
 function utcDay(date) {
   return date.toISOString().slice(0, 10);
-}
-
-async function keyedHash(secret, value) {
-  const bytes = text => new TextEncoder().encode(text);
-  const algorithm = { name: 'HMAC', hash: 'SHA-256' };
-  const key = await crypto.subtle.importKey('raw', bytes(secret), algorithm, false, ['sign']);
-  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes(value)));
-  return [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
 }

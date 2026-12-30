@@ -18,7 +18,10 @@ export async function chargeCode(db, day, { emailHash, addressHash }) {
   ];
   for (const [key, limit] of limits) {
     const { meta } = await db.prepare(COUNT_CODE).bind(day, key, limit).run();
-    if (!meta.changes) return false;
+    if (!meta.changes) {
+      if (key === 'total') console.error(`[accounts] all ${limit} codes for ${day} are used up`);
+      return false;
+    }
   }
   return true;
 }
@@ -29,6 +32,11 @@ export async function isNameTaken(db, key, userId) {
     .bind(key, userId)
     .first();
   return Boolean(row);
+}
+
+/** One statement, so it can't stop halfway: the cascades take the sessions and Google links too. */
+export async function deleteUser(db, userId) {
+  await db.prepare('DELETE FROM user WHERE id = ?').bind(userId).run();
 }
 
 export async function pruneExpired(db, now, day) {

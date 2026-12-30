@@ -197,7 +197,8 @@ home-screen button and dialog, `src/game/accounts.js` is the HTTP client, and
 [`server/accounts/`](../server/accounts/README.md) is a third Worker that wraps Better
 Auth. The session is a cookie that page scripts can't read. The player's name is
 remembered in `localStorage`, so the home screen can show it at once. It then asks
-for the session, which renews the sign-in. A guest's visit sends no account request.
+for the session, which renews the sign-in. A guest sends no account request until they
+open the dialog.
 
 ## Arena and Bot leaderboard
 

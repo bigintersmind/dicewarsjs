@@ -16,6 +16,7 @@ import { DIFFICULTY_MODES, LINEUP_SLOTS, lineupForMode } from '../ai/difficultyM
 import { isLeaderboardEnabled } from '../game/dailyLeaderboard.js';
 import { useGameStore } from './hooks/useGameStore.js';
 import { FooterNav } from './menuChrome.jsx';
+import { AccountButton } from './AccountDialog.jsx';
 import { DailyChallengeCard } from './DailyChallengeCard.jsx';
 import { SetupArt, MapSizeArt } from './SetupArt.jsx';
 import { CustomGameDialog } from './CustomGameDialog.jsx';
@@ -136,6 +137,7 @@ export function TitleScreen({
               <span>How to play</span>
             </button>
           )}
+          <AccountButton />
           {settings}
         </header>
         <div className="home-layout">

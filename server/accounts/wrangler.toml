@@ -1,0 +1,56 @@
+name = "dicewars-accounts"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+# Better Auth uses node:crypto and node:async_hooks.
+compatibility_flags = ["nodejs_compat"]
+
+# A browser sends the sign-in cookie only between pages of one site, so this Worker needs an
+# address under dicewars.cc. The domain's DNS has to be on Cloudflare first. See README.md.
+[[routes]]
+pattern = "api.dicewars.cc"
+custom_domain = true
+
+[vars]
+BASE_URL = "https://api.dicewars.cc"
+ALLOWED_ORIGINS = "https://dicewars.cc"
+EMAIL_FROM = "signin@dicewars.cc"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dicewars-accounts"
+# Replace with the id that "npx wrangler d1 create dicewars-accounts" prints. It isn't a secret.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["signin@dicewars.cc"]
+
+# Per address. The namespace id is unique in the account: 28501 is dicewars-game-stats and
+# 28502 is dicewars-daily-leaderboard.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "28503"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# Once a day (UTC), delete expired sessions and codes, and old counters.
+[triggers]
+crons = ["37 3 * * *"]
+
+# Keep the Worker's own error lines, which a deploy without this section switches off. Leave out
+# the log of each request, which holds the caller's IP address, and the query strings, which hold
+# Google's one-time code. public/privacy.html relies on that.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+# Set with "npx wrangler secret put <NAME>":
+#   BETTER_AUTH_SECRET    required, or every request fails
+#   GOOGLE_CLIENT_ID      optional. Without both, the game hides the Google button
+#   GOOGLE_CLIENT_SECRET

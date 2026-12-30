@@ -4,6 +4,7 @@ import { act } from 'preact/test-utils';
 import { TitleScreen } from '../../src/ui/TitleScreen.jsx';
 import { createGameStore } from '../../src/store/GameStore.js';
 import { DIFFICULTY_MODES, lineupForMode } from '../../src/ai/difficultyModes.js';
+import * as accounts from '../../src/game/accounts.js';
 import { LUCK_LEVELS } from '../../src/utils/config.js';
 import {
   PLAYER_COLOR_NAMES,
@@ -77,6 +78,12 @@ it('opens on Preview map and leaves focus on the setup while choices change', ()
   choose('How to play');
   expect(onRules).toHaveBeenCalledOnce();
   expect(onStart).not.toHaveBeenCalled();
+});
+
+it.each([true, false])('offers to sign in only in a build with accounts: %s', enabled => {
+  vi.spyOn(accounts, 'isAccountsEnabled').mockReturnValue(enabled);
+  mount();
+  expect(Boolean(button('Sign in'))).toBe(enabled);
 });
 
 it('offers one active choice per group and starts with the forgiving defaults', () => {

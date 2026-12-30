@@ -198,8 +198,8 @@ npm run deploy
 
 The deploy also creates the cron trigger and the rate limiter, so there is
 nothing to set up in the dashboard. The limiter's `namespace_id` must be unique
-in the Cloudflare account. `dicewars-game-stats` uses `28501` and this Worker
-uses `28502`.
+in the Cloudflare account. `dicewars-game-stats` uses `28501`, this Worker
+`28502` and `dicewars-accounts` `28503`.
 
 Check that the printed URL answers `/daily/<today>` (UTC) with an empty board. The next
 day, open the Worker's **Cron Events** in the dashboard and check that the 03:17
@@ -227,6 +227,9 @@ An older verifier may reject legitimate games. The shared dependencies include
 - `src/ai/ai_default.js`, `src/ai/randomAttack.js` and `src/ai/playerCount.js`
 - `src/game/dailyChallenge.js`, `src/game/dailyBoards.js`, `src/game/dailySubmission.js`, `src/game/matchJournal.js` and `src/game/verifyDailyReplay.js`
 - `src/arena/replayFormat.js`
+
+`server/accounts/` bundles the name rules (`src/game/dailySubmission.js` and
+`src/names.js`), so deploy that Worker too when they change.
 
 Bump `DAILY_VERSION` when a change alters a board that may already have been
 played, so different recipes receive distinct identifiers. A change that affects

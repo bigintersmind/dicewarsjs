@@ -13,7 +13,8 @@ database_name = "dicewars-daily"
 database_id = "77970ca2-ed4b-4742-a152-c3324b645d2a"
 
 # Bounds POSTs per address, including the ones refused before a daily attempt is charged.
-# The namespace id is unique in the account, and dicewars-game-stats uses 28501.
+# The namespace id is unique in the account: 28501 is dicewars-game-stats and 28503 is
+# dicewars-accounts.
 [[ratelimits]]
 name = "LIMITER"
 namespace_id = "28502"

@@ -369,6 +369,67 @@ The launcher checks JS encoding and the trainer checks the checkpoint. Neither
 check enforces the intended budget, learning rate or evaluation interval.
 Afterward use §8c and the calibrated §10.4 clock-hack criteria in PERSONAS.
 
+### 8g. Predator retry (D-36)
+
+[D-36](../../docs/ml-bot/DECISIONS.md) holds the pass list and stop rules. Two 1M arms take about
+1.7 hours side by side at the 167 steps/s per arm measured in July.
+
+Check the box first, in WSL at the merged commit. Both new run folders must not exist yet. If the July
+b25 folder is gone, restore it from the mini's `~/wave2-backup/`.
+
+```bash
+cd /home/ilay/dicewarsjs && git fetch origin master && git checkout --detach <merge-sha>
+source ml/.venv/bin/activate && . "$HOME/.nvm/nvm.sh" && nvm use 22 && npm ci
+ls -l ml/runs/ppo-v3-scratch/ppo.pt
+ls -d ml/runs/ppo-v3-pred-rt-b15 ml/runs/ppo-v3-pred-rt-b25
+(cd ml && REQUIRE_ONNX=1 python -m pytest -q)
+npm run ppo:arm-throughput -- --arms=2 --envs-per-arm=12 --target-fps=175 --margin=1.3
+cd ml && python -m dicewars_ppo.kill_attribution_probe --run-dir runs/ppo-v3-pred-b25 \
+  --elim-bounty 0.25 --episodes 400 --seed-base 888001 --out runs/probe-b25-new-timing.json
+```
+
+Launch only if the tests pass, the throughput check is not red, and the probe reports 0 mismatched
+episodes, `lag==0` at 100% and equal columns. Run this supervisor under Task Scheduler (§4b.5), and
+delete the task afterwards (§7).
+
+```bash
+#!/usr/bin/env bash
+cd /home/ilay/dicewarsjs && source ml/.venv/bin/activate || exit 1
+. "$HOME/.nvm/nvm.sh" && nvm use 22 >/dev/null || exit 1
+for spec in "0.15 b15" "0.25 b25"; do
+  set -- $spec
+  PERSONA=predator RUN_NAME=ppo-v3-pred-rt-$2 ELIM_BOUNTY=$1 \
+    REWARD_MODE=placement SHAPING_CLIP=1.0 GAMMA=0.999 \
+    CHECKPOINT=runs/ppo-v3-scratch/ppo.pt EXPECTED_ENCODING_VERSION=3 \
+    TIMESTEPS=1000000 LR=1e-4 ENT_COEF=0.01 RESERVE_BASELINES=3 EVAL_EVERY=500000 N_ENVS=12 \
+    bash scripts/shodan/ppo-train.sh > "ml/runs/ppo-v3-pred-rt-$2.boot.log" 2>&1 &
+done
+wait
+```
+
+The overrides are needed because the `predator` preset still has the v2 checkpoint, win reward and a
+0.1 bounty.
+
+Grade from the repository root at the training commit. For the 0.5M check run only the profile and the
+`node -e` line, with `eval-000500004` and `--runs 3 --games 10`.
+
+```bash
+R=ml/runs/ppo-v3-pred-rt; E=eval/eval-001001472.weights.js
+node scripts/behavior-profile.mjs --runs 10 --games 30 \
+  --bots PredB15=$R-b15/$E,PredB25=$R-b25/$E,Survivor,Lookahead --control Conqueror \
+  --opponents Default,Adaptive,Example,Expectimax,Strategist --reference Expectimax \
+  --json > ml/runs/pred-rt-profile.json
+node scripts/behavior-separation.mjs ml/runs/pred-rt-profile.json --bots PredB15,PredB25,Survivor
+node -e 'for (const b of require("./ml/runs/pred-rt-profile.json").bots) if (b.vsControl) for (const a of ["zeroAttackTurnFrac","stallTurnFrac","avgDiceReserve","turnsToWin","survivalTurn","avgPlacement"]) { const c = b.vsControl[a]; console.log(b.name, a, c && [c.delta, c.lo, c.hi].map(x => x.toFixed(3)).join(" ")); }'
+for a in b15 b25; do
+  npm run ppo:gate -- --weights $R-$a/$E --name Pred-$a
+  npm run ppo:gate -- --weights $R-$a/$E --name Pred-$a \
+    --bar Base=src/ai/conquerorPolicyWeights.js \
+    --bar-fixture tests/fixtures/bc/conquerorForwardCases.json
+  npm run ppo:curve -- --eval-dir $R-$a/eval --runs 8 --games 80
+done
+```
+
 ---
 
 ## 9. Budget-extension resume of a FINISHED campaign (the [D-35] 20M→40M pattern)

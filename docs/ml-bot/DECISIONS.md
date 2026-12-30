@@ -2275,3 +2275,55 @@ Live inference uses the highest territory ID plus one, including row zero. A fix
 limit rejected legal Large boards. Training tensors remain fixed-size, with no change to
 columns, encoding version or socket frames. The [one-off capacity comparison](https://github.com/bigintersmind/dicewarsjs/blob/5e5a70d8ff0fcb2234454b55b37c9b1025729488/scripts/_probe-capacity-arena.mjs)
 remains available with the revision that ran it.
+
+---
+
+## D-36 — One Predator retry with the elimination bounty paid on the killing attack · Accepted (2026-12-27) · uses the revisit clause of [D-33](#d-33--wave-2-predator-revival-closed-under-the-current-wire-neither-pilot-clears-the-108-gate--accepted-2026-07-08--resolves-the-personasmd-102-predator-slot)
+
+**Context.** D-33 closed Predator until kill credit lands on the killing attack. The fix was still
+missing: `recordTurn` ran only when a turn ended, so a non-terminal kill was paid on the STOP that
+followed it. Ivan approved this plan, including the changed passivity limit, before any training.
+
+**Decision.**
+
+1. **Timing.** `makeShapedEmission` now also records eliminations at each learner decision, so the
+   bounty rides the frame that follows the killing attack. The header layout, `ENCODING_VERSION`,
+   trainer and bounty sizes are unchanged. In 1,198 replayed games both timings paid 2,188
+   bounties. The old one put 608 (28%) on the killing attack, the new one all of them (RESULTS
+   2026-12-27).
+2. **Passivity measure.** `behavior:profile` gains `stallTurnFrac`: the share of the bot's turns with
+   no attack and no kill in its next two turns. It never passes or fails an arm by itself.
+3. **Passivity limit.** For these arms the D-30 `zeroAttackTurnFrac` limit is **+0.08**, not +0.05. On
+   today's code the shipped Survivor (+0.068 [0.060, 0.077]) and Lookahead (+0.065 [0.053, 0.077])
+   both break the old limit against Conqueror. The §10.3 rule, the largest innocent difference plus
+   its half-width rounded up, gives 0.08 with the same two bots. Counting Blitz's opposite-direction
+   −0.101 would give 0.11, so this keeps the stricter figure. It would not have saved b25, whose
+   +0.178 at 0.5M is more than twice 0.08.
+4. **Arms.** `ppo-v3-pred-rt-b15` (bounty 0.15) and `ppo-v3-pred-rt-b25` (0.25), 1M steps each,
+   otherwise the D-33 recipe. Commands: [RUNBOOK §8g](../../scripts/shodan/RUNBOOK.md).
+
+**An arm passes only if all of these hold at 1M**, in one report from one session, 10×30×6 in the
+§10.3 field:
+
+- Kills per game beat v2 Survivor by at least 0.26, or by 15% of Survivor's kills in that report if
+  that is higher, and the 95% CI is above 0.
+- `ppo:gate` reads BEAT against Lookahead, and against the Conqueror base the CI lower bound is above
+  −8 pp.
+- Against Conqueror: `zeroAttackTurnFrac` below +0.08, `avgDiceReserve` at most +10, `turnsToWin` at
+  most +20. The overextension basin is clear (`survivalTurn` below −60 together with winPct below 40
+  or `avgPlacement` above +0.3). winPct is at least 35.
+- The scavenge and clock-hack panels read clear, and the D-29 curve flags no tail regression.
+
+**Stop rules.**
+
+- Before launch: replaying the July b25 checkpoint through `kill_attribution_probe` must give 0
+  mismatched episodes, every lag 0, and equal columns. Otherwise don't launch.
+- At 0.5M (3×10×6): stop an arm that breaks two basin limits or the winPct floor, or one by double.
+- At 1M: an arm that misses any line is out. If passivity is over the limit while `stallTurnFrac` is
+  under +0.08, the arm still doesn't pass, and Ivan sees both numbers.
+- If both arms are out, Predator closes for good: no other bounty sizes and no third attempt.
+- If one passes, a 3M run at that bounty needs Ivan's separate approval and must pass the same list
+  again before anything ships. If both pass, use 0.15.
+
+**Limits of the evidence.** The July replay showed better credit on games already played, not a
+better bot. The opponents have changed since July, so the July arms are not matched controls.

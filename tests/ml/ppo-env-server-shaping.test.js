@@ -3,7 +3,7 @@ import { createBotState } from '../../src/arena/botState.js';
 import { makeShapedEmission } from '../../scripts/ppo-env-server.mjs';
 import { createRewardShapingTracker } from '../../scripts/lib/ppo-reward-shaping.mjs';
 import { serializeObsFrame, parseObsFrame } from '../../scripts/lib/obs-frame.mjs';
-import { episode, maxAreas, mimicBC, observation } from './ppo-env-fixture.js';
+import { episode, maxAreas, mimicBC, observation, stop } from './ppo-env-fixture.js';
 
 const { botState, encoded } = observation();
 const meta = { terminal: 1, winner: 2, won: 0, truncated: 0, placement: 0.25 };
@@ -106,3 +106,53 @@ it('replays a winning match unchanged and reports the final elimination over the
     expect(frame.elimsByLearner).toBeGreaterThanOrEqual(0);
   }
 }, 30_000);
+
+it('pays a mid-turn kill on the frame after the killing attack, once', () => {
+  const output = shaped(botState.myPlayer);
+  const victim = (botState.myPlayer + 1) % botState.players.length;
+  const bystander = (botState.myPlayer + 2) % botState.players.length;
+  const without = (...dead) => ({
+    ...botState,
+    players: botState.players.map(p => ({ ...p, eliminated: dead.includes(p.id) })),
+  });
+  const kills = (...dead) =>
+    roundTrip(output.decisionFrame(encoded, without(...dead))).elimsByLearner;
+  const endTurn = output.wrapOnTurn(() => {});
+  output.onStart(botState);
+  expect(kills()).toBe(0);
+  expect(kills(victim)).toBe(1);
+  expect(kills(victim)).toBe(0);
+  endTurn(1, without(victim), botState.myPlayer);
+  endTurn(2, without(victim, bystander), victim);
+  expect(kills(victim, bystander)).toBe(0);
+});
+
+it('attaches every kill in a whole match to the attack that made it', () => {
+  const output = shaped();
+  const frames = [];
+  const dead = [];
+  const chosen = [];
+  const see = (frame, state) => {
+    frames.push(frame.elimsByLearner);
+    dead.push(state.players.filter(p => p.eliminated && p.id !== 0).length);
+  };
+  const result = episode({
+    seed: 11,
+    learnerSeat: 0,
+    chooseAction: enc => {
+      const action = mimicBC(enc);
+      chosen.push(action === stop(enc));
+      return action;
+    },
+    onObservation: (enc, state) => see(output.decisionFrame(enc, state), state),
+    onStart: output.onStart,
+    onTurn: output.wrapOnTurn(() => {}),
+    terminateOnElimination: true,
+  });
+  const state = createBotState(result.finalState, 0);
+  const enc = encodeObservationForInference(state, { maxAreas });
+  see(output.terminalFrame(enc, state, meta), state);
+  const expected = chosen.map((stopped, i) => (stopped ? 0 : dead[i + 1] - dead[i]));
+  expect(frames.slice(1)).toEqual(expected);
+  expect(expected.slice(0, -1).some(n => n > 0)).toBe(true);
+});

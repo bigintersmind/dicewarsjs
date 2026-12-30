@@ -8,8 +8,8 @@ Conqueror and Blitz on v3 and Survivor on v2. The strongest policy depends on
 the format. See the [results](RESULTS.md) for matchups and confidence intervals.
 
 Sections 1–9 explain the original design. Section 10 records the v3 criteria and
-outcomes. D-32 kept Survivor on v2. D-33 closed Predator under the current
-reward protocol. Expansionist remains parked. See the [decisions](DECISIONS.md)
+outcomes. D-32 kept Survivor on v2. D-33 closed Predator under the July 2026
+reward timing, and D-36 registers one retry with kill credit on the killing attack. Expansionist remains parked. See the [decisions](DECISIONS.md)
 and the [original pilot timeline](https://github.com/bigintersmind/dicewarsjs/blob/5e5a70d8ff0fcb2234454b55b37c9b1025729488/docs/ml-bot/PERSONAS.md)
 for the earlier experiments.
 
@@ -671,6 +671,8 @@ flagship objective" v4 question closed unfired. [D-32].)_
   the +0.05 bar @0.5M, still Δ+0.072 [0.046, 0.098] @1M). Complementary corners — no bounty in
   {0.15, 0.25} both out-kills Survivor and stays out of the basin. Keep the shipped trio; the revisit
   is the frame-level fix, not a re-sweep. [D-33](./DECISIONS.md), RESULTS.md 2026-07-08 §10.2.)_
+  _(Retry registered 2026-12-27: the frame-level fix is in. [D-36](./DECISIONS.md) holds the arms,
+  pass list and stop rules, with the passivity limit at +0.08.)_
 - **Slate-level:** the shipped trio (Conqueror + Blitz + Survivor, v3 or retained v2 checkpoints)
   is a complete product regardless — every conditional arm is upside, not gap-fill. If a negative
   control fails, grading halts for the whole batch until the harness issue is fixed.

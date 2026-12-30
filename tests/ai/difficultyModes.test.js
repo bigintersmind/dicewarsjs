@@ -34,8 +34,17 @@ describe('DIFFICULTY_MODES', () => {
     ]);
   });
 
-  it('pins the Hard lineup: original-game parity, every opponent ai_default', () => {
-    expect(DIFFICULTY_MODES.hard.lineup).toEqual([null, ...Array(7).fill('ai_default')]);
+  it('pins the Hard lineup: three different bots at the default four players', () => {
+    expect(DIFFICULTY_MODES.hard.lineup).toEqual([
+      null,
+      'ai_default',
+      'ai_adaptive',
+      'ai_defensive',
+      'ai_default',
+      'ai_adaptive',
+      'ai_defensive',
+      'ai_default',
+    ]);
   });
 
   it('pins the Epic lineup: the #164 persona-led roster, verbatim', () => {

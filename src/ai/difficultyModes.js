@@ -26,9 +26,18 @@ export const DIFFICULTY_MODES = {
   hard: {
     id: 'hard',
     name: 'Hard',
-    opponents: 'Classic opponents',
-    description: 'The classic Dice Wars experience: the original game AI in every seat',
-    lineup: [null, ...Array(LINEUP_SLOTS - 1).fill('ai_default')],
+    opponents: 'Skilled opponents',
+    description: 'Bots that pick their fights well, led by the original game AI',
+    lineup: [
+      null,
+      'ai_default',
+      'ai_adaptive',
+      'ai_defensive',
+      'ai_default',
+      'ai_adaptive',
+      'ai_defensive',
+      'ai_default',
+    ],
   },
   epic: {
     id: 'epic',

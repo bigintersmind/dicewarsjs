@@ -10,7 +10,7 @@ import { newDiceCount } from './spokenName.js';
 const ROSTER_HEADINGS = ['Turn order', 'Land', 'Stock'];
 const ROSTER_NAME = `${ROSTER_HEADINGS.join(', ')}: all player stats`;
 
-// Presets can seat several copies of the same bot. On Hard, every opponent is the same one.
+// Presets repeat bots at larger tables, and Daily Conquest seats the same one three times.
 export function seatLabel(names, id) {
   const name = playerName(names, id);
   const label = name.replace(/ AI$/, '');

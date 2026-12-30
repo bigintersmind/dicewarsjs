@@ -183,10 +183,11 @@ npx wrangler d1 create dicewars-daily
 
 The committed `database_id` in `wrangler.toml` belongs to the live site. On another
 account, replace it with the returned id and set `FIRST_BOARD` in
-`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Keep the calendar's
-start date in `src/game/dailyChallenge.js` fixed. Check that
-`ALLOWED_ORIGINS` includes the deployed game’s origin, `https://dicewars.cc`. Apply the schema
-(safe to rerun), set a long random secret and deploy.
+`src/game/dailyLeaderboard.js` to the day your leaderboard opens. Don't move
+`FIRST_RATED_BOARD` in `src/game/dailyChallenge.js`, because the calendar's rows
+count from it. Check that `ALLOWED_ORIGINS` includes the deployed game’s origin,
+`https://dicewars.cc`. Apply the schema (safe to rerun), set a long random secret
+and deploy.
 
 ```sh
 npm run migrate
@@ -230,11 +231,11 @@ An older verifier may reject legitimate games. The shared dependencies include
 Bump `DAILY_VERSION` when a change alters a board that may already have been
 played, so different recipes receive distinct identifiers. A change that affects
 only dates that haven't opened yet can keep the version. Deploy the Worker
-before the first of those dates.
+before the first of those dates. A bump also needs a new calendar. See
+[Testing and extending the calendar](../../docs/DAILY_CONQUEST.md#testing-and-extending-the-calendar).
 
-The first screened board opens at **2027-01-01 00:00 UTC**. Deploy the Worker
-first and Pages before then. Both builds need the same calendar. If the
-rollout slips, preserve any newly opened seeds before releasing. The Worker
+Both builds need the same calendar. After a change to `dailyBoards.js`, deploy
+the Worker first, then Pages before the first changed date opens. The Worker
 reads the pretested seed and never runs the survey on a request. From the
 repository root, `npm run daily:boards` checks a winning recording for every
 scheduled board against this verifier.

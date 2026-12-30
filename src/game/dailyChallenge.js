@@ -1,7 +1,8 @@
 import { DAILY_BOARDS } from './dailyBoards.js';
 
 // Version the board identity, local records and replay seed together. A bump
-// changes every date's board.
+// changes every date's seed, so rebuild dailyBoards.js with it. See
+// docs/DAILY_CONQUEST.md.
 export const DAILY_VERSION = 1;
 
 const PLAYER_COUNT = 4;

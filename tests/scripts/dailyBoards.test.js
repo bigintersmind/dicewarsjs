@@ -1,3 +1,8 @@
+// Most of these dates were picked because their boards show one rule. Tuning Lookahead, Strategist
+// or Adaptive can change that, and so does a new DAILY_VERSION. If a board stops showing its rule,
+// pick another date instead of typing in its new numbers. After a tuning, leave dailyBoards.js
+// alone, and write in the new result where a test compares the survey with it. Balanced also plays
+// the three opponents, so changing it changes the boards. docs/DAILY_CONQUEST.md has the steps.
 import { selectBoard, surveyBoard } from '../../scripts/lib/daily-boards.mjs';
 import { createDailyChallenge, dailyCandidateSeed } from '../../src/game/dailyChallenge.js';
 import { createGame } from '../../src/engine/index.js';

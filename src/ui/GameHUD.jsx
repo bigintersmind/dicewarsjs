@@ -107,6 +107,7 @@ export function GameHUD({ store, controller, settings, boardRef, rollRef }) {
         human={human}
         colorBlind={prefs.colorBlindMode}
         difficulty={daily?.difficulty ?? difficulty}
+        rating={daily?.rating}
         target={attack?.defender}
         group={group}
         onToggle={canAct ? controller.toggleLargestGroup : undefined}

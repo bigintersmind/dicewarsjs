@@ -108,6 +108,7 @@
 }
 .daily-rating {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55em;
   font-weight: 900;
@@ -176,8 +177,9 @@
 .home-daily .dw-daily-board li span:first-child {
   color: var(--gold);
 }
-/* Fit a full top three and the standings button on a short portrait phone. */
-@container home (height < 630px) {
+/* Fit the top three and the standings button on a phone or laptop. With an unposted result, the
+   normal spacing needs about 830px. */
+@container home (height < 830px) {
   .home-daily .home-sheet {
     gap: 0.7em;
     padding-block: 0.55em 1em;
@@ -187,6 +189,20 @@
   }
   .daily-estimate {
     padding-block: 0.4em;
+  }
+}
+/* In a short window, a second line here would hide third place. */
+@container home (height < 550px) {
+  .daily-estimate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3em 1em;
+    padding-block: 0.15em;
+  }
+  .daily-estimate .daily-dice {
+    display: none;
   }
 }
 /* An SVG keeps a colour set on itself under forced colours, so the lilac

@@ -74,6 +74,15 @@ describe('Daily Conquest recipe', () => {
     });
   });
 
+  it('keeps every published board and win count', () => {
+    // The deployed Worker has its own copy of these rows and refuses any other seed.
+    // Extending the calendar only appends, so the hash still holds.
+    const published = DAILY_BOARDS.slice(0, 7311 * 4);
+    expect(createHash('sha256').update(published).digest('hex')).toBe(
+      '0bc44368abe031ffa4676395644f2ae23d238873336dc814b7f13a154a0fef22'
+    );
+  });
+
   it('rates fewer bot wins as harder and keeps the endpoints inclusive', () => {
     for (const [rating, min, max] of [
       [1, 36, 64],

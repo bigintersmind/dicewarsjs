@@ -29,7 +29,7 @@ The `email` sent with a name or a deletion is the address that the dialog shows.
 
 Email address, player name, the times of sign-up, sign-in and the last visit and, for Google, the account ID. The hooks in `src/auth.js` drop Google's name, photo and tokens, and the address and browser behind each session. An address that Google reports as unverified gets no account. Codes are stored as keyed hashes, beside the email address they were sent to, until they are used or the daily cleanup.
 
-Cloudflare's email service keeps records of its own: the recipient and subject of each email for 31 days, code included, and a list of addresses that bounced or complained, with no end date.
+Cloudflare's email service logs the recipient's address and the subject line for 31 days. The sign-in code appears only in the message body. After delivery failures or spam complaints, Cloudflare may keep an address on its do-not-send list indefinitely.
 
 The Worker's error lines stay in the dashboard for a week. `wrangler.toml` leaves out the log of each request, because it holds the caller's IP address.
 

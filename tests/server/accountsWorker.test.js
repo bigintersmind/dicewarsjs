@@ -105,7 +105,7 @@ function browser({ address = '203.0.113.7' } = {}) {
   };
 }
 
-const lastCode = () => /\d{6}/.exec(send.mock.lastCall[0].subject)[0];
+const lastCode = () => /\b\d{6}\b/.exec(send.mock.lastCall[0].text)[0];
 const wrongCode = () => (lastCode() === '000000' ? '111111' : '000000');
 
 describe('email codes', () => {
@@ -120,8 +120,8 @@ describe('email codes', () => {
     expect(mail).toMatchObject({
       to: 'ann@example.com',
       from: { email: 'signin@dicewars.cc', name: 'Dice Wars' },
+      subject: 'Your Dice Wars sign-in code',
     });
-    expect(mail.text).toContain(lastCode());
 
     const user = { name: null, email: 'ann@example.com' };
     // Typed as "123 456".

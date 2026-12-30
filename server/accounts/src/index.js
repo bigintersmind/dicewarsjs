@@ -278,7 +278,8 @@ async function sendCode(env, email, code) {
   await env.EMAIL.send({
     to: email,
     from: { email: env.EMAIL_FROM, name: 'Dice Wars' },
-    subject: `${code} is your Dice Wars code`,
+    // Cloudflare logs subject lines for 31 days. Keep the code in the body.
+    subject: 'Your Dice Wars sign-in code',
     text: `Your Dice Wars sign-in code is ${code}
 
 Enter it in the game within ${CODE_MINUTES} minutes. Never share it with anyone.

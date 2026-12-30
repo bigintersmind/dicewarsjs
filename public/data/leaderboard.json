@@ -1,95 +1,95 @@
 {
-  "updatedAt": "2026-12-29T14:50:09.361Z",
-  "tournamentCount": 241,
-  "totalGamesPlayed": 24100,
+  "updatedAt": "2026-12-30T13:57:36.517Z",
+  "tournamentCount": 242,
+  "totalGamesPlayed": 24200,
   "bots": [
     {
-      "name": "Conqueror",
-      "elo": 1346,
-      "previousElo": 1340,
-      "wins": 25,
+      "name": "Survivor",
+      "elo": 1388,
+      "previousElo": 1342,
+      "wins": 33,
       "gamesPlayed": 100,
-      "winRate": 0.25,
-      "avgPlacement": 3.36,
-      "attackWinRate": 0.628,
+      "winRate": 0.33,
+      "avgPlacement": 2.57,
+      "attackWinRate": 0.677,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
-      "name": "Survivor",
+      "name": "Conqueror",
       "elo": 1342,
-      "previousElo": 1398,
-      "wins": 26,
+      "previousElo": 1346,
+      "wins": 27,
       "gamesPlayed": 100,
-      "winRate": 0.26,
-      "avgPlacement": 2.88,
-      "attackWinRate": 0.701,
+      "winRate": 0.27,
+      "avgPlacement": 3.29,
+      "attackWinRate": 0.642,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
       "name": "Lookahead",
-      "elo": 1322,
-      "previousElo": 1316,
-      "wins": 8,
+      "elo": 1328,
+      "previousElo": 1322,
+      "wins": 6,
       "gamesPlayed": 100,
-      "winRate": 0.08,
-      "avgPlacement": 3.48,
-      "attackWinRate": 0.76,
+      "winRate": 0.06,
+      "avgPlacement": 3.53,
+      "attackWinRate": 0.747,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
       "name": "Blitz",
-      "elo": 1281,
-      "previousElo": 1293,
-      "wins": 32,
+      "elo": 1255,
+      "previousElo": 1281,
+      "wins": 25,
       "gamesPlayed": 100,
-      "winRate": 0.32,
-      "avgPlacement": 3.46,
-      "attackWinRate": 0.639,
+      "winRate": 0.25,
+      "avgPlacement": 3.6,
+      "attackWinRate": 0.64,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
       "name": "Strategist",
-      "elo": 1228,
-      "previousElo": 1258,
-      "wins": 4,
+      "elo": 1233,
+      "previousElo": 1228,
+      "wins": 6,
       "gamesPlayed": 100,
-      "winRate": 0.04,
-      "avgPlacement": 4.08,
-      "attackWinRate": 0.822,
+      "winRate": 0.06,
+      "avgPlacement": 4.03,
+      "attackWinRate": 0.792,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
       "name": "Adaptive",
-      "elo": 1138,
-      "previousElo": 1064,
+      "elo": 1098,
+      "previousElo": 1138,
       "wins": 1,
       "gamesPlayed": 100,
       "winRate": 0.01,
-      "avgPlacement": 4.87,
-      "attackWinRate": 0.821,
+      "avgPlacement": 5.17,
+      "attackWinRate": 0.803,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
     },
     {
       "name": "Default",
-      "elo": 1030,
-      "previousElo": 1020,
-      "wins": 1,
+      "elo": 1045,
+      "previousElo": 1030,
+      "wins": 2,
       "gamesPlayed": 100,
-      "winRate": 0.01,
-      "avgPlacement": 5.87,
-      "attackWinRate": 0.691,
+      "winRate": 0.02,
+      "avgPlacement": 5.81,
+      "attackWinRate": 0.683,
       "errors": 0,
       "invalidMoves": 0,
       "maxMovesHit": 0
@@ -101,61 +101,61 @@
       "file": "replay-1.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
       "winner": "Blitz",
-      "turns": 345
+      "turns": 403
     },
     {
       "file": "replay-2.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Blitz",
-      "turns": 337
+      "winner": "Survivor",
+      "turns": 378
     },
     {
       "file": "replay-3.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Blitz",
-      "turns": 324
+      "winner": "Survivor",
+      "turns": 358
     },
     {
       "file": "replay-4.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
       "winner": "Blitz",
-      "turns": 319
+      "turns": 307
     },
     {
       "file": "replay-5.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Conqueror",
-      "turns": 302
+      "winner": "Survivor",
+      "turns": 288
     },
     {
       "file": "replay-6.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
       "winner": "Conqueror",
-      "turns": 302
+      "turns": 280
     },
     {
       "file": "replay-7.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Conqueror",
-      "turns": 285
+      "winner": "Blitz",
+      "turns": 268
     },
     {
       "file": "replay-8.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
       "winner": "Survivor",
-      "turns": 284
+      "turns": 263
     },
     {
       "file": "replay-9.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Blitz",
+      "winner": "Conqueror",
       "turns": 261
     },
     {
       "file": "replay-10.json",
       "bots": ["Conqueror", "Blitz", "Survivor", "Lookahead", "Strategist", "Adaptive", "Default"],
-      "winner": "Survivor",
-      "turns": 256
+      "winner": "Blitz",
+      "turns": 253
     }
   ]
 }

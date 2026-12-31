@@ -5,7 +5,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   createDailyChallenge,
-  DAILY_TRIALS,
   dailyDate,
   dailyIdForDate,
   FIRST_SCREENED_BOARD,
@@ -126,8 +125,8 @@ function DailyPendingPost({ pending, submission, onPost, onPosted }) {
 }
 
 function readBoard(date = dailyDate()) {
-  const { id, rating, botWins } = createDailyChallenge(date);
-  return { date, rating, botWins, ...readDailyRecord(id) };
+  const { id, rating } = createDailyChallenge(date);
+  return { date, rating, ...readDailyRecord(id) };
 }
 
 /**
@@ -141,7 +140,7 @@ function readBoard(date = dailyDate()) {
 export function DailyChallengeCard({ onStart, onPost, onStandings }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(null);
-  const [{ date, rating, botWins, record, available, streak }, setBoard] = useState(readBoard);
+  const [{ date, rating, record, available, streak }, setBoard] = useState(readBoard);
 
   // A timer tick only checks the date. Focus and storage events can mean
   // another tab completed the same board, so they also refresh the record.
@@ -225,9 +224,6 @@ export function DailyChallengeCard({ onStart, onPost, onStandings }) {
             {rating && (
               <div className="daily-estimate">
                 <BoardRating rating={rating} />
-                <p>
-                  Bots in your seat won {botWins} of {DAILY_TRIALS} games.
-                </p>
               </div>
             )}
             <p>3 Balanced bots · Small · Fair dice</p>

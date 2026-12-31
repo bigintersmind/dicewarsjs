@@ -102,10 +102,6 @@
   padding-block: 0.7em;
   border-block: 1px solid var(--line);
 }
-.daily-estimate p {
-  color: var(--sub);
-  font-size: 0.9em;
-}
 .daily-rating {
   display: inline-flex;
   flex-wrap: wrap;
@@ -191,18 +187,10 @@
     padding-block: 0.4em;
   }
 }
-/* In a short window, a second line here would hide third place. */
+/* In a short window, more padding here would hide third place. */
 @container home (height < 550px) {
   .daily-estimate {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.3em 1em;
     padding-block: 0.15em;
-  }
-  .daily-estimate .daily-dice {
-    display: none;
   }
 }
 /* An SVG keeps a colour set on itself under forced colours, so the lilac

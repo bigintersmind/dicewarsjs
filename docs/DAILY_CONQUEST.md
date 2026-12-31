@@ -16,7 +16,7 @@ The board's seed fixes the map, the turn order and the whole sequence of dice. T
 
 ## Difficulty and winning openings
 
-**1/5 is the easiest, 5/5 the hardest.** The home tile shows the difficulty before your first game. Open it to see how often bots won from your seat. The rating also appears in the preview, beside the board on larger screens, and in the result, shared score and standings. It measures how often a mix of strategies beat this particular board. Your own chances depend on how you play.
+**1/5 is the easiest, 5/5 the hardest.** The home tile shows the difficulty before your first game. The rating also appears in the tile's dialog, in the preview, beside the board on larger screens, and in the result, shared score and standings. It measures how often a mix of strategies beat this particular board. Your own chances depend on how you play.
 
 From **January 1, 2027 UTC** you always move first. Before a board makes the calendar, bots play 64 games in your seat with the same map, dice and three opponents you'll face. They have to win at least 16 times, including at least four wins between Adaptive and Balanced. At least two different first decisions must lead to wins. If the board falls short, we try another seed.
 

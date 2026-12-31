@@ -108,16 +108,14 @@ describe('daily setup', () => {
     expect(fetchDailyLeaderboard).not.toHaveBeenCalled();
   });
 
-  it('updates the rating, evidence and start date together when the UTC board changes', () => {
+  it('updates the rating, opening rule and start date together when the UTC board changes', () => {
     vi.setSystemTime(new Date('2026-12-31T23:59:00Z'));
     const start = openDaily();
     const rating = () => dialog().querySelector('.daily-rating');
     expect(subtitle()).toBe('Difficulty 2/5');
     expect(rating().textContent).toBe(subtitle());
-    expect(dialog().textContent).toContain('Bots in your seat won 34 of 64 games.');
     expect(dialog().textContent).not.toContain('You go first');
     tick();
-    expect(dialog().textContent).toContain('Bots in your seat won 33 of 64 games.');
     expect(dialog().textContent).toContain('You go first');
     vi.setSystemTime(new Date('2027-01-02T12:00:00Z'));
     act(() => window.dispatchEvent(new Event('focus')));
@@ -125,7 +123,6 @@ describe('daily setup', () => {
     expect(rating().textContent).toBe(subtitle());
     expect(rating().querySelectorAll('[data-filled]')).toHaveLength(1);
     expect(rating().querySelector('[aria-hidden="true"]').children).toHaveLength(5);
-    expect(dialog().textContent).toContain('Bots in your seat won 43 of 64 games.');
     click(play());
     expect(start).toHaveBeenCalledExactlyOnceWith('2027-01-02');
     expect(fetchDailyLeaderboard).not.toHaveBeenCalled();
@@ -137,7 +134,6 @@ describe('daily setup', () => {
     openDaily();
     expect(subtitle()).toBe('Eliminated · Practice');
     expect(dialog().textContent).toContain('Difficulty 5/5');
-    expect(dialog().textContent).toContain('Bots in your seat won 4 of 64 games.');
     expect(play().textContent).toBe('Practice');
     const dailyChallenge = { ...createDailyChallenge(), practice: true };
     mount(MapPreview, { store: createGameStore({ dailyChallenge }) });

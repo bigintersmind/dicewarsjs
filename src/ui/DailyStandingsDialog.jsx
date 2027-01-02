@@ -70,16 +70,17 @@ function useBoards(date, today) {
   return [boards[date] ?? {}, () => setAttempt(n => n + 1)];
 }
 
-// Names aren't unique and the server never says whose row is whose. Later posts can
-// only push a win down, so take the first match at or below its rank when posted.
+// Later posts push a win down. If removing a row moved it up instead, the last
+// match above the posted rank is the closest one in this rank-ordered list.
 function findOwnEntry(entries, { submission, turns }) {
   if (!submission?.rank) return null;
-  return (
-    entries.find(
-      entry =>
-        entry.name === submission.name && entry.turns === turns && entry.rank >= submission.rank
-    ) ?? null
-  );
+  let above = null;
+  for (const entry of entries) {
+    if (entry.name !== submission.name || entry.turns !== turns) continue;
+    if (entry.rank >= submission.rank) return entry;
+    above = entry;
+  }
+  return above;
 }
 
 function summarize({ entries, totals }, isToday) {
@@ -173,6 +174,7 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
   const [notice, setNotice] = useState(null);
   const latest = useRef(0);
   const watched = useRef(null);
+  const dayMenu = useRef(null);
   const boards = useMemo(() => listBoards(today), [today]);
   const date = boards.some(({ day }) => day === picked) ? picked : today;
   const age = boards.findIndex(({ day }) => day === date);
@@ -229,7 +231,12 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
       <div className="daily-standings">
         <div className="standings-day">
           <StepButton label="Previous day" to={boards[age + 1]?.day} onPick={pick} />
-          <select aria-label="Day" value={date} onChange={event => pick(event.currentTarget.value)}>
+          <select
+            ref={dayMenu}
+            aria-label="Day"
+            value={date}
+            onChange={event => pick(event.currentTarget.value)}
+          >
             {boards.map(({ day, label }) => (
               <option key={day} value={day}>
                 {label}
@@ -259,6 +266,7 @@ export function DailyStandingsDialog({ initialDate, open = true, onWatch, onClos
             className="tt-button tt-small"
             onClick={() => {
               dropNotice();
+              dayMenu.current?.focus();
               retry();
             }}
           >

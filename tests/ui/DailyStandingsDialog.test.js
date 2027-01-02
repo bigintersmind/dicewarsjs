@@ -275,6 +275,33 @@ it.each([2, 3])('marks this browser’s win posted at #%i, not a namesake’s', 
   expect(rows()[2]).toEqual(['3', 'ACE You', '9']);
 });
 
+it('marks the nearest matching win above the posted rank after a row is removed', async () => {
+  posted(today, { turns: 9, rank: 3 });
+  fetchDailyLeaderboard.mockResolvedValue(
+    board(today, [
+      ['ACE', 9],
+      ['ACE', 9],
+    ])
+  );
+  await mount();
+  expect(ownRows()).toEqual([2]);
+  expect(rows()[1]).toEqual(['2', 'ACE You', '9']);
+  expect(host.textContent).not.toContain('when you posted');
+});
+
+it('still prefers a match below the posted rank to a namesake above it', async () => {
+  posted(today, { turns: 9, rank: 2 });
+  fetchDailyLeaderboard.mockResolvedValue(
+    board(today, [
+      ['ACE', 9],
+      ['BEE', 9],
+      ['ACE', 9],
+    ])
+  );
+  await mount();
+  expect(ownRows()).toEqual([3]);
+});
+
 it('gives the rank when posted if the win is past the end of the list', async () => {
   posted(yesterday, { turns: 41, rank: 61 });
   fetchDailyLeaderboard.mockImplementation(async date =>
@@ -319,12 +346,36 @@ it('explains a failure and can retry it', async () => {
   expect(timeLeft()).toBeUndefined();
   expect(warn).toHaveBeenCalledExactlyOnceWith(expect.any(String), failure);
   fetchDailyLeaderboard.mockResolvedValue(board(today, [['ACE', 7]]));
+  button('Retry').focus();
   click(button('Retry'));
   await settle();
   expect(status()).toBe('Today, Dec 29: 1 finished · 1 won');
   expect(button('Retry')).toBeUndefined();
+  expect(document.activeElement).toBe(menu());
   expect(timeLeft()).toBe('12 hr 0 min left');
   expect(rows()).toHaveLength(1);
+});
+
+it('keeps focus on the day menu while retrying and after another failure', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const failure = leaderboardError('network');
+  fetchDailyLeaderboard.mockRejectedValueOnce(failure);
+  await mount();
+  let fail;
+  fetchDailyLeaderboard.mockReturnValueOnce(
+    new Promise((resolve, reject) => {
+      fail = reject;
+    })
+  );
+  button('Retry').focus();
+  click(button('Retry'));
+  await settle();
+  expect(button('Retry')).toBeUndefined();
+  expect(document.activeElement).toBe(menu());
+  fail(failure);
+  await settle();
+  expect(button('Retry')).toBeDefined();
+  expect(document.activeElement).toBe(menu());
 });
 
 it('opens on the board it was given, or on today’s if there is no such board', async () => {
